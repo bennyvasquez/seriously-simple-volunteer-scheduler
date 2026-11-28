@@ -348,6 +348,8 @@ SSVS has jobs that run on their own: making new shifts each night, the cover req
    systemctl enable --now ssvs-scheduler.timer
    ```
 
+   The service runs sandboxed: everything on the server is read-only to it except `/var/www/ssvs/storage` and `/var/www/ssvs/bootstrap/cache`. If a scheduled job ever fails with "Read-only file system", it's writing somewhere new, and that folder needs adding to `ReadWritePaths=` in the service file.
+
 2. Check that it's waiting for its next run:
 
    ```

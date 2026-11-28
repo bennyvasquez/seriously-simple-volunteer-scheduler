@@ -194,6 +194,42 @@ class DeployFilesTest extends TestCase
         $this->assertStringContainsString('Persistent=false', $timer);
     }
 
+    public function test_the_scheduler_unit_is_sandboxed(): void
+    {
+        $service = $this->deploy('systemd/ssvs-scheduler.service');
+
+        foreach ([
+            'NoNewPrivileges=yes',
+            'ProtectSystem=strict',
+            'ProtectHome=yes',
+            'PrivateTmp=yes',
+            'PrivateDevices=yes',
+            'ProtectKernelTunables=yes',
+            'ProtectKernelModules=yes',
+            'ProtectKernelLogs=yes',
+            'ProtectControlGroups=yes',
+            'ProtectClock=yes',
+            'ProtectHostname=yes',
+            'RestrictSUIDSGID=yes',
+            'RestrictRealtime=yes',
+            'RestrictNamespaces=yes',
+            'LockPersonality=yes',
+            'SystemCallArchitectures=native',
+            'CapabilityBoundingSet=',
+            'RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK',
+        ] as $setting) {
+            $this->assertMatchesRegularExpression('/^'.preg_quote($setting, '/').'$/m', $service, $setting);
+        }
+
+        // The scheduler writes only to storage (logs, the framework cache) and bootstrap/cache (package manifests).
+        $this->assertSame(1, preg_match_all('/^ReadWritePaths=(.*)$/m', $service, $paths));
+        $named = preg_split('/\s+/', trim($paths[1][0]));
+        $this->assertIsArray($named);
+        sort($named);
+        $this->assertSame(['/var/www/ssvs/bootstrap/cache', '/var/www/ssvs/storage'], $named);
+        $this->assertStringNotContainsString('MemoryDenyWriteExecute=yes', $service);
+    }
+
     public function test_the_pool_runs_as_the_app_user_and_hands_the_socket_to_nginx(): void
     {
         $pool = $this->deploy('php-fpm/ssvs.conf');

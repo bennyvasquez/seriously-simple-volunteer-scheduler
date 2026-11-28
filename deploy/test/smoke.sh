@@ -182,6 +182,42 @@ for _ in $(seq 1 18); do
     sleep 5
 done
 check "the scheduler ran and the heartbeat showed within 90 seconds" test "$heartbeat" = yes
+systemd-analyze security ssvs-scheduler.service | tail -n 1
+# The unit measured 3.1 in this container (systemd 257). --threshold counts in tenths, so 31 allows exactly that, and a setting lost from the unit fails it.
+check "the scheduler unit's systemd exposure score is at most 3.1" systemd-analyze security --threshold=31 ssvs-scheduler.service
+# TEST ONLY: a drop-in that runs a PHP script in place of the scheduler, inside the same sandbox, to prove the sandbox still lets the scheduler do its work: reach the outside world (as SMTP would), query the database, and write to storage and bootstrap/cache, while public stays read-only.
+install -d /etc/systemd/system/ssvs-scheduler.service.d
+cat > /etc/systemd/system/ssvs-scheduler.service.d/smoke.php <<'EOF'
+<?php
+require '/var/www/ssvs/vendor/autoload.php';
+$app = require '/var/www/ssvs/bootstrap/app.php';
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$connection = @fsockopen('tcp://packagist.org', 443, $code, $message, 10);
+if ($connection === false) { echo "sandbox: can't reach packagist.org:443 ($message)\n"; exit(2); }
+fclose($connection);
+echo "sandbox: reached packagist.org:443\n";
+if (Illuminate\Support\Facades\DB::selectOne('SELECT 1 AS one')->one != 1) { echo "sandbox: SELECT 1 didn't return 1\n"; exit(3); }
+echo "sandbox: the database answered SELECT 1\n";
+foreach (['storage/logs', 'bootstrap/cache'] as $folder) {
+    $path = "/var/www/ssvs/$folder/smoke-sandbox-test";
+    if (@file_put_contents($path, 'x') !== 1) { echo "sandbox: can't write to $folder\n"; exit(4); }
+    unlink($path);
+    echo "sandbox: wrote to $folder\n";
+}
+if (@file_put_contents('/var/www/ssvs/public/smoke-write-test', 'x') !== false) { unlink('/var/www/ssvs/public/smoke-write-test'); echo "sandbox: could write to public\n"; exit(5); }
+echo "sandbox: public is read-only\n";
+EOF
+cat > /etc/systemd/system/ssvs-scheduler.service.d/smoke.conf <<'EOF'
+[Service]
+ExecStart=
+ExecStart=/usr/bin/php /etc/systemd/system/ssvs-scheduler.service.d/smoke.php
+EOF
+systemctl daemon-reload
+check "inside the scheduler's sandbox, PHP reaches the outside world and the database, writes to storage and bootstrap/cache, and can't write to public" systemctl start ssvs-scheduler.service
+journalctl -u ssvs-scheduler.service -n 20 --no-pager | grep 'sandbox:' || true
+rm -r /etc/systemd/system/ssvs-scheduler.service.d
+systemctl daemon-reload
+check "the scheduler unit runs normally again once the drop-in is gone" systemctl start ssvs-scheduler.service
 
 step "8. Backups (the key is made in a stand-in for your own computer)"
 # TEST ONLY: /root/own-computer stands in for your own computer's keyring. There's no terminal to type the passphrase into, so it's given on the command line (loopback). The export commands are the guide's.
