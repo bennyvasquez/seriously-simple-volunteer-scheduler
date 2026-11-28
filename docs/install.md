@@ -451,7 +451,7 @@ The backups stay on the server for now. A copy off the server is recommended, no
 
 ## 9. Restoring
 
-`ssvs-restore` replaces the whole database with a backup. It checks the backup can be read, asks you to type `ssvs` to confirm, and checks the backup again in case the key locked while it waited. Then it stops the scheduler timer, puts the site in maintenance mode, makes a rollback backup of the database as it is, restores, runs any new migrations, clears the scheduler's old locks that came back with the backup, brings the site back, starts the scheduler again (running it once right away), and runs the install check. If a step fails before the database is dropped, it says nothing in the database was changed and brings the site back up.
+`ssvs-restore` replaces the whole database with a backup. It checks the backup can be read, asks you to type `ssvs` to confirm, and checks the backup again in case the key locked while it waited. Then it stops the scheduler timer, puts the site in maintenance mode, makes a rollback backup of the database as it is (without removing any old backups), restores, runs any new migrations, clears the scheduler's old locks that came back with the backup, brings the site back, starts the scheduler again (running it once right away), and runs the install check. If a step fails before the database is dropped, it says nothing in the database was changed and brings the site back up.
 
 The backup has to be decrypted on the server, so the private key has to be there while you restore, and only then.
 
@@ -462,7 +462,7 @@ The backup has to be decrypted on the server, so the private key has to be there
    rm /root/ssvs-backups-private.asc
    ```
 
-2. Choose the backup. To restore one of the server's own recent backups, use its path in `/var/backups/ssvs` (`ls -l /var/backups/ssvs` lists them). To restore a file you copied in from somewhere else, put it in its own folder outside `/var/backups/ssvs`, such as `/root/ssvs-restore`. The rollback backup lands in `/var/backups/ssvs` and clears out files there older than 14 days, which could include an old file you copied in.
+2. Choose the backup. To restore one of the server's own recent backups, use its path in `/var/backups/ssvs` (`ls -l /var/backups/ssvs` lists them). To restore a file you copied in from somewhere else, put it in its own folder outside `/var/backups/ssvs`, such as `/root/ssvs-restore`, because the nightly backup removes files in `/var/backups/ssvs` older than 14 days. The rollback backup the restore makes doesn't remove anything, so restoring straight from `/var/backups/ssvs` is safe.
 
    ```
    install -d -m 0700 /root/ssvs-restore

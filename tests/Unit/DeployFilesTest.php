@@ -458,6 +458,28 @@ class DeployFilesTest extends TestCase
         $this->assertMatchesRegularExpression('/^cleanup\(\) \{.*?rm -f "\$tmp" "\$fifo" "\$countfile" "\$lastfile" "\$usersfile"$/ms', $script);
     }
 
+    public function test_the_backup_cleanup_can_be_skipped(): void
+    {
+        $script = $this->deploy('bin/ssvs-backup');
+
+        $usage = strpos($script, 'Usage: ssvs-backup [--no-cleanup]');
+        $this->assertNotFalse($usage, 'ssvs-backup should refuse an argument it does not know, with a usage line.');
+        $this->assertLessThan(strpos($script, 'umask 077'), $usage);
+
+        // The cleanup is the only place old backups are deleted, and --no-cleanup skips it.
+        $this->assertSame(1, substr_count($script, '-delete'));
+        $this->assertMatchesRegularExpression('/^if \[\[ "\$remove_old" == yes \]\]; then\n    find "\$SSVS_BACKUP_DIR" [^\n]* -delete\n/m', $script);
+        $this->assertStringContainsString('ssvs-backup: left older backups alone (--no-cleanup).', $script);
+    }
+
+    public function test_the_rollback_backup_skips_the_cleanup(): void
+    {
+        $script = $this->deploy('bin/ssvs-restore');
+
+        $this->assertSame(1, substr_count($script, '/usr/local/sbin/ssvs-backup'));
+        $this->assertStringContainsString('rollback_log="$(/usr/local/sbin/ssvs-backup --no-cleanup)"', $script);
+    }
+
     public function test_backups_are_encrypted_before_they_touch_disk(): void
     {
         $script = $this->deploy('bin/ssvs-backup');

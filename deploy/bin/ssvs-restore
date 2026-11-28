@@ -147,7 +147,8 @@ runuser -u ssvs -- php artisan down
 
 stage="making the rollback backup"
 echo "ssvs-restore: making a rollback backup of the current database first."
-rollback_log="$(/usr/local/sbin/ssvs-backup)"
+# --no-cleanup, so the rollback backup can't delete old backups, the one being restored among them.
+rollback_log="$(/usr/local/sbin/ssvs-backup --no-cleanup)"
 echo "$rollback_log"
 rollback="$(printf '%s\n' "$rollback_log" | sed -n 's/^ssvs-backup: wrote //p' | head -n 1)"
 if [[ -z "$rollback" ]]; then

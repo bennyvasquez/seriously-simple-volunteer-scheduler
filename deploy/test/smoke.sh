@@ -270,6 +270,14 @@ check "and exits 1" test "$no_users_status" = 1
 check "and keeps no file" test "$(find /var/backups/ssvs -maxdepth 1 -name 'ssvs-*.sql.gz.gpg' | wc -l)" = "$backups_before"
 check "and leaves no temporary files behind" test -z "$(find /var/backups/ssvs -maxdepth 1 -name '.ssvs-*')"
 check "the users table is back" test "$(mariadb -N -e "SHOW TABLES IN ssvs LIKE 'users'")" = users
+# TEST ONLY: an argument ssvs-backup doesn't know, as a hand-written cron line might pass, is refused before anything is written.
+set +e
+/usr/local/sbin/ssvs-backup --bogus > /tmp/bogus.log 2>&1
+bogus_status=$?
+set -e
+check "ssvs-backup refuses an unknown argument with its usage line" grep -q '^Usage: ssvs-backup \[--no-cleanup\]$' /tmp/bogus.log
+check "and exits 1" test "$bogus_status" = 1
+check "and writes no backup" test "$(find /var/backups/ssvs -maxdepth 1 -name 'ssvs-*.sql.gz.gpg' | wc -l)" = "$backups_before"
 
 step "9. Restoring"
 # TEST ONLY: change the organization's name, so the restore has something to undo.
@@ -328,6 +336,24 @@ check "and brings the old name back again" test "$(mariadb -N -e 'SELECT name FR
 systemctl start ssvs-scheduler.timer
 # TEST ONLY: one scheduler run now, so step 10's check doesn't depend on how old the restored heartbeat is.
 systemctl start ssvs-scheduler.service
+# A third restore, of a backup in /var/backups/ssvs itself that's older than the 14 days the cleanup keeps. The rollback backup skips the cleanup, so the file is still there to import after it.
+# TEST ONLY: a copy of the backup under an older date, made 30 days old.
+old_backup=/var/backups/ssvs/ssvs-2026-10-28-023000.sql.gz.gpg
+cp "$backup" "$old_backup"
+touch -d '30 days ago' "$old_backup"
+mariadb -e "UPDATE ssvs.organizations SET name = 'Changed Before The Third Restore'"
+(sleep 3; echo "$passphrase"; sleep 3) | script -qec "gpg --pinentry-mode loopback --decrypt $old_backup > /dev/null" /dev/null > /tmp/unlock3.log 2>&1 || true
+set +e
+printf 'ssvs\n' | script -qec "ssvs-restore $old_backup" /dev/null > /tmp/restore-old.log 2>&1
+restore_old_status=$?
+set -e
+tr -d '\r' < /tmp/restore-old.log | grep -E '^ssvs-(restore|backup)|^FIX' || true
+check "a restore of an old backup in /var/backups/ssvs gets to the end" grep -q "ssvs-restore: the site is back up" /tmp/restore-old.log
+check "and its rollback backup leaves older backups alone" grep -q "ssvs-backup: left older backups alone (--no-cleanup)." /tmp/restore-old.log
+check "and doesn't report a failure" test "$(grep -c 'FAILED while' /tmp/restore-old.log)" = 0
+check "and exits 1 from the install check" test "$restore_old_status" = 1
+check "and brings the old name back" test "$(mariadb -N -e 'SELECT name FROM ssvs.organizations')" = "$original_name"
+check "and the old backup is still there" test -e "$old_backup"
 fingerprint="$(gpg --with-colons --list-secret-keys backups@example.org | awk -F: '/^fpr/ { print $10; exit }')"
 # TEST ONLY: the fingerprint gpg --list-secret-keys shows, in place of FINGERPRINT.
 gpg --list-secret-keys backups@example.org

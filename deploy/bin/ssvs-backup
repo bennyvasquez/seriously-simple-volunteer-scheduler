@@ -4,6 +4,15 @@
 # The dump is compressed and encrypted in one pipe, so an unencrypted copy never touches the disk.
 set -euo pipefail
 
+# --no-cleanup skips deleting old backups. ssvs-restore uses it for its rollback backup, so a restore can't delete the backup it's restoring.
+remove_old=yes
+if [[ $# -eq 1 && "$1" == --no-cleanup ]]; then
+    remove_old=no
+elif [[ $# -ne 0 ]]; then
+    echo "Usage: ssvs-backup [--no-cleanup]" >&2
+    exit 1
+fi
+
 CONF=/etc/ssvs/backup.conf
 
 if [[ ! -r "$CONF" ]]; then
@@ -83,8 +92,12 @@ mv "$tmp" "$SSVS_BACKUP_DIR/$name"
 echo "ssvs-backup: wrote $SSVS_BACKUP_DIR/$name"
 echo "ssvs-backup: the dump was $size bytes before compression and encryption."
 
-find "$SSVS_BACKUP_DIR" -maxdepth 1 -name 'ssvs-*.sql.gz.gpg' -mtime "+$SSVS_BACKUP_KEEP_DAYS" -delete
-echo "ssvs-backup: removed backups older than $SSVS_BACKUP_KEEP_DAYS days."
+if [[ "$remove_old" == yes ]]; then
+    find "$SSVS_BACKUP_DIR" -maxdepth 1 -name 'ssvs-*.sql.gz.gpg' -mtime "+$SSVS_BACKUP_KEEP_DAYS" -delete
+    echo "ssvs-backup: removed backups older than $SSVS_BACKUP_KEEP_DAYS days."
+else
+    echo "ssvs-backup: left older backups alone (--no-cleanup)."
+fi
 
 if [[ "$first_backup" == yes ]]; then
     echo "ssvs-backup: reminder: keep a copy of /var/www/ssvs/.env somewhere safe off this server. It holds APP_KEY, which protects two-factor secrets, and a backup can't be used without it."
