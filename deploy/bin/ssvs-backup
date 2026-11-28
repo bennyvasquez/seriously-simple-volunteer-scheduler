@@ -4,12 +4,18 @@
 # The dump is compressed and encrypted in one pipe, so an unencrypted copy never touches the disk.
 set -euo pipefail
 
-# --no-cleanup skips deleting old backups. ssvs-restore uses it for its rollback backup, so a restore can't delete the backup it's restoring.
+# --no-cleanup skips deleting old backups. --rollback, which ssvs-restore uses for its rollback backup, skips it too, so a restore can't delete the backup it's restoring, and also keeps a complete dump that has no users table, because a restore that stopped partway leaves the database that way and the rerun's rollback has to work.
 remove_old=yes
-if [[ $# -eq 1 && "$1" == --no-cleanup ]]; then
+need_users=yes
+if [[ $# -eq 0 ]]; then
+    :
+elif [[ $# -eq 1 && "$1" == --no-cleanup ]]; then
     remove_old=no
-elif [[ $# -ne 0 ]]; then
-    echo "Usage: ssvs-backup [--no-cleanup]" >&2
+elif [[ $# -eq 1 && "$1" == --rollback ]]; then
+    remove_old=no
+    need_users=no
+else
+    echo "Usage: ssvs-backup [--no-cleanup | --rollback]" >&2
     exit 1
 fi
 
@@ -83,7 +89,7 @@ if [[ "$last" != "-- Dump completed"* ]]; then
     echo "ssvs-backup: the dump doesn't end with a '-- Dump completed' line, so it's incomplete. Nothing was kept." >&2
     exit 1
 fi
-if [[ "$users" != yes ]]; then
+if [[ "$users" != yes && "$need_users" == yes ]]; then
     echo "ssvs-backup: the dump has no users table, so the database is empty or isn't SSVS's. Nothing was kept." >&2
     exit 1
 fi
@@ -96,7 +102,7 @@ if [[ "$remove_old" == yes ]]; then
     find "$SSVS_BACKUP_DIR" -maxdepth 1 -name 'ssvs-*.sql.gz.gpg' -mtime "+$SSVS_BACKUP_KEEP_DAYS" -delete
     echo "ssvs-backup: removed backups older than $SSVS_BACKUP_KEEP_DAYS days."
 else
-    echo "ssvs-backup: left older backups alone (--no-cleanup)."
+    echo "ssvs-backup: left older backups alone ($1)."
 fi
 
 if [[ "$first_backup" == yes ]]; then

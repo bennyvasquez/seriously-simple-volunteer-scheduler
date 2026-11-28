@@ -484,7 +484,7 @@ The backup has to be decrypted on the server, so the private key has to be there
 
    If the backup can't be read (most often because the key isn't unlocked), or it has no users table (a backup of an empty database, or one that isn't SSVS's), it stops before changing anything. If something fails, it says which step failed and what to do:
 
-   - Before the database is dropped, nothing in the database has changed, and it brings the site back up.
+   - Before the database is dropped, nothing in the database has changed, and it brings the site back up. If the site was already in maintenance mode when the restore started (a rerun after a restore that stopped partway, say), it leaves it in maintenance mode.
    - After the database is dropped but before the backup is fully in, the site stays in maintenance mode and it names the rollback backup, which you can restore to go back (unlock the key again first, as in step 3).
    - After the backup is restored, it says so and lists the steps left to finish by hand, such as bringing the site back up.
 

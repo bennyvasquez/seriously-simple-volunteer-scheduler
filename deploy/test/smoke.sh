@@ -275,7 +275,7 @@ set +e
 /usr/local/sbin/ssvs-backup --bogus > /tmp/bogus.log 2>&1
 bogus_status=$?
 set -e
-check "ssvs-backup refuses an unknown argument with its usage line" grep -q '^Usage: ssvs-backup \[--no-cleanup\]$' /tmp/bogus.log
+check "ssvs-backup refuses an unknown argument with its usage line" grep -q '^Usage: ssvs-backup \[--no-cleanup | --rollback\]$' /tmp/bogus.log
 check "and exits 1" test "$bogus_status" = 1
 check "and writes no backup" test "$(find /var/backups/ssvs -maxdepth 1 -name 'ssvs-*.sql.gz.gpg' | wc -l)" = "$backups_before"
 
@@ -379,11 +379,27 @@ restore_old_status=$?
 set -e
 tr -d '\r' < /tmp/restore-old.log | grep -E '^ssvs-(restore|backup)|^FIX' || true
 check "a restore of an old backup in /var/backups/ssvs gets to the end" grep -q "ssvs-restore: the site is back up" /tmp/restore-old.log
-check "and its rollback backup leaves older backups alone" grep -q "ssvs-backup: left older backups alone (--no-cleanup)." /tmp/restore-old.log
+check "and its rollback backup leaves older backups alone" grep -q "ssvs-backup: left older backups alone (--rollback)." /tmp/restore-old.log
 check "and doesn't report a failure" test "$(grep -c 'FAILED while' /tmp/restore-old.log)" = 0
 check "and exits 1 from the install check" test "$restore_old_status" = 1
 check "and brings the old name back" test "$(mariadb -N -e 'SELECT name FROM ssvs.organizations')" = "$original_name"
 check "and the old backup is still there" test -e "$old_backup"
+# A rerun after a restore that stopped partway: the site is still in maintenance mode and the import got as far as it did, which leaves no users table (mariadb-dump writes it near the end). The rerun's rollback backup has to keep that database as it is, and the restore has to finish.
+# TEST ONLY: the state a restore that failed during the import leaves behind.
+(cd /var/www/ssvs && runuser -u ssvs -- php artisan down)
+mariadb -e 'SET FOREIGN_KEY_CHECKS = 0; DROP TABLE ssvs.users'
+(sleep 3; echo "$passphrase"; sleep 3) | script -qec "gpg --pinentry-mode loopback --decrypt /root/ssvs-restore/ssvs-2026-11-27-023000.sql.gz.gpg > /dev/null" /dev/null > /tmp/unlock4.log 2>&1 || true
+set +e
+printf 'ssvs\n' | script -qec "ssvs-restore /root/ssvs-restore/ssvs-2026-11-27-023000.sql.gz.gpg" /dev/null > /tmp/restore-rerun.log 2>&1
+restore_rerun_status=$?
+set -e
+tr -d '\r' < /tmp/restore-rerun.log | grep -E '^ssvs-(restore|backup)|^FIX' || true
+check "a rerun on a half-restored database keeps its rollback backup" grep -q "rollback backup is /var/backups/ssvs/" /tmp/restore-rerun.log
+check "and gets to the end" grep -q "ssvs-restore: the site is back up" /tmp/restore-rerun.log
+check "and doesn't report a failure" test "$(grep -c 'FAILED while' /tmp/restore-rerun.log)" = 0
+check "and exits 1 from the install check" test "$restore_rerun_status" = 1
+check "and brings the users table back" test "$(mariadb -N -e "SHOW TABLES IN ssvs LIKE 'users'")" = users
+check "and the site is out of maintenance mode" test ! -e /var/www/ssvs/storage/framework/down
 fingerprint="$(gpg --with-colons --list-secret-keys backups@example.org | awk -F: '/^fpr/ { print $10; exit }')"
 # TEST ONLY: the fingerprint gpg --list-secret-keys shows, in place of FINGERPRINT.
 gpg --list-secret-keys backups@example.org

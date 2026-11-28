@@ -409,7 +409,7 @@ class DeployFilesTest extends TestCase
         $handler = $this->restoreFailureHandler();
 
         $this->assertStringNotContainsString('Nothing in the database was changed. Bringing the site back up.', $handler);
-        $this->assertMatchesRegularExpression('/if \[\[ "\$in_maintenance" == yes \]\]; then\s+echo "Bringing the site back up\." >&2\s+runuser -u ssvs -- php artisan up/', $handler);
+        $this->assertMatchesRegularExpression('/if \[\[ "\$in_maintenance" == yes && "\$was_down" == no \]\]; then\s+echo "Bringing the site back up\." >&2\s+runuser -u ssvs -- php artisan up/', $handler);
     }
 
     public function test_restore_failures_after_the_import_say_when_the_scheduler_was_off(): void
@@ -488,14 +488,23 @@ class DeployFilesTest extends TestCase
     {
         $script = $this->deploy('bin/ssvs-backup');
 
-        $usage = strpos($script, 'Usage: ssvs-backup [--no-cleanup]');
+        $usage = strpos($script, 'Usage: ssvs-backup [--no-cleanup | --rollback]');
         $this->assertNotFalse($usage, 'ssvs-backup should refuse an argument it does not know, with a usage line.');
         $this->assertLessThan(strpos($script, 'umask 077'), $usage);
 
         // The cleanup is the only place old backups are deleted, and --no-cleanup skips it.
         $this->assertSame(1, substr_count($script, '-delete'));
         $this->assertMatchesRegularExpression('/^if \[\[ "\$remove_old" == yes \]\]; then\n    find "\$SSVS_BACKUP_DIR" [^\n]* -delete\n/m', $script);
-        $this->assertStringContainsString('ssvs-backup: left older backups alone (--no-cleanup).', $script);
+        $this->assertStringContainsString('ssvs-backup: left older backups alone ($1).', $script);
+    }
+
+    public function test_the_rollback_backup_keeps_a_dump_without_the_users_table(): void
+    {
+        $script = $this->deploy('bin/ssvs-backup');
+
+        // A restore that failed partway leaves a database with no users table (mariadb-dump writes it near the end), and the rerun's rollback backup has to keep that, or the way back is blocked.
+        $this->assertMatchesRegularExpression('/^elif \[\[ \$# -eq 1 && "\$1" == --rollback \]\]; then\n    remove_old=no\n    need_users=no\n/m', $script);
+        $this->assertStringContainsString('if [[ "$users" != yes && "$need_users" == yes ]]; then', $script);
     }
 
     public function test_the_rollback_backup_skips_the_cleanup(): void
@@ -503,7 +512,19 @@ class DeployFilesTest extends TestCase
         $script = $this->deploy('bin/ssvs-restore');
 
         $this->assertSame(1, substr_count($script, '/usr/local/sbin/ssvs-backup'));
-        $this->assertStringContainsString('rollback_log="$(/usr/local/sbin/ssvs-backup --no-cleanup)"', $script);
+        $this->assertStringContainsString('rollback_log="$(/usr/local/sbin/ssvs-backup --rollback)"', $script);
+    }
+
+    public function test_restore_failures_leave_a_site_that_was_already_down_in_maintenance_mode(): void
+    {
+        $script = $this->deploy('bin/ssvs-restore');
+
+        // A rerun after a failed restore starts with the site down on a half-restored database, so a failure before the drop mustn't bring it back up.
+        $was_down = strpos($script, 'if [[ -e "$APP/storage/framework/down" ]]; then');
+        $this->assertNotFalse($was_down);
+        $this->assertLessThan(strpos($script, 'artisan down'), $was_down);
+        $this->assertStringContainsString('if [[ "$in_maintenance" == yes && "$was_down" == no ]]; then', $this->restoreFailureHandler());
+        $this->assertStringContainsString('The site was already in maintenance mode before this restore, so it stays that way.', $this->restoreFailureHandler());
     }
 
     public function test_backups_are_encrypted_before_they_touch_disk(): void

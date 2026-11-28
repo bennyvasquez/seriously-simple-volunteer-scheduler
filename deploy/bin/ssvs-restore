@@ -85,6 +85,12 @@ if systemctl cat ssvs-scheduler.timer > /dev/null 2>&1; then
     scheduler_state="wasn't running"
 fi
 
+# A rerun after a restore that failed partway starts with the site already in maintenance mode, on a half-restored database. A failure before the drop leaves it that way instead of bringing it back up.
+was_down=no
+if [[ -e "$APP/storage/framework/down" ]]; then
+    was_down=yes
+fi
+
 stage=""
 dropped=no
 restored=no
@@ -107,9 +113,11 @@ failed() {
     echo "ssvs-restore: FAILED while $stage." >&2
     if [[ "$dropped" == no ]]; then
         echo "Nothing in the database was changed." >&2
-        if [[ "$in_maintenance" == yes ]]; then
+        if [[ "$in_maintenance" == yes && "$was_down" == no ]]; then
             echo "Bringing the site back up." >&2
             runuser -u ssvs -- php artisan up >&2 || echo "ssvs-restore: couldn't bring the site back up. Run: cd $APP && runuser -u ssvs -- php artisan up" >&2
+        elif [[ "$in_maintenance" == yes ]]; then
+            echo "The site was already in maintenance mode before this restore, so it stays that way. If an earlier restore stopped partway, the database may be half restored: fix the problem and run the restore again." >&2
         fi
         if [[ "$timer_stopped" == yes ]]; then
             if systemctl start ssvs-scheduler.timer; then
@@ -163,8 +171,8 @@ runuser -u ssvs -- php artisan down
 
 stage="making the rollback backup"
 echo "ssvs-restore: making a rollback backup of the current database first."
-# --no-cleanup, so the rollback backup can't delete old backups, the one being restored among them.
-rollback_log="$(/usr/local/sbin/ssvs-backup --no-cleanup)"
+# --rollback skips the cleanup, so the rollback backup can't delete old backups (the one being restored among them), and keeps a complete dump even without the users table, as a rerun after a restore that stopped partway needs.
+rollback_log="$(/usr/local/sbin/ssvs-backup --rollback)"
 echo "$rollback_log"
 rollback="$(printf '%s\n' "$rollback_log" | sed -n 's/^ssvs-backup: wrote //p' | head -n 1)"
 if [[ -z "$rollback" ]]; then
