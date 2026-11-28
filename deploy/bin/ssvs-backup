@@ -40,16 +40,17 @@ tmp="$SSVS_BACKUP_DIR/.$name.partial"
 fifo="$SSVS_BACKUP_DIR/.$name.fifo"
 countfile="$SSVS_BACKUP_DIR/.$name.count"
 lastfile="$SSVS_BACKUP_DIR/.$name.last"
+usersfile="$SSVS_BACKUP_DIR/.$name.users"
 counter=""
 cleanup() {
     [[ -z "$counter" ]] || kill "$counter" 2> /dev/null || true
-    rm -f "$tmp" "$fifo" "$countfile" "$lastfile"
+    rm -f "$tmp" "$fifo" "$countfile" "$lastfile" "$usersfile"
 }
 trap cleanup EXIT
 
-# A side branch of the pipe counts the plain dump's bytes and keeps its last line, so the checks look at the dump itself and not at the encrypted file.
+# A side branch of the pipe counts the plain dump's bytes, keeps its last line and notes whether it creates the users table, so the checks look at the dump itself and not at the encrypted file.
 mkfifo -m 0600 "$fifo"
-LC_ALL=C awk -v cf="$countfile" -v lf="$lastfile" '{ n += length($0) + 1; last = $0 } END { print n + 0 > cf; print last > lf }' < "$fifo" &
+LC_ALL=C awk -v cf="$countfile" -v lf="$lastfile" -v uf="$usersfile" '/^CREATE TABLE `users` \(/ { users = "yes" } { n += length($0) + 1; last = $0 } END { print n + 0 > cf; print last > lf; print (users == "yes" ? "yes" : "no") > uf }' < "$fifo" &
 counter=$!
 
 echo "ssvs-backup: dumping, compressing and encrypting the ssvs database for $SSVS_BACKUP_RECIPIENT."
@@ -64,12 +65,17 @@ counter=""
 
 size="$(< "$countfile")"
 last="$(< "$lastfile")"
+users="$(< "$usersfile")"
 if (( size < 1024 )); then
     echo "ssvs-backup: the dump is only $size bytes, which is too small to be a real dump. Nothing was kept." >&2
     exit 1
 fi
 if [[ "$last" != "-- Dump completed"* ]]; then
     echo "ssvs-backup: the dump doesn't end with a '-- Dump completed' line, so it's incomplete. Nothing was kept." >&2
+    exit 1
+fi
+if [[ "$users" != yes ]]; then
+    echo "ssvs-backup: the dump has no users table, so the database is empty or isn't SSVS's. Nothing was kept." >&2
     exit 1
 fi
 

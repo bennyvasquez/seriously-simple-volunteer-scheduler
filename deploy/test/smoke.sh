@@ -254,6 +254,22 @@ backup="$(find /var/backups/ssvs -maxdepth 1 -name 'ssvs-*.sql.gz.gpg' | head -n
 check "the backup service wrote an encrypted backup" test -n "$backup"
 check "the backup folder is private" test "$(stat -c '%a' /var/backups/ssvs)" = 700
 check "the backup file is private" test "$(stat -c '%a' "$backup")" = 600
+# TEST ONLY: move the users table aside, so the dump looks like an empty database's, and check the backup refuses to keep it.
+backups_before="$(find /var/backups/ssvs -maxdepth 1 -name 'ssvs-*.sql.gz.gpg' | wc -l)"
+mariadb -e 'RENAME TABLE ssvs.users TO ssvs.users_aside'
+# Backup names go down to the second, so wait one, or this backup would stop at the name the last one took.
+sleep 1
+set +e
+/usr/local/sbin/ssvs-backup > /tmp/no-users.log 2>&1
+no_users_status=$?
+set -e
+mariadb -e 'RENAME TABLE ssvs.users_aside TO ssvs.users'
+cat /tmp/no-users.log
+check "a backup of a database without the users table is refused" grep -q "^ssvs-backup: the dump has no users table, so the database is empty or isn't SSVS's. Nothing was kept.$" /tmp/no-users.log
+check "and exits 1" test "$no_users_status" = 1
+check "and keeps no file" test "$(find /var/backups/ssvs -maxdepth 1 -name 'ssvs-*.sql.gz.gpg' | wc -l)" = "$backups_before"
+check "and leaves no temporary files behind" test -z "$(find /var/backups/ssvs -maxdepth 1 -name '.ssvs-*')"
+check "the users table is back" test "$(mariadb -N -e "SHOW TABLES IN ssvs LIKE 'users'")" = users
 
 step "9. Restoring"
 # TEST ONLY: change the organization's name, so the restore has something to undo.

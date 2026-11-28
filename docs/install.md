@@ -439,7 +439,7 @@ The backups are encrypted with a GnuPG key whose private half stays on your own 
    ls -l /var/backups/ssvs
    ```
 
-   The log should say `wrote /var/backups/ssvs/ssvs-` followed by the date, and the folder should hold that file. The backup refuses to keep a dump that's too small or doesn't end the way a complete dump does, and says so in the log.
+   The log should say `wrote /var/backups/ssvs/ssvs-` followed by the date, and the folder should hold that file. The backup refuses to keep a dump that's too small, doesn't end the way a complete dump does, or has no users table (an empty database, or one that isn't SSVS's), and says so in the log.
 
 ### Keep a copy of `.env` off the server
 

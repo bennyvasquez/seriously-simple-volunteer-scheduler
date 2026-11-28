@@ -442,6 +442,22 @@ class DeployFilesTest extends TestCase
         $this->assertStringNotContainsString('stat -c', $script);
     }
 
+    public function test_the_backup_refuses_a_dump_without_the_users_table(): void
+    {
+        $script = $this->deploy('bin/ssvs-backup');
+
+        $mv = strpos($script, 'mv "$tmp"');
+        $refusal = strpos($script, 'the dump has no users table');
+        $this->assertNotFalse($mv);
+        $this->assertNotFalse($refusal, 'The backup should refuse a dump without the users table.');
+        $this->assertLessThan($mv, $refusal);
+
+        // The side branch that already counts the dump's bytes also looks for the users table, and writes what it found to a fourth temp file that cleanup removes.
+        $this->assertStringContainsString('/^CREATE TABLE `users` \(/', $script);
+        $this->assertMatchesRegularExpression('/^usersfile="\$SSVS_BACKUP_DIR\/\.\$name\.users"$/m', $script);
+        $this->assertMatchesRegularExpression('/^cleanup\(\) \{.*?rm -f "\$tmp" "\$fifo" "\$countfile" "\$lastfile" "\$usersfile"$/ms', $script);
+    }
+
     public function test_backups_are_encrypted_before_they_touch_disk(): void
     {
         $script = $this->deploy('bin/ssvs-backup');
