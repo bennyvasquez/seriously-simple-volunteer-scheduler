@@ -266,7 +266,7 @@ class DeployFilesTest extends TestCase
     {
         $script = $this->deploy('bin/ssvs-restore');
 
-        $verify = strpos($script, 'gunzip -t');
+        $verify = strpos($script, 'if ! backup_reads; then');
         $confirm = strpos($script, 'read -r');
         $down = strpos($script, 'artisan down');
         $rollback = strpos($script, '/usr/local/sbin/ssvs-backup');
@@ -276,13 +276,38 @@ class DeployFilesTest extends TestCase
             $this->assertNotFalse($position);
         }
 
-        $this->assertStringContainsString('gpg --batch --decrypt "$file" | gunzip -t', $script);
+        // One function does both readability checks: it decrypts and unzips the whole backup, and fails unless the dump creates the users table, so a backup of an empty database can't replace the live one.
+        $this->assertStringNotContainsString('gunzip -t', $script);
+        $this->assertStringContainsString("backup_reads() {\n    gpg --batch --decrypt \"\$file\" | gunzip | LC_ALL=C awk '/^CREATE TABLE `users` \\(/ { found = 1 } END { exit !found }'\n}\n", $script);
+        $this->assertLessThan($verify, strpos($script, 'backup_reads() {'));
+        $this->assertStringContainsString('A backup without the users table is refused too', $script);
         $this->assertLessThan($confirm, $verify);
         $this->assertLessThan($drop, $verify);
         $this->assertLessThan($rollback, $down);
         $this->assertLessThan($drop, $rollback);
         $this->assertStringContainsString('ssvs-backup: wrote ', $script);
         $this->assertStringContainsString('$rollback', $this->restoreFailureHandler());
+    }
+
+    public function test_restore_shows_when_the_backup_was_made_before_asking(): void
+    {
+        $script = $this->deploy('bin/ssvs-restore');
+
+        $first = strpos($script, 'if ! backup_reads; then');
+        $confirm = strpos($script, 'read -r');
+        $this->assertNotFalse($first);
+        $this->assertNotFalse($confirm);
+
+        foreach (['Made: ', 'Modified: ', 'numfmt --to=iec'] as $text) {
+            $position = strpos($script, $text);
+            $this->assertNotFalse($position, $text);
+            $this->assertGreaterThan($first, $position, $text);
+            $this->assertLessThan($confirm, $position, $text);
+        }
+
+        // The time comes from a name like ssvs-2026-11-27-023000.sql.gz.gpg, in the app's format: "Friday, November 27, 2026 at 2:30am".
+        $this->assertStringContainsString("'+%A, %B %-d, %Y at %-I:%M%P'", $script);
+        $this->assertStringContainsString('date -r "$file"', $script);
     }
 
     public function test_the_http_file_hides_the_nginx_version_at_http_level(): void
@@ -302,9 +327,10 @@ class DeployFilesTest extends TestCase
         $down = strpos($script, 'artisan down');
         $this->assertNotFalse($confirm);
         $this->assertNotFalse($down);
-        $this->assertSame(2, substr_count($script, 'gpg --batch --decrypt "$file" | gunzip -t'));
+        $this->assertSame(2, substr_count($script, 'if ! backup_reads; then'));
+        $this->assertSame(1, substr_count($script, 'gpg --batch --decrypt "$file" | gunzip | LC_ALL=C awk'));
 
-        $second = strrpos($script, 'gpg --batch --decrypt "$file" | gunzip -t');
+        $second = strrpos($script, 'if ! backup_reads; then');
         $this->assertGreaterThan($confirm, $second);
         $this->assertLessThan($down, $second);
     }

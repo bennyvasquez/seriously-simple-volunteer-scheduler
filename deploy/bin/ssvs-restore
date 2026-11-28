@@ -36,11 +36,27 @@ if [[ ! -t 0 ]]; then
     exit 1
 fi
 
+# Decrypts and unzips the whole backup without writing it anywhere, and fails unless the dump creates the users table, so a backup of an empty database (or one that isn't SSVS's) can't replace the live one.
+backup_reads() {
+    gpg --batch --decrypt "$file" | gunzip | LC_ALL=C awk '/^CREATE TABLE `users` \(/ { found = 1 } END { exit !found }'
+}
+
 echo "ssvs-restore: checking that $file can be read."
-if ! gpg --batch --decrypt "$file" | gunzip -t; then
-    echo "ssvs-restore: $file can't be read. Either there's no private key for it in root's keyring, or the file is damaged. Nothing was changed." >&2
+if ! backup_reads; then
+    echo "ssvs-restore: $file can't be read. Either there's no private key for it in root's keyring, or the file is damaged. A backup without the users table is refused too, because it's of an empty database or one that isn't SSVS's. Nothing was changed." >&2
     exit 1
 fi
+
+# Show which backup this is before asking. ssvs-backup names its files after the server time they were made (ssvs-2026-11-27-023000.sql.gz.gpg); a file renamed since only has its modification time.
+when_format='+%A, %B %-d, %Y at %-I:%M%P'
+name="$(basename "$file")"
+if [[ "$name" =~ ^ssvs-([0-9]{4}-[0-9]{2}-[0-9]{2})-([0-9]{2})([0-9]{2})([0-9]{2})\.sql\.gz\.gpg$ ]] \
+    && made="$(date -d "${BASH_REMATCH[1]} ${BASH_REMATCH[2]}:${BASH_REMATCH[3]}:${BASH_REMATCH[4]}" "$when_format" 2> /dev/null)"; then
+    echo "Made: $made, server time (from the file name)"
+else
+    echo "Modified: $(date -r "$file" "$when_format"), server time (the file name doesn't say when it was made)"
+fi
+echo "Size: $(numfmt --to=iec-i --suffix=B "$(stat -c %s "$file")")"
 
 echo "This replaces the whole ssvs database with the contents of $file."
 echo "Everything entered since that backup was made will be lost."
@@ -52,8 +68,8 @@ fi
 
 # The key can lock again (gpg-agent forgets the passphrase after a few minutes) while the prompt waits, so check once more now, before anything changes.
 echo "ssvs-restore: checking again that $file can be read."
-if ! gpg --batch --decrypt "$file" | gunzip -t; then
-    echo "ssvs-restore: $file can't be read now, most often because the key locked again while the prompt waited. Unlock it again (docs/install.md, section 9) and rerun the restore. Nothing was changed." >&2
+if ! backup_reads; then
+    echo "ssvs-restore: $file can't be read now, most often because the key locked again while the prompt waited. Unlock it again (docs/install.md, section 9) and rerun the restore. A backup without the users table is refused too. Nothing was changed." >&2
     exit 1
 fi
 

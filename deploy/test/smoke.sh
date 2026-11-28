@@ -317,6 +317,36 @@ check "the restore started the scheduler timer again" systemctl is-active -q ssv
 check "the restore brought the old name back" test "$(mariadb -N -e 'SELECT name FROM ssvs.organizations')" = "$original_name"
 check "the site isn't in maintenance mode" test ! -e /var/www/ssvs/storage/framework/down
 check "the rollback backup didn't replace the server's own backup" test "$(find /var/backups/ssvs -maxdepth 1 -name 'ssvs-*.sql.gz.gpg' | wc -l)" = 2
+check "the restore said when the backup was made, from its name" grep -q "^Made: Friday, November 27, 2026 at 2:30am, server time (from the file name)" /tmp/restore.log
+check "and how big it is" grep -q "^Size: [0-9.]*KiB" /tmp/restore.log
+# TEST ONLY: a copy renamed by whoever copied it, so the name has no date. The answer at the prompt isn't ssvs, so nothing changes. The key may still be unlocked from the restore above, so the unlock's exit status is ignored.
+mariadb -e "UPDATE ssvs.organizations SET name = 'Changed Before The Renamed Copy'"
+cp "$backup" /root/ssvs-restore/from-the-old-server.gpg
+(sleep 3; echo "$passphrase"; sleep 3) | script -qec "gpg --pinentry-mode loopback --decrypt /root/ssvs-restore/from-the-old-server.gpg > /dev/null" /dev/null > /tmp/unlock-renamed.log 2>&1 || true
+set +e
+printf 'no\n' | script -qec "ssvs-restore /root/ssvs-restore/from-the-old-server.gpg" /dev/null > /tmp/renamed.log 2>&1
+renamed_status=$?
+set -e
+tr -d '\r' < /tmp/renamed.log
+check "a renamed backup shows its modification time instead" grep -q "^Modified: .*, server time (the file name doesn't say when it was made)" /tmp/renamed.log
+check "and answering something other than ssvs changes nothing" grep -q "that wasn't ssvs, so nothing was changed" /tmp/renamed.log
+check "and exits 1" test "$renamed_status" = 1
+check "and leaves the name as it was" test "$(mariadb -N -e 'SELECT name FROM ssvs.organizations')" = "Changed Before The Renamed Copy"
+# TEST ONLY: an encrypted backup of an empty scratch database, which the restore has to refuse before asking.
+mariadb -e 'CREATE DATABASE ssvs_empty'
+mariadb-dump ssvs_empty | gzip | gpg --batch --yes --trust-model always --encrypt --recipient backups@example.org > /root/ssvs-restore/empty.sql.gz.gpg
+mariadb -e 'DROP DATABASE ssvs_empty'
+set +e
+printf 'ssvs\n' | script -qec "ssvs-restore /root/ssvs-restore/empty.sql.gz.gpg" /dev/null > /tmp/empty.log 2>&1
+empty_status=$?
+set -e
+tr -d '\r' < /tmp/empty.log
+check "a backup without the users table is refused" grep -q "A backup without the users table is refused too" /tmp/empty.log
+check "before the prompt" test "$(grep -c 'type the database name' /tmp/empty.log)" = 0
+check "and exits 1" test "$empty_status" = 1
+check "and leaves the name as it was" test "$(mariadb -N -e 'SELECT name FROM ssvs.organizations')" = "Changed Before The Renamed Copy"
+check "and the key was unlocked, so the refusal was about the users table" bash -c 'gpg --batch --decrypt /root/ssvs-restore/empty.sql.gz.gpg 2> /dev/null | gunzip > /dev/null'
+rm /root/ssvs-restore/from-the-old-server.gpg /root/ssvs-restore/empty.sql.gz.gpg
 # A second restore with the scheduler timer stopped beforehand: the restore has to leave it stopped and say so. The key may still be unlocked from the first restore, in which case gpg doesn't ask and the piped passphrase has nowhere to go, so the unlock's exit status is ignored (the restore's own readability checks would catch a locked key).
 systemctl stop ssvs-scheduler.timer
 # TEST ONLY: change the name again, so this restore has something of its own to undo.

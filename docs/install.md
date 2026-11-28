@@ -451,7 +451,7 @@ The backups stay on the server for now. A copy off the server is recommended, no
 
 ## 9. Restoring
 
-`ssvs-restore` replaces the whole database with a backup. It checks the backup can be read, asks you to type `ssvs` to confirm, and checks the backup again in case the key locked while it waited. Then it stops the scheduler timer, puts the site in maintenance mode, makes a rollback backup of the database as it is (without removing any old backups), restores, runs any new migrations, clears the scheduler's old locks that came back with the backup, brings the site back, starts the scheduler again (running it once right away), and runs the install check. If a step fails before the database is dropped, it says nothing in the database was changed and brings the site back up.
+`ssvs-restore` replaces the whole database with a backup. It checks the backup can be read and holds the users table (so a backup of an empty database is refused), shows when the backup was made and how big it is, asks you to type `ssvs` to confirm, and checks the backup again in case the key locked while it waited. Then it stops the scheduler timer, puts the site in maintenance mode, makes a rollback backup of the database as it is (without removing any old backups), restores, runs any new migrations, clears the scheduler's old locks that came back with the backup, brings the site back, starts the scheduler again (running it once right away), and runs the install check. If a step fails before the database is dropped, it says nothing in the database was changed and brings the site back up.
 
 The backup has to be decrypted on the server, so the private key has to be there while you restore, and only then.
 
@@ -480,7 +480,9 @@ The backup has to be decrypted on the server, so the private key has to be there
    ssvs-restore /root/ssvs-restore/ssvs-2026-11-27-023000.sql.gz.gpg
    ```
 
-   If the backup can't be read (most often because the key isn't unlocked), it stops before changing anything. If something fails, it says which step failed and what to do:
+   Before it asks, it shows when the backup was made and its size, for example `Made: Friday, November 27, 2026 at 2:30am, server time (from the file name)`. If the file has been renamed so the name has no date, it shows when the file was last modified instead. Check it's the backup you meant before typing `ssvs`.
+
+   If the backup can't be read (most often because the key isn't unlocked), or it has no users table (a backup of an empty database, or one that isn't SSVS's), it stops before changing anything. If something fails, it says which step failed and what to do:
 
    - Before the database is dropped, nothing in the database has changed, and it brings the site back up.
    - After the database is dropped but before the backup is fully in, the site stays in maintenance mode and it names the rollback backup, which you can restore to go back (unlock the key again first, as in step 3).
