@@ -242,6 +242,47 @@ class VolunteerScheduleTest extends TestCase
         $this->week($coordinator)->assertSee('Dark border: your shift');
     }
 
+    private function month(User $user): string
+    {
+        return (string) $this->actingAs($user)->get(route('calendar.month', ['month' => '2026-10']))->assertOk()->getContent();
+    }
+
+    public function test_the_month_view_counts_no_open_places_on_a_past_day_for_a_volunteer(): void
+    {
+        $this->shiftOn('2026-10-13');
+
+        $this->assertStringNotContainsString('class="op"', $this->month($this->sam));
+    }
+
+    public function test_the_month_view_counts_open_places_on_a_future_day_for_a_volunteer(): void
+    {
+        $this->shiftOn('2026-10-20');
+
+        $this->assertStringContainsString('<span class="op">1 open</span>', $this->month($this->sam));
+    }
+
+    public function test_the_month_view_leaves_out_todays_started_shifts_for_a_volunteer(): void
+    {
+        // It's 9am: the 8am shift has started and the 6:30pm one hasn't.
+        $this->shiftOn('2026-10-14', '08:00', '11:00');
+        $this->shiftOn('2026-10-14');
+
+        $html = $this->month($this->sam);
+        $this->assertStringContainsString('<span class="op">1 open</span>', $html);
+        $this->assertStringNotContainsString('<span class="op">2 open</span>', $html);
+    }
+
+    public function test_the_month_view_still_counts_started_shifts_for_a_coordinator(): void
+    {
+        $this->shiftOn('2026-10-13');
+        $this->shiftOn('2026-10-14', '08:00', '11:00');
+        $this->shiftOn('2026-10-14');
+
+        $html = $this->month($this->withRole(Role::Coordinator));
+        $this->assertSame(1, substr_count($html, '<span class="op">1 open</span>'));
+        $this->assertStringContainsString('<span class="op">2 open</span>', $html);
+    }
+
     public function test_the_month_view_has_no_add_links_for_a_volunteer(): void
     {
         $this->shiftOn('2026-10-22');

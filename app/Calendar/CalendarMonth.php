@@ -12,7 +12,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
- * One month for screen 33: Sunday-first weeks covering the month, and for each day of the month the number of shifts per area, the open places and the closures that cover it. Days from the months before and after are shown but left empty.
+ * One month for screen 33: Sunday-first weeks covering the month, and for each day of the month the number of shifts per area, the open places and the closures that cover it. Days from the months before and after are shown but left empty. A viewer without the coordinator tools isn't counted the open places on shifts that have started, since they can't take them, as on the week and day views (spec section 13).
  */
 final class CalendarMonth
 {
@@ -27,8 +27,10 @@ final class CalendarMonth
     /**
      * @param  string  $yearMonth  Y-m, such as 2026-11.
      * @param  Collection<int, Area>  $areas  The areas being shown, in sidebar order.
+     * @param  CarbonImmutable  $now  The moment that decides which shifts have started.
+     * @param  bool  $tools  Whether the viewer has the coordinator tools, and so sees open places on shifts that have started.
      */
-    public static function for(string $yearMonth, Organization $organization, Collection $areas): self
+    public static function for(string $yearMonth, Organization $organization, Collection $areas, CarbonImmutable $now, bool $tools): self
     {
         $month = CarbonImmutable::createFromFormat('!Y-m', $yearMonth, 'UTC');
         $first = $month->startOfMonth();
@@ -57,7 +59,7 @@ final class CalendarMonth
         while ($day->lessThanOrEqualTo($gridEnd)) {
             $week = [];
             for ($i = 0; $i < 7; $i++, $day = $day->addDay()) {
-                $week[] = self::describeDay($day, $month, $shifts, $closures, $areas, count($weeks) === 0 && $i === 0);
+                $week[] = self::describeDay($day, $month, $shifts, $closures, $areas, count($weeks) === 0 && $i === 0, $now, $tools);
             }
             $weeks[] = $week;
         }
@@ -76,7 +78,7 @@ final class CalendarMonth
      * @param  Collection<int, AreaClosure>  $closures
      * @param  Collection<int, Area>  $areas
      */
-    private static function describeDay(CarbonImmutable $day, CarbonImmutable $month, Collection $shifts, Collection $closures, Collection $areas, bool $firstCell): array
+    private static function describeDay(CarbonImmutable $day, CarbonImmutable $month, Collection $shifts, Collection $closures, Collection $areas, bool $firstCell, CarbonImmutable $now, bool $tools): array
     {
         $date = $day->toDateString();
         $inMonth = $day->month === $month->month;
@@ -115,7 +117,9 @@ final class CalendarMonth
             'inMonth' => true,
             'counts' => $counts,
             'cancelled' => $cancelled,
-            'open' => $onDay->sum(fn (Shift $shift) => $shift->openPlaces()),
+            'open' => $onDay
+                ->filter(fn (Shift $shift) => $tools || $now->lessThan($shift->starts_at))
+                ->sum(fn (Shift $shift) => $shift->openPlaces()),
             'closures' => $closed,
         ];
     }

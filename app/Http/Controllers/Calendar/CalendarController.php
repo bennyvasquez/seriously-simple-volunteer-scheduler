@@ -62,10 +62,11 @@ class CalendarController extends Controller
         $areas = Area::query()->orderBy('id')->get();
         $shown = $this->shownAreaIds($request, $areas);
         $today = $organization->today();
+        $tools = $request->user()->canViewCalendar();
 
         return view('calendar.month', [
             'organization' => $organization,
-            'calendar' => CalendarMonth::for($month->format('Y-m'), $organization, $areas->whereIn('id', $shown)->values()),
+            'calendar' => CalendarMonth::for($month->format('Y-m'), $organization, $areas->whereIn('id', $shown)->values(), CarbonImmutable::now(), $tools),
             'areaQuery' => $this->areaQuery($request, $shown),
             'today' => $today->toDateString(),
             // The day and week buttons open on today when it's in this month, and on the 1st otherwise.
@@ -73,7 +74,7 @@ class CalendarController extends Controller
             'previous' => $month->subMonth()->format('Y-m'),
             'next' => $month->addMonth()->format('Y-m'),
             'nothingShown' => $shown === [],
-            'tools' => $request->user()->canViewCalendar(),
+            'tools' => $tools,
             'canClose' => $areas->contains(fn (Area $area) => Gate::forUser($request->user())->allows('close', $area)),
             'closableAreaIds' => $this->closableAreaIds($request, $areas),
         ]);
