@@ -120,13 +120,103 @@ class AccountPageTest extends TestCase
             ->assertOk()->assertSee('Save your recovery codes')->assertSee("Here are your new recovery codes. The old ones don't work anymore.")->assertDontSee('The app is connected.');
     }
 
-    public function test_regenerating_codes_asks_for_the_password_then_lands_on_the_codes(): void
+    /** The codes as stored, so a test can tell whether new ones were made. */
+    private function codesOf(User $user): ?string
+    {
+        return $user->fresh()->two_factor_recovery_codes;
+    }
+
+    public function test_the_button_posts_to_the_recovery_codes_route(): void
+    {
+        $this->actingAs($this->leadWithTwoFactor())->get(route('account.show'))
+            ->assertSee('action="'.route('account.recovery-codes.store').'"', false);
+    }
+
+    public function test_with_a_recent_password_check_one_press_shows_the_new_codes(): void
+    {
+        $lead = $this->leadWithTwoFactor();
+        $before = $this->codesOf($lead);
+
+        $this->actingAs($lead)->withSession(['auth.password_confirmed_at' => time()])
+            ->followingRedirects()->post(route('account.recovery-codes.store'))
+            ->assertOk()->assertSee('Save your recovery codes')->assertSee("Here are your new recovery codes. The old ones don't work anymore.");
+
+        $this->assertNotSame($before, $this->codesOf($lead));
+        $this->assertSame(1, ChangeLogEntry::query()->where('action', 'two_factor.recovery_codes_regenerated')->count());
+    }
+
+    public function test_without_a_recent_password_check_the_codes_follow_the_password(): void
+    {
+        $lead = $this->leadWithTwoFactor();
+        $before = $this->codesOf($lead);
+
+        // The press goes to the finishing step, which asks for the password first and makes nothing yet.
+        $this->actingAs($lead)->post(route('account.recovery-codes.store'))->assertRedirect(route('account.recovery-codes.finish'));
+        $this->get(route('account.recovery-codes.finish'))->assertRedirect(route('password.confirm'));
+        $this->assertSame($before, $this->codesOf($lead));
+
+        // Confirming carries on with the press: no second press needed.
+        $this->post(route('password.confirm.store'), ['password' => 'password'])->assertRedirect(route('account.recovery-codes.finish'));
+        $this->followingRedirects()->get(route('account.recovery-codes.finish'))
+            ->assertOk()->assertSee('Save your recovery codes');
+
+        $this->assertNotSame($before, $this->codesOf($lead));
+        $this->assertSame(1, ChangeLogEntry::query()->where('action', 'two_factor.recovery_codes_regenerated')->count());
+    }
+
+    public function test_the_finishing_step_makes_nothing_unless_the_button_was_pressed(): void
+    {
+        $lead = $this->leadWithTwoFactor();
+        $before = $this->codesOf($lead);
+
+        $this->actingAs($lead)->withSession(['auth.password_confirmed_at' => time()])
+            ->get(route('account.recovery-codes.finish'))->assertRedirect(route('account.show'))->assertSessionMissing('status');
+
+        $this->assertSame($before, $this->codesOf($lead));
+        $this->assertSame(0, ChangeLogEntry::query()->where('action', 'two_factor.recovery_codes_regenerated')->count());
+    }
+
+    public function test_one_press_makes_codes_once(): void
     {
         $lead = $this->leadWithTwoFactor();
 
-        $this->actingAs($lead)->post(route('two-factor.regenerate-recovery-codes'))->assertRedirect(route('password.confirm'));
+        $this->actingAs($lead)->withSession(['auth.password_confirmed_at' => time()])->post(route('account.recovery-codes.store'));
+        $this->get(route('account.recovery-codes.finish'))->assertRedirect(route('account.show'));
+        $after = $this->codesOf($lead);
 
-        $this->actingAs($lead)->withSession(['auth.password_confirmed_at' => time()])->post(route('two-factor.regenerate-recovery-codes'))->assertRedirect();
+        // Going back to the finishing step, or reloading it, makes no more.
+        $this->get(route('account.recovery-codes.finish'))->assertRedirect(route('account.show'))->assertSessionMissing('status');
+
+        $this->assertSame($after, $this->codesOf($lead));
+        $this->assertSame(1, ChangeLogEntry::query()->where('action', 'two_factor.recovery_codes_regenerated')->count());
+    }
+
+    public function test_a_press_left_behind_on_the_password_page_runs_out(): void
+    {
+        $lead = $this->leadWithTwoFactor();
+        $before = $this->codesOf($lead);
+
+        // They press the button, then leave the password page without confirming.
+        $this->actingAs($lead)->post(route('account.recovery-codes.store'));
+
+        // Much later, in the same session, they confirm their password for something else, and something opens the finishing step.
+        $this->travel(11)->minutes();
+        $this->withSession(['auth.password_confirmed_at' => time()])
+            ->get(route('account.recovery-codes.finish'))->assertRedirect(route('account.show'))->assertSessionMissing('status');
+
+        $this->assertSame($before, $this->codesOf($lead));
+    }
+
+    public function test_someone_without_two_factor_gets_no_codes(): void
+    {
+        $volunteer = User::factory()->create();
+
+        $this->actingAs($volunteer)->withSession(['auth.password_confirmed_at' => time()])
+            ->post(route('account.recovery-codes.store'))->assertRedirect(route('account.show'));
+        $this->get(route('account.recovery-codes.finish'))->assertRedirect(route('account.show'));
+
+        $this->assertNull($this->codesOf($volunteer));
+        $this->assertSame(0, ChangeLogEntry::query()->where('action', 'two_factor.recovery_codes_regenerated')->count());
     }
 
     public function test_the_email_button_links_to_the_change_screen(): void

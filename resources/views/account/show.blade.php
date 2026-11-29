@@ -56,7 +56,7 @@
 <button type="submit" class="btn btn-primary">Change my password</button>
 </form>
 @if ($isStaff)
-<form method="POST" action="{{ route('two-factor.regenerate-recovery-codes') }}">
+<form method="POST" action="{{ route('account.recovery-codes.store') }}">
 @csrf
 <button type="submit" class="btn">Make new recovery codes</button>
 </form>
