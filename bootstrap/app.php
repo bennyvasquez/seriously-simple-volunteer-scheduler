@@ -18,6 +18,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
+// Flashed as `expired`, not `status`, because the layout shows it on every page (layouts/app.blade.php), including pages with no status line of their own.
 $expiredFormMessage = 'This page was open too long, so nothing was saved. Please try again.';
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -54,8 +55,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // A form posted after the session ended reaches a guest in one of two ways. Browsers that send Sec-Fetch-Site pass the token check, so the post arrives as a guest and the sign-in check redirects here: a post with no session, so say so (but not for log out, which is meant to end the session, or for the "Forgot your password?" button, which logs out too). Without that header the token check fails and the render callback below redirects to the page as a GET, which sends the guest here a second time: keep the message alive through that redirect.
         $middleware->redirectGuestsTo(function (Request $request) use ($expiredFormMessage) {
             if ($request->isMethod('POST') && ! $request->is('logout', 'account/forgot-password')) {
-                $request->session()->flash('status', $expiredFormMessage);
-            } elseif ($request->session()->get('status') === $expiredFormMessage) {
+                $request->session()->flash('expired', $expiredFormMessage);
+            } elseif ($request->session()->get('expired') === $expiredFormMessage) {
                 $request->session()->reflash();
             }
 
@@ -87,6 +88,6 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             // The path only, never a URL from the Referer or the input, and no old input, so nothing typed on the login form (an email address) comes back.
-            return redirect($path)->with('status', $expiredFormMessage);
+            return redirect($path)->with('expired', $expiredFormMessage);
         });
     })->create();

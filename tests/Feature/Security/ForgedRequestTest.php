@@ -84,7 +84,7 @@ class ForgedRequestTest extends TestCase
         // Laravel 13 lets a request through without a token when the browser says it came from this site, since a browser never sends that for another site's form.
         $response = $this->send($method, $url, ['Sec-Fetch-Site' => 'same-origin']);
         $this->assertNotSame(419, $response->status(), "{$method} {$url} from this site should pass the forgery check.");
-        $this->assertNotSame(self::EXPIRED, session('status'), "{$method} {$url} from this site should pass the forgery check.");
+        $this->assertNotSame(self::EXPIRED, session('expired'), "{$method} {$url} from this site should pass the forgery check.");
     }
 
     public function test_a_forged_log_out_leaves_the_person_signed_in(): void
@@ -129,6 +129,6 @@ class ForgedRequestTest extends TestCase
 
         $this->assertSame('POST', $method, "{$method} {$url} {$how} should get 419, got {$response->status()}.");
         $response->assertRedirect($url);
-        $this->assertSame(self::EXPIRED, session('status'), "{$method} {$url} {$how} should be refused by the forgery check.");
+        $this->assertSame(self::EXPIRED, session('expired'), "{$method} {$url} {$how} should be refused by the forgery check.");
     }
 }

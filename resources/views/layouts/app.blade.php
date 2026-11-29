@@ -18,6 +18,9 @@
 @include('_main-nav')
 </header>
 <main class="@yield('main-class', 'page')">
+@if (session('expired'))
+<p role="status" class="expired">{{ session('expired') }}</p>
+@endif
 @yield('content')
 </main>
 @stack('scripts')
