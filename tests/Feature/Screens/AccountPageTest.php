@@ -191,6 +191,22 @@ class AccountPageTest extends TestCase
         $this->assertSame(1, ChangeLogEntry::query()->where('action', 'two_factor.recovery_codes_regenerated')->count());
     }
 
+    public function test_a_press_left_behind_on_the_password_page_runs_out(): void
+    {
+        $lead = $this->leadWithTwoFactor();
+        $before = $this->codesOf($lead);
+
+        // They press the button, then leave the password page without confirming.
+        $this->actingAs($lead)->post(route('account.recovery-codes.store'));
+
+        // Much later, in the same session, they confirm their password for something else, and something opens the finishing step.
+        $this->travel(11)->minutes();
+        $this->withSession(['auth.password_confirmed_at' => time()])
+            ->get(route('account.recovery-codes.finish'))->assertRedirect(route('account.show'))->assertSessionMissing('status');
+
+        $this->assertSame($before, $this->codesOf($lead));
+    }
+
     public function test_someone_without_two_factor_gets_no_codes(): void
     {
         $volunteer = User::factory()->create();

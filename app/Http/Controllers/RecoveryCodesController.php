@@ -9,11 +9,14 @@ use Laravel\Fortify\Actions\GenerateNewRecoveryCodes;
 /**
  * "Make new recovery codes" on Login and security, in one press even when the password check comes first (#16).
  *
- * Fortify's own route is a POST behind `password.confirm`, and that middleware remembers only GET addresses to come back to, so after the password check the person landed back on Login and security with no new codes. Here the press only notes that codes were asked for and goes to a GET finishing step. That step sits behind `password.confirm`, so the check comes back to it, and it makes the codes only when the note is there, then forgets the note, so reloading it or following a link to it makes nothing.
+ * Fortify's own route is a POST behind `password.confirm`, and that middleware remembers only GET addresses to come back to, so after the password check the person landed back on Login and security with no new codes. Here the press only notes that codes were asked for and goes to a GET finishing step. That step sits behind `password.confirm`, so the check comes back to it, and it makes the codes only when the note is there and less than 10 minutes old, then forgets the note, so reloading it or following a link to it makes nothing.
  */
 class RecoveryCodesController extends Controller
 {
-    private const REQUESTED = 'recovery_codes.requested_by';
+    private const REQUESTED = 'recovery_codes.requested';
+
+    /** How long a press waits for the password check. Long enough to find a password, short enough that a press someone walked away from can't make codes later in the session. */
+    private const WAIT_SECONDS = 600;
 
     public function store(Request $request): RedirectResponse
     {
@@ -24,7 +27,7 @@ class RecoveryCodesController extends Controller
             return redirect()->route('account.show');
         }
 
-        $request->session()->put(self::REQUESTED, $user->id);
+        $request->session()->put(self::REQUESTED, ['user' => $user->id, 'at' => now()->getTimestamp()]);
 
         return redirect()->route('account.recovery-codes.finish');
     }
@@ -33,7 +36,10 @@ class RecoveryCodesController extends Controller
     {
         $user = $request->user();
 
-        if ($request->session()->pull(self::REQUESTED) !== $user->id || ! $user->hasEnabledTwoFactorAuthentication()) {
+        $requested = $request->session()->pull(self::REQUESTED);
+        $pressed = is_array($requested) && ($requested['user'] ?? null) === $user->id && now()->getTimestamp() - (int) ($requested['at'] ?? 0) <= self::WAIT_SECONDS;
+
+        if (! $pressed || ! $user->hasEnabledTwoFactorAuthentication()) {
             return redirect()->route('account.show');
         }
 
