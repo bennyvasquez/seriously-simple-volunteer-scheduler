@@ -348,6 +348,8 @@ SSVS has jobs that run on their own: making new shifts each night, the cover req
    systemctl enable --now ssvs-scheduler.timer
    ```
 
+   The service runs sandboxed: everything on the server is read-only to it except `/var/www/ssvs/storage` and `/var/www/ssvs/bootstrap/cache`. If a scheduled job ever fails with "Read-only file system", it's writing somewhere new, and that folder needs adding to `ReadWritePaths=` in the service file.
+
 2. Check that it's waiting for its next run:
 
    ```
@@ -437,7 +439,7 @@ The backups are encrypted with a GnuPG key whose private half stays on your own 
    ls -l /var/backups/ssvs
    ```
 
-   The log should say `wrote /var/backups/ssvs/ssvs-` followed by the date, and the folder should hold that file. The backup refuses to keep a dump that's too small or doesn't end the way a complete dump does, and says so in the log.
+   The log should say `wrote /var/backups/ssvs/ssvs-` followed by the date, and the folder should hold that file. The backup refuses to keep a dump that's too small, doesn't end the way a complete dump does, or has no users table (an empty database, or one that isn't SSVS's), and says so in the log.
 
 ### Keep a copy of `.env` off the server
 
@@ -449,7 +451,7 @@ The backups stay on the server for now. A copy off the server is recommended, no
 
 ## 9. Restoring
 
-`ssvs-restore` replaces the whole database with a backup. It checks the backup can be read, asks you to type `ssvs` to confirm, and checks the backup again in case the key locked while it waited. Then it stops the scheduler timer, puts the site in maintenance mode, makes a rollback backup of the database as it is, restores, runs any new migrations, clears the scheduler's old locks that came back with the backup, brings the site back, starts the scheduler again (running it once right away), and runs the install check. If a step fails before the database is dropped, it says nothing in the database was changed and brings the site back up.
+`ssvs-restore` replaces the whole database with a backup. It checks the backup can be read and holds the users table (so a backup of an empty database is refused), shows when the backup was made and how big it is, asks you to type `ssvs` to confirm, and checks the backup again in case the key locked while it waited. Then it stops the scheduler timer, puts the site in maintenance mode, makes a rollback backup of the database as it is (without removing any old backups), restores, runs any new migrations, clears the scheduler's old locks that came back with the backup, brings the site back, starts the scheduler again (running it once right away), and runs the install check. If a step fails before the database is dropped, it says nothing in the database was changed and brings the site back up.
 
 The backup has to be decrypted on the server, so the private key has to be there while you restore, and only then.
 
@@ -460,7 +462,7 @@ The backup has to be decrypted on the server, so the private key has to be there
    rm /root/ssvs-backups-private.asc
    ```
 
-2. Choose the backup. To restore one of the server's own recent backups, use its path in `/var/backups/ssvs` (`ls -l /var/backups/ssvs` lists them). To restore a file you copied in from somewhere else, put it in its own folder outside `/var/backups/ssvs`, such as `/root/ssvs-restore`. The rollback backup lands in `/var/backups/ssvs` and clears out files there older than 14 days, which could include an old file you copied in.
+2. Choose the backup. To restore one of the server's own recent backups, use its path in `/var/backups/ssvs` (`ls -l /var/backups/ssvs` lists them). To restore a file you copied in from somewhere else, put it in its own folder outside `/var/backups/ssvs`, such as `/root/ssvs-restore`, because the nightly backup removes files in `/var/backups/ssvs` older than 14 days. The rollback backup the restore makes doesn't remove anything, so restoring straight from `/var/backups/ssvs` is safe.
 
    ```
    install -d -m 0700 /root/ssvs-restore
@@ -478,9 +480,11 @@ The backup has to be decrypted on the server, so the private key has to be there
    ssvs-restore /root/ssvs-restore/ssvs-2026-11-27-023000.sql.gz.gpg
    ```
 
-   If the backup can't be read (most often because the key isn't unlocked), it stops before changing anything. If something fails, it says which step failed and what to do:
+   Before it asks, it shows when the backup was made and its size, for example `Made: Friday, November 27, 2026 at 2:30am, server time (from the file name)`. If the file has been renamed so the name has no date, it shows when the file was last modified instead. Check it's the backup you meant before typing `ssvs`.
 
-   - Before the database is dropped, nothing in the database has changed, and it brings the site back up.
+   If the backup can't be read (most often because the key isn't unlocked), or it has no users table (a backup of an empty database, or one that isn't SSVS's), it stops before changing anything. If something fails, it says which step failed and what to do:
+
+   - Before the database is dropped, nothing in the database has changed, and it brings the site back up. If the site was already in maintenance mode when the restore started (a rerun after a restore that stopped partway, say), it leaves it in maintenance mode.
    - After the database is dropped but before the backup is fully in, the site stays in maintenance mode and it names the rollback backup, which you can restore to go back (unlock the key again first, as in step 3).
    - After the backup is restored, it says so and lists the steps left to finish by hand, such as bringing the site back up.
 

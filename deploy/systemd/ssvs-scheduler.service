@@ -8,3 +8,27 @@ User=ssvs
 Group=ssvs
 WorkingDirectory=/var/www/ssvs
 ExecStart=/usr/bin/php artisan schedule:run
+
+# Sandboxing. The whole file system is read-only except the two folders the app writes to: storage (logs, the framework cache) and bootstrap/cache (package manifests). A job that fails with "Read-only file system" is writing somewhere new, which needs adding to ReadWritePaths.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/www/ssvs/storage /var/www/ssvs/bootstrap/cache
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+# AF_UNIX reaches the database socket, AF_INET and AF_INET6 reach the SMTP server, and glibc's address lookup can use AF_NETLINK to check the network interfaces.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+# MemoryDenyWriteExecute is left out because it breaks PHP's JIT if someone turns that on.
+# SystemCallFilter is left out because it's too easy to break a PHP extension with it, for little gain here.

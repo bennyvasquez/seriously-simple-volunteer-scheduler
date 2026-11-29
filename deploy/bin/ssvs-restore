@@ -36,11 +36,27 @@ if [[ ! -t 0 ]]; then
     exit 1
 fi
 
+# Decrypts and unzips the whole backup without writing it anywhere, and fails unless the dump creates the users table, so a backup of an empty database (or one that isn't SSVS's) can't replace the live one.
+backup_reads() {
+    gpg --batch --decrypt "$file" | gunzip | LC_ALL=C awk '/^CREATE TABLE `users` \(/ { found = 1 } END { exit !found }'
+}
+
 echo "ssvs-restore: checking that $file can be read."
-if ! gpg --batch --decrypt "$file" | gunzip -t; then
-    echo "ssvs-restore: $file can't be read. Either there's no private key for it in root's keyring, or the file is damaged. Nothing was changed." >&2
+if ! backup_reads; then
+    echo "ssvs-restore: $file can't be read. Either there's no private key for it in root's keyring, or the file is damaged. A backup without the users table is refused too, because it's of an empty database or one that isn't SSVS's. Nothing was changed." >&2
     exit 1
 fi
+
+# Show which backup this is before asking. ssvs-backup names its files after the server time they were made (ssvs-2026-11-27-023000.sql.gz.gpg); a file renamed since only has its modification time.
+when_format='+%A, %B %-d, %Y at %-I:%M%P'
+name="$(basename "$file")"
+if [[ "$name" =~ ^ssvs-([0-9]{4}-[0-9]{2}-[0-9]{2})-([0-9]{2})([0-9]{2})([0-9]{2})\.sql\.gz\.gpg$ ]] \
+    && made="$(date -d "${BASH_REMATCH[1]} ${BASH_REMATCH[2]}:${BASH_REMATCH[3]}:${BASH_REMATCH[4]}" "$when_format" 2> /dev/null)"; then
+    echo "Made: $made, server time (from the file name)"
+else
+    echo "Modified: $(date -r "$file" "$when_format"), server time (the file name doesn't say when it was made)"
+fi
+echo "Size: $(numfmt --to=iec-i --suffix=B "$(stat -c %s "$file")")"
 
 echo "This replaces the whole ssvs database with the contents of $file."
 echo "Everything entered since that backup was made will be lost."
@@ -52,8 +68,8 @@ fi
 
 # The key can lock again (gpg-agent forgets the passphrase after a few minutes) while the prompt waits, so check once more now, before anything changes.
 echo "ssvs-restore: checking again that $file can be read."
-if ! gpg --batch --decrypt "$file" | gunzip -t; then
-    echo "ssvs-restore: $file can't be read now, most often because the key locked again while the prompt waited. Unlock it again (docs/install.md, section 9) and rerun the restore. Nothing was changed." >&2
+if ! backup_reads; then
+    echo "ssvs-restore: $file can't be read now, most often because the key locked again while the prompt waited. Unlock it again (docs/install.md, section 9) and rerun the restore. A backup without the users table is refused too. Nothing was changed." >&2
     exit 1
 fi
 
@@ -67,6 +83,12 @@ fi
 scheduler_state="isn't installed"
 if systemctl cat ssvs-scheduler.timer > /dev/null 2>&1; then
     scheduler_state="wasn't running"
+fi
+
+# A rerun after a restore that failed partway starts with the site already in maintenance mode, on a half-restored database. A failure before the drop leaves it that way instead of bringing it back up.
+was_down=no
+if [[ -e "$APP/storage/framework/down" ]]; then
+    was_down=yes
 fi
 
 stage=""
@@ -91,9 +113,11 @@ failed() {
     echo "ssvs-restore: FAILED while $stage." >&2
     if [[ "$dropped" == no ]]; then
         echo "Nothing in the database was changed." >&2
-        if [[ "$in_maintenance" == yes ]]; then
+        if [[ "$in_maintenance" == yes && "$was_down" == no ]]; then
             echo "Bringing the site back up." >&2
             runuser -u ssvs -- php artisan up >&2 || echo "ssvs-restore: couldn't bring the site back up. Run: cd $APP && runuser -u ssvs -- php artisan up" >&2
+        elif [[ "$in_maintenance" == yes ]]; then
+            echo "The site was already in maintenance mode before this restore, so it stays that way. If an earlier restore stopped partway, the database may be half restored: fix the problem and run the restore again." >&2
         fi
         if [[ "$timer_stopped" == yes ]]; then
             if systemctl start ssvs-scheduler.timer; then
@@ -147,7 +171,8 @@ runuser -u ssvs -- php artisan down
 
 stage="making the rollback backup"
 echo "ssvs-restore: making a rollback backup of the current database first."
-rollback_log="$(/usr/local/sbin/ssvs-backup)"
+# --rollback skips the cleanup, so the rollback backup can't delete old backups (the one being restored among them), and keeps a complete dump even without the users table, as a rerun after a restore that stopped partway needs.
+rollback_log="$(/usr/local/sbin/ssvs-backup --rollback)"
 echo "$rollback_log"
 rollback="$(printf '%s\n' "$rollback_log" | sed -n 's/^ssvs-backup: wrote //p' | head -n 1)"
 if [[ -z "$rollback" ]]; then

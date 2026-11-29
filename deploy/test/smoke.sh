@@ -182,6 +182,42 @@ for _ in $(seq 1 18); do
     sleep 5
 done
 check "the scheduler ran and the heartbeat showed within 90 seconds" test "$heartbeat" = yes
+systemd-analyze security ssvs-scheduler.service | tail -n 1
+# The unit measured 3.1 in this container (systemd 257). --threshold counts in tenths, so 31 allows exactly that, and a setting lost from the unit fails it.
+check "the scheduler unit's systemd exposure score is at most 3.1" systemd-analyze security --threshold=31 ssvs-scheduler.service
+# TEST ONLY: a drop-in that runs a PHP script in place of the scheduler, inside the same sandbox, to prove the sandbox still lets the scheduler do its work: reach the outside world (as SMTP would), query the database, and write to storage and bootstrap/cache, while public stays read-only.
+install -d /etc/systemd/system/ssvs-scheduler.service.d
+cat > /etc/systemd/system/ssvs-scheduler.service.d/smoke.php <<'EOF'
+<?php
+require '/var/www/ssvs/vendor/autoload.php';
+$app = require '/var/www/ssvs/bootstrap/app.php';
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$connection = @fsockopen('tcp://packagist.org', 443, $code, $message, 10);
+if ($connection === false) { echo "sandbox: can't reach packagist.org:443 ($message)\n"; exit(2); }
+fclose($connection);
+echo "sandbox: reached packagist.org:443\n";
+if (Illuminate\Support\Facades\DB::selectOne('SELECT 1 AS one')->one != 1) { echo "sandbox: SELECT 1 didn't return 1\n"; exit(3); }
+echo "sandbox: the database answered SELECT 1\n";
+foreach (['storage/logs', 'bootstrap/cache'] as $folder) {
+    $path = "/var/www/ssvs/$folder/smoke-sandbox-test";
+    if (@file_put_contents($path, 'x') !== 1) { echo "sandbox: can't write to $folder\n"; exit(4); }
+    unlink($path);
+    echo "sandbox: wrote to $folder\n";
+}
+if (@file_put_contents('/var/www/ssvs/public/smoke-write-test', 'x') !== false) { unlink('/var/www/ssvs/public/smoke-write-test'); echo "sandbox: could write to public\n"; exit(5); }
+echo "sandbox: public is read-only\n";
+EOF
+cat > /etc/systemd/system/ssvs-scheduler.service.d/smoke.conf <<'EOF'
+[Service]
+ExecStart=
+ExecStart=/usr/bin/php /etc/systemd/system/ssvs-scheduler.service.d/smoke.php
+EOF
+systemctl daemon-reload
+check "inside the scheduler's sandbox, PHP reaches the outside world and the database, writes to storage and bootstrap/cache, and can't write to public" systemctl start ssvs-scheduler.service
+journalctl -u ssvs-scheduler.service -n 20 --no-pager | grep 'sandbox:' || true
+rm -r /etc/systemd/system/ssvs-scheduler.service.d
+systemctl daemon-reload
+check "the scheduler unit runs normally again once the drop-in is gone" systemctl start ssvs-scheduler.service
 
 step "8. Backups (the key is made in a stand-in for your own computer)"
 # TEST ONLY: /root/own-computer stands in for your own computer's keyring. There's no terminal to type the passphrase into, so it's given on the command line (loopback). The export commands are the guide's.
@@ -218,6 +254,30 @@ backup="$(find /var/backups/ssvs -maxdepth 1 -name 'ssvs-*.sql.gz.gpg' | head -n
 check "the backup service wrote an encrypted backup" test -n "$backup"
 check "the backup folder is private" test "$(stat -c '%a' /var/backups/ssvs)" = 700
 check "the backup file is private" test "$(stat -c '%a' "$backup")" = 600
+# TEST ONLY: move the users table aside, so the dump looks like an empty database's, and check the backup refuses to keep it.
+backups_before="$(find /var/backups/ssvs -maxdepth 1 -name 'ssvs-*.sql.gz.gpg' | wc -l)"
+mariadb -e 'RENAME TABLE ssvs.users TO ssvs.users_aside'
+# Backup names go down to the second, so wait one, or this backup would stop at the name the last one took.
+sleep 1
+set +e
+/usr/local/sbin/ssvs-backup > /tmp/no-users.log 2>&1
+no_users_status=$?
+set -e
+mariadb -e 'RENAME TABLE ssvs.users_aside TO ssvs.users'
+cat /tmp/no-users.log
+check "a backup of a database without the users table is refused" grep -q "^ssvs-backup: the dump has no users table, so the database is empty or isn't SSVS's. Nothing was kept.$" /tmp/no-users.log
+check "and exits 1" test "$no_users_status" = 1
+check "and keeps no file" test "$(find /var/backups/ssvs -maxdepth 1 -name 'ssvs-*.sql.gz.gpg' | wc -l)" = "$backups_before"
+check "and leaves no temporary files behind" test -z "$(find /var/backups/ssvs -maxdepth 1 -name '.ssvs-*')"
+check "the users table is back" test "$(mariadb -N -e "SHOW TABLES IN ssvs LIKE 'users'")" = users
+# TEST ONLY: an argument ssvs-backup doesn't know, as a hand-written cron line might pass, is refused before anything is written.
+set +e
+/usr/local/sbin/ssvs-backup --bogus > /tmp/bogus.log 2>&1
+bogus_status=$?
+set -e
+check "ssvs-backup refuses an unknown argument with its usage line" grep -q '^Usage: ssvs-backup \[--no-cleanup | --rollback\]$' /tmp/bogus.log
+check "and exits 1" test "$bogus_status" = 1
+check "and writes no backup" test "$(find /var/backups/ssvs -maxdepth 1 -name 'ssvs-*.sql.gz.gpg' | wc -l)" = "$backups_before"
 
 step "9. Restoring"
 # TEST ONLY: change the organization's name, so the restore has something to undo.
@@ -257,6 +317,36 @@ check "the restore started the scheduler timer again" systemctl is-active -q ssv
 check "the restore brought the old name back" test "$(mariadb -N -e 'SELECT name FROM ssvs.organizations')" = "$original_name"
 check "the site isn't in maintenance mode" test ! -e /var/www/ssvs/storage/framework/down
 check "the rollback backup didn't replace the server's own backup" test "$(find /var/backups/ssvs -maxdepth 1 -name 'ssvs-*.sql.gz.gpg' | wc -l)" = 2
+check "the restore said when the backup was made, from its name" grep -q "^Made: Friday, November 27, 2026 at 2:30am, server time (from the file name)" /tmp/restore.log
+check "and how big it is" grep -q "^Size: [0-9.]*KiB" /tmp/restore.log
+# TEST ONLY: a copy renamed by whoever copied it, so the name has no date. The answer at the prompt isn't ssvs, so nothing changes. The key may still be unlocked from the restore above, so the unlock's exit status is ignored.
+mariadb -e "UPDATE ssvs.organizations SET name = 'Changed Before The Renamed Copy'"
+cp "$backup" /root/ssvs-restore/from-the-old-server.gpg
+(sleep 3; echo "$passphrase"; sleep 3) | script -qec "gpg --pinentry-mode loopback --decrypt /root/ssvs-restore/from-the-old-server.gpg > /dev/null" /dev/null > /tmp/unlock-renamed.log 2>&1 || true
+set +e
+printf 'no\n' | script -qec "ssvs-restore /root/ssvs-restore/from-the-old-server.gpg" /dev/null > /tmp/renamed.log 2>&1
+renamed_status=$?
+set -e
+tr -d '\r' < /tmp/renamed.log
+check "a renamed backup shows its modification time instead" grep -q "^Modified: .*, server time (the file name doesn't say when it was made)" /tmp/renamed.log
+check "and answering something other than ssvs changes nothing" grep -q "that wasn't ssvs, so nothing was changed" /tmp/renamed.log
+check "and exits 1" test "$renamed_status" = 1
+check "and leaves the name as it was" test "$(mariadb -N -e 'SELECT name FROM ssvs.organizations')" = "Changed Before The Renamed Copy"
+# TEST ONLY: an encrypted backup of an empty scratch database, which the restore has to refuse before asking.
+mariadb -e 'CREATE DATABASE ssvs_empty'
+mariadb-dump ssvs_empty | gzip | gpg --batch --yes --trust-model always --encrypt --recipient backups@example.org > /root/ssvs-restore/empty.sql.gz.gpg
+mariadb -e 'DROP DATABASE ssvs_empty'
+set +e
+printf 'ssvs\n' | script -qec "ssvs-restore /root/ssvs-restore/empty.sql.gz.gpg" /dev/null > /tmp/empty.log 2>&1
+empty_status=$?
+set -e
+tr -d '\r' < /tmp/empty.log
+check "a backup without the users table is refused" grep -q "A backup without the users table is refused too" /tmp/empty.log
+check "before the prompt" test "$(grep -c 'type the database name' /tmp/empty.log)" = 0
+check "and exits 1" test "$empty_status" = 1
+check "and leaves the name as it was" test "$(mariadb -N -e 'SELECT name FROM ssvs.organizations')" = "Changed Before The Renamed Copy"
+check "and the key was unlocked, so the refusal was about the users table" bash -c 'gpg --batch --decrypt /root/ssvs-restore/empty.sql.gz.gpg 2> /dev/null | gunzip > /dev/null'
+rm /root/ssvs-restore/from-the-old-server.gpg /root/ssvs-restore/empty.sql.gz.gpg
 # A second restore with the scheduler timer stopped beforehand: the restore has to leave it stopped and say so. The key may still be unlocked from the first restore, in which case gpg doesn't ask and the piped passphrase has nowhere to go, so the unlock's exit status is ignored (the restore's own readability checks would catch a locked key).
 systemctl stop ssvs-scheduler.timer
 # TEST ONLY: change the name again, so this restore has something of its own to undo.
@@ -276,6 +366,40 @@ check "and brings the old name back again" test "$(mariadb -N -e 'SELECT name FR
 systemctl start ssvs-scheduler.timer
 # TEST ONLY: one scheduler run now, so step 10's check doesn't depend on how old the restored heartbeat is.
 systemctl start ssvs-scheduler.service
+# A third restore, of a backup in /var/backups/ssvs itself that's older than the 14 days the cleanup keeps. The rollback backup skips the cleanup, so the file is still there to import after it.
+# TEST ONLY: a copy of the backup under an older date, made 30 days old.
+old_backup=/var/backups/ssvs/ssvs-2026-10-28-023000.sql.gz.gpg
+cp "$backup" "$old_backup"
+touch -d '30 days ago' "$old_backup"
+mariadb -e "UPDATE ssvs.organizations SET name = 'Changed Before The Third Restore'"
+(sleep 3; echo "$passphrase"; sleep 3) | script -qec "gpg --pinentry-mode loopback --decrypt $old_backup > /dev/null" /dev/null > /tmp/unlock3.log 2>&1 || true
+set +e
+printf 'ssvs\n' | script -qec "ssvs-restore $old_backup" /dev/null > /tmp/restore-old.log 2>&1
+restore_old_status=$?
+set -e
+tr -d '\r' < /tmp/restore-old.log | grep -E '^ssvs-(restore|backup)|^FIX' || true
+check "a restore of an old backup in /var/backups/ssvs gets to the end" grep -q "ssvs-restore: the site is back up" /tmp/restore-old.log
+check "and its rollback backup leaves older backups alone" grep -q "ssvs-backup: left older backups alone (--rollback)." /tmp/restore-old.log
+check "and doesn't report a failure" test "$(grep -c 'FAILED while' /tmp/restore-old.log)" = 0
+check "and exits 1 from the install check" test "$restore_old_status" = 1
+check "and brings the old name back" test "$(mariadb -N -e 'SELECT name FROM ssvs.organizations')" = "$original_name"
+check "and the old backup is still there" test -e "$old_backup"
+# A rerun after a restore that stopped partway: the site is still in maintenance mode and the import got as far as it did, which leaves no users table (mariadb-dump writes it near the end). The rerun's rollback backup has to keep that database as it is, and the restore has to finish.
+# TEST ONLY: the state a restore that failed during the import leaves behind.
+(cd /var/www/ssvs && runuser -u ssvs -- php artisan down)
+mariadb -e 'SET FOREIGN_KEY_CHECKS = 0; DROP TABLE ssvs.users'
+(sleep 3; echo "$passphrase"; sleep 3) | script -qec "gpg --pinentry-mode loopback --decrypt /root/ssvs-restore/ssvs-2026-11-27-023000.sql.gz.gpg > /dev/null" /dev/null > /tmp/unlock4.log 2>&1 || true
+set +e
+printf 'ssvs\n' | script -qec "ssvs-restore /root/ssvs-restore/ssvs-2026-11-27-023000.sql.gz.gpg" /dev/null > /tmp/restore-rerun.log 2>&1
+restore_rerun_status=$?
+set -e
+tr -d '\r' < /tmp/restore-rerun.log | grep -E '^ssvs-(restore|backup)|^FIX' || true
+check "a rerun on a half-restored database keeps its rollback backup" grep -q "rollback backup is /var/backups/ssvs/" /tmp/restore-rerun.log
+check "and gets to the end" grep -q "ssvs-restore: the site is back up" /tmp/restore-rerun.log
+check "and doesn't report a failure" test "$(grep -c 'FAILED while' /tmp/restore-rerun.log)" = 0
+check "and exits 1 from the install check" test "$restore_rerun_status" = 1
+check "and brings the users table back" test "$(mariadb -N -e "SHOW TABLES IN ssvs LIKE 'users'")" = users
+check "and the site is out of maintenance mode" test ! -e /var/www/ssvs/storage/framework/down
 fingerprint="$(gpg --with-colons --list-secret-keys backups@example.org | awk -F: '/^fpr/ { print $10; exit }')"
 # TEST ONLY: the fingerprint gpg --list-secret-keys shows, in place of FINGERPRINT.
 gpg --list-secret-keys backups@example.org

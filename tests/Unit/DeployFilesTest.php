@@ -194,6 +194,42 @@ class DeployFilesTest extends TestCase
         $this->assertStringContainsString('Persistent=false', $timer);
     }
 
+    public function test_the_scheduler_unit_is_sandboxed(): void
+    {
+        $service = $this->deploy('systemd/ssvs-scheduler.service');
+
+        foreach ([
+            'NoNewPrivileges=yes',
+            'ProtectSystem=strict',
+            'ProtectHome=yes',
+            'PrivateTmp=yes',
+            'PrivateDevices=yes',
+            'ProtectKernelTunables=yes',
+            'ProtectKernelModules=yes',
+            'ProtectKernelLogs=yes',
+            'ProtectControlGroups=yes',
+            'ProtectClock=yes',
+            'ProtectHostname=yes',
+            'RestrictSUIDSGID=yes',
+            'RestrictRealtime=yes',
+            'RestrictNamespaces=yes',
+            'LockPersonality=yes',
+            'SystemCallArchitectures=native',
+            'CapabilityBoundingSet=',
+            'RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK',
+        ] as $setting) {
+            $this->assertMatchesRegularExpression('/^'.preg_quote($setting, '/').'$/m', $service, $setting);
+        }
+
+        // The scheduler writes only to storage (logs, the framework cache) and bootstrap/cache (package manifests).
+        $this->assertSame(1, preg_match_all('/^ReadWritePaths=(.*)$/m', $service, $paths));
+        $named = preg_split('/\s+/', trim($paths[1][0]));
+        $this->assertIsArray($named);
+        sort($named);
+        $this->assertSame(['/var/www/ssvs/bootstrap/cache', '/var/www/ssvs/storage'], $named);
+        $this->assertStringNotContainsString('MemoryDenyWriteExecute=yes', $service);
+    }
+
     public function test_the_pool_runs_as_the_app_user_and_hands_the_socket_to_nginx(): void
     {
         $pool = $this->deploy('php-fpm/ssvs.conf');
@@ -230,7 +266,7 @@ class DeployFilesTest extends TestCase
     {
         $script = $this->deploy('bin/ssvs-restore');
 
-        $verify = strpos($script, 'gunzip -t');
+        $verify = strpos($script, 'if ! backup_reads; then');
         $confirm = strpos($script, 'read -r');
         $down = strpos($script, 'artisan down');
         $rollback = strpos($script, '/usr/local/sbin/ssvs-backup');
@@ -240,13 +276,38 @@ class DeployFilesTest extends TestCase
             $this->assertNotFalse($position);
         }
 
-        $this->assertStringContainsString('gpg --batch --decrypt "$file" | gunzip -t', $script);
+        // One function does both readability checks: it decrypts and unzips the whole backup, and fails unless the dump creates the users table, so a backup of an empty database can't replace the live one.
+        $this->assertStringNotContainsString('gunzip -t', $script);
+        $this->assertStringContainsString("backup_reads() {\n    gpg --batch --decrypt \"\$file\" | gunzip | LC_ALL=C awk '/^CREATE TABLE `users` \\(/ { found = 1 } END { exit !found }'\n}\n", $script);
+        $this->assertLessThan($verify, strpos($script, 'backup_reads() {'));
+        $this->assertStringContainsString('A backup without the users table is refused too', $script);
         $this->assertLessThan($confirm, $verify);
         $this->assertLessThan($drop, $verify);
         $this->assertLessThan($rollback, $down);
         $this->assertLessThan($drop, $rollback);
         $this->assertStringContainsString('ssvs-backup: wrote ', $script);
         $this->assertStringContainsString('$rollback', $this->restoreFailureHandler());
+    }
+
+    public function test_restore_shows_when_the_backup_was_made_before_asking(): void
+    {
+        $script = $this->deploy('bin/ssvs-restore');
+
+        $first = strpos($script, 'if ! backup_reads; then');
+        $confirm = strpos($script, 'read -r');
+        $this->assertNotFalse($first);
+        $this->assertNotFalse($confirm);
+
+        foreach (['Made: ', 'Modified: ', 'numfmt --to=iec'] as $text) {
+            $position = strpos($script, $text);
+            $this->assertNotFalse($position, $text);
+            $this->assertGreaterThan($first, $position, $text);
+            $this->assertLessThan($confirm, $position, $text);
+        }
+
+        // The time comes from a name like ssvs-2026-11-27-023000.sql.gz.gpg, in the app's format: "Friday, November 27, 2026 at 2:30am".
+        $this->assertStringContainsString("'+%A, %B %-d, %Y at %-I:%M%P'", $script);
+        $this->assertStringContainsString('date -r "$file"', $script);
     }
 
     public function test_the_http_file_hides_the_nginx_version_at_http_level(): void
@@ -266,9 +327,10 @@ class DeployFilesTest extends TestCase
         $down = strpos($script, 'artisan down');
         $this->assertNotFalse($confirm);
         $this->assertNotFalse($down);
-        $this->assertSame(2, substr_count($script, 'gpg --batch --decrypt "$file" | gunzip -t'));
+        $this->assertSame(2, substr_count($script, 'if ! backup_reads; then'));
+        $this->assertSame(1, substr_count($script, 'gpg --batch --decrypt "$file" | gunzip | LC_ALL=C awk'));
 
-        $second = strrpos($script, 'gpg --batch --decrypt "$file" | gunzip -t');
+        $second = strrpos($script, 'if ! backup_reads; then');
         $this->assertGreaterThan($confirm, $second);
         $this->assertLessThan($down, $second);
     }
@@ -347,7 +409,7 @@ class DeployFilesTest extends TestCase
         $handler = $this->restoreFailureHandler();
 
         $this->assertStringNotContainsString('Nothing in the database was changed. Bringing the site back up.', $handler);
-        $this->assertMatchesRegularExpression('/if \[\[ "\$in_maintenance" == yes \]\]; then\s+echo "Bringing the site back up\." >&2\s+runuser -u ssvs -- php artisan up/', $handler);
+        $this->assertMatchesRegularExpression('/if \[\[ "\$in_maintenance" == yes && "\$was_down" == no \]\]; then\s+echo "Bringing the site back up\." >&2\s+runuser -u ssvs -- php artisan up/', $handler);
     }
 
     public function test_restore_failures_after_the_import_say_when_the_scheduler_was_off(): void
@@ -404,6 +466,65 @@ class DeployFilesTest extends TestCase
         $this->assertLessThan($mv, strpos($script, '1024'));
         $this->assertLessThan($mv, strpos($script, 'wait "$counter"'));
         $this->assertStringNotContainsString('stat -c', $script);
+    }
+
+    public function test_the_backup_refuses_a_dump_without_the_users_table(): void
+    {
+        $script = $this->deploy('bin/ssvs-backup');
+
+        $mv = strpos($script, 'mv "$tmp"');
+        $refusal = strpos($script, 'the dump has no users table');
+        $this->assertNotFalse($mv);
+        $this->assertNotFalse($refusal, 'The backup should refuse a dump without the users table.');
+        $this->assertLessThan($mv, $refusal);
+
+        // The side branch that already counts the dump's bytes also looks for the users table, and writes what it found to a fourth temp file that cleanup removes.
+        $this->assertStringContainsString('/^CREATE TABLE `users` \(/', $script);
+        $this->assertMatchesRegularExpression('/^usersfile="\$SSVS_BACKUP_DIR\/\.\$name\.users"$/m', $script);
+        $this->assertMatchesRegularExpression('/^cleanup\(\) \{.*?rm -f "\$tmp" "\$fifo" "\$countfile" "\$lastfile" "\$usersfile"$/ms', $script);
+    }
+
+    public function test_the_backup_cleanup_can_be_skipped(): void
+    {
+        $script = $this->deploy('bin/ssvs-backup');
+
+        $usage = strpos($script, 'Usage: ssvs-backup [--no-cleanup | --rollback]');
+        $this->assertNotFalse($usage, 'ssvs-backup should refuse an argument it does not know, with a usage line.');
+        $this->assertLessThan(strpos($script, 'umask 077'), $usage);
+
+        // The cleanup is the only place old backups are deleted, and --no-cleanup skips it.
+        $this->assertSame(1, substr_count($script, '-delete'));
+        $this->assertMatchesRegularExpression('/^if \[\[ "\$remove_old" == yes \]\]; then\n    find "\$SSVS_BACKUP_DIR" [^\n]* -delete\n/m', $script);
+        $this->assertStringContainsString('ssvs-backup: left older backups alone ($1).', $script);
+    }
+
+    public function test_the_rollback_backup_keeps_a_dump_without_the_users_table(): void
+    {
+        $script = $this->deploy('bin/ssvs-backup');
+
+        // A restore that failed partway leaves a database with no users table (mariadb-dump writes it near the end), and the rerun's rollback backup has to keep that, or the way back is blocked.
+        $this->assertMatchesRegularExpression('/^elif \[\[ \$# -eq 1 && "\$1" == --rollback \]\]; then\n    remove_old=no\n    need_users=no\n/m', $script);
+        $this->assertStringContainsString('if [[ "$users" != yes && "$need_users" == yes ]]; then', $script);
+    }
+
+    public function test_the_rollback_backup_skips_the_cleanup(): void
+    {
+        $script = $this->deploy('bin/ssvs-restore');
+
+        $this->assertSame(1, substr_count($script, '/usr/local/sbin/ssvs-backup'));
+        $this->assertStringContainsString('rollback_log="$(/usr/local/sbin/ssvs-backup --rollback)"', $script);
+    }
+
+    public function test_restore_failures_leave_a_site_that_was_already_down_in_maintenance_mode(): void
+    {
+        $script = $this->deploy('bin/ssvs-restore');
+
+        // A rerun after a failed restore starts with the site down on a half-restored database, so a failure before the drop mustn't bring it back up.
+        $was_down = strpos($script, 'if [[ -e "$APP/storage/framework/down" ]]; then');
+        $this->assertNotFalse($was_down);
+        $this->assertLessThan(strpos($script, 'artisan down'), $was_down);
+        $this->assertStringContainsString('if [[ "$in_maintenance" == yes && "$was_down" == no ]]; then', $this->restoreFailureHandler());
+        $this->assertStringContainsString('The site was already in maintenance mode before this restore, so it stays that way.', $this->restoreFailureHandler());
     }
 
     public function test_backups_are_encrypted_before_they_touch_disk(): void
