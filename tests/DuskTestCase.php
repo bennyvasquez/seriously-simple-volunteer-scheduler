@@ -76,6 +76,11 @@ abstract class DuskTestCase extends BaseTestCase
         $directory = __DIR__.'/Browser/console';
         $prefix = $this->getCallerName().'-';
 
+        // Dusk only makes the folder once a test logs something, so a clean run has none to read.
+        if (! is_dir($directory)) {
+            return;
+        }
+
         foreach (scandir($directory) ?: [] as $log) {
             if (! str_starts_with($log, $prefix)) {
                 continue;
