@@ -58,6 +58,7 @@ a{color:#1a1a1a}a:hover{color:#000}
 .cal{background:#fff;min-height:calc(100vh - 68px)}
 .cal-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;flex:1 1 0;min-width:0}
 .cal-bar-group{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.cal-step{display:flex;gap:12px;flex-wrap:nowrap}
 .cal-bar h1{margin:0;font-size:20px}
 .btn-icon{width:44px;padding:0}
 .seg{display:flex;border:1px solid #1a1a1a;border-radius:8px;overflow:hidden}

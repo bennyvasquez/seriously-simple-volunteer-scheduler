@@ -3,8 +3,8 @@
 <div class="cal-bar-group">
 <div class="bar-name">{{ $organization->name }}</div>
 <a href="{{ $todayUrl }}" class="btn">Today</a>
-<a href="{{ $previousUrl }}" class="btn btn-icon" aria-label="{{ $previousLabel }}">&lt;</a>
-<a href="{{ $nextUrl }}" class="btn btn-icon" aria-label="{{ $nextLabel }}">&gt;</a>
+{{-- Previous and next wrap together, so a long organization name never leaves ">" alone on a row. --}}
+<span class="cal-step"><a href="{{ $previousUrl }}" class="btn btn-icon" aria-label="{{ $previousLabel }}">&lt;</a><a href="{{ $nextUrl }}" class="btn btn-icon" aria-label="{{ $nextLabel }}">&gt;</a></span>
 <h1>{{ $title }}</h1>
 </div>
 <div class="cal-bar-group">
