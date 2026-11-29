@@ -19,6 +19,7 @@ use App\Http\Controllers\People\InviteController;
 use App\Http\Controllers\People\PeopleController;
 use App\Http\Controllers\People\PersonController;
 use App\Http\Controllers\PersonSecurityController;
+use App\Http\Controllers\RecoveryCodesController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\Volunteer\ChangeNoticeController;
 use App\Http\Controllers\Volunteer\EmailSettingsController;
@@ -69,6 +70,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/account/emails', [EmailSettingsController::class, 'update']);
     Route::get('/account', [AccountController::class, 'show'])->name('account.show');
     Route::get('/account/security', [AccountController::class, 'security'])->name('account.security');
+    // "Make new recovery codes" in one press, password check included (RecoveryCodesController). Used instead of Fortify's two-factor.regenerate-recovery-codes, which is still registered.
+    Route::post('/account/recovery-codes', [RecoveryCodesController::class, 'store'])->name('account.recovery-codes.store');
+    Route::get('/account/recovery-codes/finish', [RecoveryCodesController::class, 'finish'])->middleware('password.confirm')->name('account.recovery-codes.finish');
     Route::post('/account/password', [InitialPasswordController::class, 'store'])->name('account.password.set');
     // Fortify registers these two without a limit; declared again here, with the same names and controllers, to add one.
     Route::post('/user/confirm-password', [ConfirmablePasswordController::class, 'store'])->middleware('throttle:password-confirm')->name('password.confirm.store');

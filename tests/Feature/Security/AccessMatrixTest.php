@@ -127,6 +127,9 @@ class AccessMatrixTest extends TestCase
         'GET two-factor.secret-key' => ['expect' => self::EVERYONE_AND_SETUP],
         'GET two-factor.recovery-codes' => ['expect' => self::EVERYONE_AND_SETUP],
         'POST two-factor.regenerate-recovery-codes' => ['expect' => self::EVERYONE_AND_SETUP],
+        // Login and security's "Make new recovery codes" (#16). Everyone signed in gets an answer (someone without two-factor is sent back to Login and security); someone with a role still in setup can't reach Login and security, so is sent to finish setting up.
+        'POST account.recovery-codes.store' => ['expect' => self::EVERYONE],
+        'GET account.recovery-codes.finish' => ['expect' => self::EVERYONE],
         'POST logout' => ['expect' => self::EVERYONE_AND_SETUP],
 
         // Logging in (section 13): for guests.

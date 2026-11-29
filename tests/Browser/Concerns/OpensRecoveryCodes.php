@@ -24,10 +24,7 @@ trait OpensRecoveryCodes
             ->type('password', ExampleOrganizationSeeder::password())
             ->press('Confirm');
 
-        // Confirming sends the person back to Login and security rather than carrying on with the button they pressed, so they press it again.
-        $browser->waitForLocation('/account')
-            ->press('Make new recovery codes');
-
+        // Confirming carries on with the button they pressed, straight to the new codes (#16).
         $browser->waitForText('Save your recovery codes')
             ->assertVisible('#copy-codes');
     }
