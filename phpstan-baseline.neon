@@ -1135,18 +1135,6 @@ parameters:
 			path: app/Calendar/NeedsAttention.php
 
 		-
-			message: '#^Method App\\Calendar\\NeedsAttention\:\:readyForReview\(\) should return Illuminate\\Support\\Collection\<int, array\{label\: string, detail\: string, url\: string\|null, urgent\: bool\}\> but returns Illuminate\\Support\\Collection\<int, array\{label\: string, detail\: string, url\: string, urgent\: bool\}\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Calendar/NeedsAttention.php
-
-		-
-			message: '#^Method App\\Calendar\\NeedsAttention\:\:slotsWithoutRegular\(\) should return Illuminate\\Support\\Collection\<int, array\{label\: string, detail\: string, url\: string\|null, urgent\: bool\}\> but returns Illuminate\\Support\\Collection\<int, array\{label\: string, detail\: string, url\: string, urgent\: bool\}\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Calendar/NeedsAttention.php
-
-		-
 			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\SlotFrequency\:\:EveryOtherWeek will always evaluate to false\.$#'
 			identifier: identical.alwaysFalse
 			count: 1
