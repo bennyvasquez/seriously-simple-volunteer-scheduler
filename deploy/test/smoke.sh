@@ -1,6 +1,6 @@
 #!/bin/bash
 # Smoke test for docs/install.md. Run it from anywhere on a machine with Docker: bash deploy/test/smoke.sh
-# It builds a throwaway AlmaLinux 10 image with systemd running, starts it privileged with this repository mounted read-only at /src, and inside it follows the guide's steps 1 (dnf-automatic only), 2, 3, 4, 5 (ownership only), 6 (a self-signed certificate instead of Certbot), 7, 8, 9, 10 and 11. Then it checks the results. It needs network access for dnf, Composer and Packagist, takes several minutes, and isn't part of CI.
+# It builds a throwaway AlmaLinux 10 image with systemd running, starts it privileged with this repository mounted read-only at /src, and inside it follows the guide's steps 1 (updates and dnf-automatic, without the restart), 2, 3, 4, 5 (ownership only), 6 (a self-signed certificate instead of Certbot), 7, 8, 9, 10 and 11. Then it checks the results. It needs network access for dnf, Composer and Packagist, takes several minutes, and isn't part of CI.
 # Every command a step runs is copied from the guide, and tests/Unit/DeployFilesTest.php checks that each command in the guide's code blocks appears here, except the few it lists. When a guide command changes, change it here too. The differences, each marked TEST ONLY below:
 #   - git clones /src instead of GitHub, then copies the working tree's tracked and new files over the clone, so uncommitted changes are tested too.
 #   - dnf is told to answer yes, and the other interactive answers (mariadb-secure-installation, editing .env with nano, gpg's passphrase, typing ssvs at the restore prompt) are piped in, through a pseudo-terminal from script where the program needs one. The CREATE USER line has the password openssl made in place of the placeholder, and the key's fingerprint stands in for FINGERPRINT.
@@ -74,7 +74,8 @@ export TERM=dumb
 # TEST ONLY: the guide's dnf commands ask before installing. Answer yes for them here.
 echo assumeyes=1 >> /etc/dnf/dnf.conf
 
-step "1. Updates (dnf-automatic, and installing firewalld; firewalld itself doesn't run in a container)"
+step "1. Updates (waiting updates, dnf-automatic, and installing firewalld; the restart is skipped, and firewalld itself doesn't run in a container)"
+dnf upgrade
 dnf install dnf-automatic
 sed -i -e 's/^upgrade_type = .*/upgrade_type = security/' -e 's/^apply_updates = .*/apply_updates = yes/' /etc/dnf/automatic.conf
 systemctl enable --now dnf-automatic.timer

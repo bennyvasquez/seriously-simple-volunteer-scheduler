@@ -595,6 +595,8 @@ class DeployFilesTest extends TestCase
 
         // The guide's commands that a container can't run as written, each with the reason. Everything else in a code block must appear in deploy/test/smoke.sh exactly.
         $skipped = [
+            // Restarting would stop the container partway through the test.
+            'reboot',
             // firewalld doesn't run in a container.
             'systemctl enable --now firewalld',
             'firewall-cmd --permanent --add-service=https --add-service=http --add-service=ssh',
