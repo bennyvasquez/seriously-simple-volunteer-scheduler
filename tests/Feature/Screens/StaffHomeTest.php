@@ -210,4 +210,43 @@ class StaffHomeTest extends TestCase
 
         $this->assertSame($few, $count());
     }
+
+    public function test_a_coordinator_who_released_a_shift_can_take_it_back_from_the_released_page(): void
+    {
+        $shift = $this->shift('2026-10-20');
+        $this->on($shift, $this->coordinator);
+
+        $this->actingAs($this->coordinator)->post(route('shifts.release', $shift), ['scope' => 'one'])->assertRedirect(route('shifts.released'));
+
+        // Their Home has no list of open shifts, so the page links to the shift itself.
+        $this->actingAs($this->coordinator)->get(route('shifts.released'))->assertOk()
+            ->assertSee('Changed your mind?')
+            ->assertSee('href="'.route('shifts.take', $shift).'"', false)
+            ->assertDontSee('Open shifts you can take');
+
+        $this->actingAs($this->coordinator)->get(route('shifts.take', $shift))->assertOk()->assertSee('Can you make it after all?');
+        $this->actingAs($this->coordinator)->post(route('shifts.take', $shift), ['how' => 'date'])->assertRedirect(route('shifts.taken', $shift));
+        $this->assertTrue($shift->assignments()->where('user_id', $this->coordinator->id)->exists());
+    }
+
+    public function test_the_released_page_links_only_to_shifts_someone_was_asked_to_cover(): void
+    {
+        $first = $this->shift('2026-10-20');
+        $second = $this->shift('2026-10-21');
+        $covered = $this->shift('2026-10-22');
+        $shadow = $this->shift('2026-10-23');
+        foreach ([$first, $second, $covered] as $shift) {
+            $this->on($shift, $this->coordinator);
+        }
+        $this->on($covered, $this->admin);
+        $this->on($shadow, $this->coordinator, AssignmentType::Shadow);
+
+        $this->actingAs($this->coordinator)->post(route('shifts.release', $first), ['scope' => 'range', 'from' => '2026-10-20', 'to' => '2026-10-23', 'confirm' => 1])->assertRedirect(route('shifts.released'));
+
+        $this->actingAs($this->coordinator)->get(route('shifts.released'))->assertOk()
+            ->assertSee('href="'.route('shifts.take', $first).'"', false)
+            ->assertSee('href="'.route('shifts.take', $second).'"', false)
+            ->assertDontSee(route('shifts.take', $covered), false)
+            ->assertDontSee(route('shifts.take', $shadow), false);
+    }
 }
