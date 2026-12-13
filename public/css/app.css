@@ -139,6 +139,8 @@ a{color:#1a1a1a}a:hover{color:#000}
 .slot-page h1{margin:0;font-size:26px}
 .slot-layout{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
 .slot-fields{flex:999 1 520px;min-width:0}
+/* The 520px is a width beside a preview. Straight on the page, where forms stack, it would be a height. */
+.slot-page>.slot-fields{flex:none}
 .slot-set{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:12px;min-width:0}
 .slot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
 .slot-preview{flex:1 1 280px}
@@ -146,6 +148,10 @@ a{color:#1a1a1a}a:hover{color:#000}
 .slot-existing,.slot-saved{max-width:720px}
 .slot-existing p,.slot-saved p{margin:0}
 .slot-saved ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+
+/* The list of areas, and the notice above "Add an area" (wireframes 67 and 68) */
+.area-table td{overflow-wrap:anywhere}
+.notice{margin:0;padding:12px 16px;background:#fff;border:2px solid #1a1a1a;border-radius:8px}
 
 /* Closures (screen 37), and the all-day bar a closure puts at the top of each day it covers on the week and day views */
 .closure-head{display:flex;flex-direction:column;gap:4px}
@@ -173,8 +179,8 @@ a{color:#1a1a1a}a:hover{color:#000}
 .people-table td{padding:12px;border-bottom:1px solid #e3e3e3;vertical-align:top}
 .tag{font-size:12px;border:1px solid #8a8a8a;border-radius:4px;padding:2px 6px;color:#444;white-space:nowrap}
 .people-cards{display:none;flex-direction:column;gap:8px}
-.card{border:1px solid #b5b5b5;border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:4px;background:#fff}
-.card-top{display:flex;justify-content:space-between;gap:8px}
+.card{border:1px solid #b5b5b5;border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:4px;background:#fff;overflow-wrap:anywhere}
+.card-top{display:flex;justify-content:space-between;gap:8px;overflow-wrap:normal}
 .people-pager{display:flex;gap:8px}
 @media (max-width:699px){
 .people-page{padding:16px}
@@ -225,6 +231,30 @@ a{color:#1a1a1a}a:hover{color:#000}
 .card .when{font-weight:700;font-size:17px}
 .card .btn{margin-top:6px}
 .tag-strong{border-color:#1a1a1a;color:#1a1a1a;font-weight:700}
+.shift-cards{display:flex;flex-direction:column;gap:10px}
+
+/* Home for coordinators and admins (wireframes 65 and 66): two columns on a computer, one on a phone. */
+.home-staff{max-width:1100px;margin:0 auto;padding:20px 24px 28px;display:flex;flex-direction:column;gap:16px;box-sizing:border-box}
+.home-staff h1{margin:0;font-size:26px}
+.home-staff p{margin:0}
+.home-staff h2{font-size:18px}
+.home-staff h2 .muted{font-weight:400}
+.home-columns{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
+.home-main,.home-side{display:flex;flex-direction:column;gap:24px;min-width:0}
+.home-staff .shift-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.home-staff .card-top{flex-wrap:wrap}
+.home-staff .shift-section>.btn{align-self:flex-start}
+.link-list{list-style:none;margin:0;padding:0}
+.link-list li{border-top:1px solid #eee;overflow-wrap:anywhere}
+.link-list a{display:flex;align-items:center;min-height:44px}
+.link-list .need{display:grid;grid-template-columns:220px minmax(0,1fr);gap:2px 16px;padding:6px 8px;box-sizing:border-box;text-decoration:none}
+.link-list .need:hover strong{text-decoration:underline}
+.link-list .need.urgent{border-left:4px solid #1a1a1a}
+@media (max-width:959px){.home-columns,.home-staff .shift-cards{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:699px){
+.home-staff{padding:20px 16px}
+.link-list .need{grid-template-columns:minmax(0,1fr)}
+}
 /* Releasing and taking a shift (wireframes 2, 3 and 39 to 46). */
 .field textarea{min-height:44px;border:1px solid #8a8a8a;border-radius:6px;padding:8px 10px;font:inherit;box-sizing:border-box;background:#fff;width:100%;resize:vertical}
 .field textarea[aria-invalid="true"]{border-color:#b00020}
@@ -251,14 +281,18 @@ a{color:#1a1a1a}a:hover{color:#000}
 .progress-bar span{height:10px;border:1px solid #1a1a1a;border-radius:5px;box-sizing:border-box}
 .progress-bar .done{background:#1a1a1a}
 
-/* The Home, Schedule and Me menu: in the top bar on a computer, fixed to the bottom of the screen on a phone. */
+/* The main menu: in the top bar on a computer, fixed to the bottom of the screen on a phone. */
 .main-nav{display:flex;gap:4px;margin-left:auto}
 .main-nav a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;color:#1a1a1a;text-decoration:none;border-radius:6px}
 .main-nav a[aria-current="page"]{font-weight:700;background:#ececec}
+/* The five-item menu goes under the calendar's toolbar on a narrow window, instead of squeezing it. */
+@media (max-width:959px){.bar:has(.nav-wide) .cal-bar{flex-basis:100%}}
 @media (max-width:699px){
 .main-nav{position:fixed;left:0;right:0;bottom:0;margin:0;gap:0;z-index:10;background:#fff;border-top:1px solid #ddd}
 .main-nav a{flex:1 1 0;min-height:56px;padding:0;border-radius:0}
 .main-nav a[aria-current="page"]{background:#fff}
+/* Five items don't fit along the bottom of a phone, so People and Settings are on Home instead. */
+.main-nav .nav-wide{display:none}
 body{padding-bottom:56px}
 html{scroll-padding-bottom:56px}
 /* The top bar is 68px and the menu 56px, so a short calendar fills the screen without scrolling past its end. */

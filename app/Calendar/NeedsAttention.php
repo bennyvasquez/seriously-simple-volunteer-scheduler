@@ -12,16 +12,19 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
- * The sidebar's "Needs attention" list (plan decision): for the next 14 days, shifts with open places (marked urgent inside 24 hours) and rotation shifts nobody signed up for, then, for coordinators and admins, people who are Ready for review (spec section 9), then weekly slots with no regular.
+ * The sidebar's "Needs attention" list (plan decision): for the next 14 days, shifts with open places (marked urgent inside 24 hours) and rotation shifts nobody signed up for, then, for coordinators and admins, people who are Ready for review (spec section 9), then weekly slots with no regular. Home for coordinators and admins shows the same items in groups (grouped()), worded with `home_label` and `home_detail`.
  */
 final class NeedsAttention
 {
     public const DAYS = 14;
 
+    /** How many open shifts, and how many weekly slots, Home shows before it counts the rest, so a busy week doesn't push everything else off the screen. */
+    public const HOME_LIMIT = 4;
+
     /**
      * @param  array<string, mixed>  $linkQuery  Query kept on every link, such as the areas[] filter.
      * @param  ?User  $viewer  Ready for review is listed only when this is a coordinator or admin. It isn't about an area, so the area filter doesn't hide it.
-     * @return Collection<int, array{label: string, detail: string, url: ?string, urgent: bool}>
+     * @return Collection<int, array{kind: string, label: string, detail: string, home_label: string, home_detail: string, url: string, urgent: bool}>
      */
     public static function for(Organization $organization, array $areaIds, array $linkQuery = [], ?User $viewer = null): Collection
     {
@@ -54,9 +57,14 @@ final class NeedsAttention
                 $detail .= $date === $today ? ', starts today' : ($date === $tomorrow ? ', starts tomorrow' : ', starts soon');
             }
 
+            $start = $shift->starts_at->setTimezone($timezone);
+
             return [
-                'label' => $shift->starts_at->setTimezone($timezone)->format('D M j').', '.TimeFormat::time($shift->starts_at->setTimezone($timezone)),
+                'kind' => 'shift',
+                'label' => $start->format('D M j').', '.TimeFormat::time($start),
                 'detail' => $detail,
+                'home_label' => ($date === $today ? 'Today' : $start->format('D M j')).', '.TimeFormat::range($start, $shift->ends_at->setTimezone($timezone)),
+                'home_detail' => $detail,
                 'url' => self::shiftUrl($shift, $linkQuery),
                 'urgent' => $urgent,
             ];
@@ -69,21 +77,44 @@ final class NeedsAttention
         return $items->concat(self::slotsWithoutRegular($today, $areaIds, $linkQuery));
     }
 
-    /** @return Collection<int, array{label: string, detail: string, url: ?string, urgent: bool}> */
+    /**
+     * The items in Home's three groups. Open shifts and weekly slots stop at HOME_LIMIT, with a count of the rest. Ready for review has no limit, because no other page lists just those people.
+     *
+     * @param  Collection<int, covariant array<string, mixed>>  $items  From for().
+     * @return array{shifts: Collection<int, array<string, mixed>>, more_shifts: int, review: Collection<int, array<string, mixed>>, slots: Collection<int, array<string, mixed>>, more_slots: int}
+     */
+    public static function grouped(Collection $items): array
+    {
+        $shifts = $items->where('kind', 'shift')->values();
+        $slots = $items->where('kind', 'slot')->values();
+
+        return [
+            'shifts' => $shifts->take(self::HOME_LIMIT),
+            'more_shifts' => max(0, $shifts->count() - self::HOME_LIMIT),
+            'review' => $items->where('kind', 'review')->values(),
+            'slots' => $slots->take(self::HOME_LIMIT),
+            'more_slots' => max(0, $slots->count() - self::HOME_LIMIT),
+        ];
+    }
+
+    /** @return Collection<int, array{kind: string, label: string, detail: string, home_label: string, home_detail: string, url: string, urgent: bool}> */
     private static function readyForReview(): Collection
     {
         return ShadowProgress::readyForReview()
             ->orderBy('name')
             ->get()
             ->map(fn (User $person) => [
+                'kind' => 'review',
                 'label' => 'Ready for review: '.$person->shortName(),
                 'detail' => 'Shadow shifts done',
+                'home_label' => $person->shortName(),
+                'home_detail' => 'Shadow shifts done',
                 'url' => route('people.show', $person),
                 'urgent' => false,
             ]);
     }
 
-    /** @return Collection<int, array{label: string, detail: string, url: ?string, urgent: bool}> */
+    /** @return Collection<int, array{kind: string, label: string, detail: string, home_label: string, home_detail: string, url: string, urgent: bool}> */
     private static function slotsWithoutRegular(string $today, array $areaIds, array $linkQuery): Collection
     {
         $days = [];
@@ -116,9 +147,14 @@ final class NeedsAttention
                 $when = $slot->frequency === SlotFrequency::EveryOtherWeek ? 'every other '.$weekday : $weekday.'s';
                 $time = TimeFormat::range(CarbonImmutable::parse($slot->start_time), CarbonImmutable::parse($slot->end_time));
 
+                $area = (string) $slot->area->name;
+
                 return [
-                    'label' => $slot->area->name.', '.$when.' '.$time,
+                    'kind' => 'slot',
+                    'label' => $area.', '.$when.' '.$time,
                     'detail' => 'No regular',
+                    'home_label' => $area,
+                    'home_detail' => ucfirst($when).', '.$time,
                     'url' => route('calendar.week', ['date' => $next] + $linkQuery),
                     'urgent' => false,
                 ];

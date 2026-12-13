@@ -17,11 +17,18 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Adding and editing areas from the calendar sidebar. The route's can:viewAny middleware lets area leads reach the calendar, and the policy refuses them here: only coordinators and admins add or edit areas. The edit page also lists the area's weekly slots that haven't ended, with links to edit each one and add a regular, so a slot with no shifts on the calendar yet can still be reached.
+ * The list of areas, and adding and editing them from that list or from the calendar sidebar. A page opened from the list carries `from=list`, so saving or cancelling goes back there; otherwise it goes back to the calendar. The route's can:viewAny middleware lets area leads reach the calendar, and the policy refuses them here: only coordinators and admins list, add or edit areas. The edit page also lists the area's weekly slots that haven't ended, with links to edit each one and add a regular, so a slot with no shifts on the calendar yet can still be reached.
  */
 class AreaController extends Controller
 {
     use KeepsAreaFilter;
+
+    public function index(Request $request): View
+    {
+        Gate::forUser($request->user())->authorize('create', Area::class);
+
+        return view('calendar.areas', ['areas' => Area::query()->orderBy('name')->orderBy('id')->get()]);
+    }
 
     public function create(Request $request): View
     {
@@ -32,6 +39,7 @@ class AreaController extends Controller
             'slots' => collect(),
             'colors' => AreaColor::cases(),
             'areaQuery' => $this->areaQuery($request),
+            'fromList' => $this->fromList($request),
             'backDate' => Organization::current()->today()->toDateString(),
         ]);
     }
@@ -49,7 +57,7 @@ class AreaController extends Controller
 
         $area = $createArea->handle($request->user(), Input::string($request, 'name'));
 
-        return redirect()->route('calendar.week', $this->areaQuery($request))->with('status', "Added {$area->name}.");
+        return $this->back($request)->with('status', "Added {$area->name}.");
     }
 
     public function edit(Request $request, Area $area): View
@@ -67,6 +75,7 @@ class AreaController extends Controller
             'today' => $today,
             'colors' => AreaColor::cases(),
             'areaQuery' => $this->areaQuery($request),
+            'fromList' => $this->fromList($request),
             'backDate' => Organization::current()->today()->toDateString(),
         ]);
     }
@@ -91,6 +100,20 @@ class AreaController extends Controller
 
         $area = $updateArea->handle($request->user(), $area, Input::string($request, 'name'), AreaColor::from(Input::string($request, 'color')), $request->input('lead_name'));
 
-        return redirect()->route('calendar.week', $this->areaQuery($request))->with('status', "Saved {$area->name}.");
+        return $this->back($request)->with('status', "Saved {$area->name}.");
+    }
+
+    /** Whether the person opened the form from the list of areas. Only the exact text counts; anything else is the calendar. */
+    private function fromList(Request $request): bool
+    {
+        return Input::string($request, 'from') === 'list';
+    }
+
+    /** Where saving goes: the list of areas, or the week with the area filter the person came from. */
+    private function back(Request $request): RedirectResponse
+    {
+        return $this->fromList($request)
+            ? redirect()->route('calendar.areas.index')
+            : redirect()->route('calendar.week', $this->areaQuery($request));
     }
 }

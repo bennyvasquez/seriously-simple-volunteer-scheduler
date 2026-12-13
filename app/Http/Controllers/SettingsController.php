@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Actions\UpdateSettings;
 use App\Actions\UpdateShadowingSettings;
-use App\Http\Controllers\Calendar\KeepsAreaFilter;
 use App\Models\Organization;
 use App\Rules\NoWebAddress;
 use App\Support\Input;
@@ -20,8 +19,6 @@ use Illuminate\View\View;
  */
 class SettingsController extends Controller
 {
-    use KeepsAreaFilter;
-
     public function edit(Request $request): View
     {
         Gate::forUser($request->user())->authorize('manage-shadowing');
@@ -32,8 +29,6 @@ class SettingsController extends Controller
             'organization' => $organization,
             'isAdmin' => Gate::forUser($request->user())->allows('manage-settings'),
             'timezones' => $this->groupedTimezones(),
-            'areaQuery' => $this->areaQuery($request),
-            'backDate' => $organization->today()->toDateString(),
         ]);
     }
 
@@ -58,7 +53,7 @@ class SettingsController extends Controller
 
         $updateSettings->handle($request->user(), Input::string($request, 'name'), Input::string($request, 'timezone'), (int) $request->input('weeks_ahead'), $request->input('reminder_hours') === 'off' ? null : (int) $request->input('reminder_hours'));
 
-        return redirect()->route('settings', $this->areaQuery($request))->with('status', 'Saved the settings.');
+        return redirect()->route('settings')->with('status', 'Saved the settings.');
     }
 
     public function updateShadowing(Request $request, UpdateShadowingSettings $updateShadowing): RedirectResponse
@@ -73,7 +68,7 @@ class SettingsController extends Controller
 
         $updateShadowing->handle($request->user(), (int) $request->input('required_shadow_shifts'));
 
-        return redirect()->route('settings', $this->areaQuery($request))->with('status', 'Saved the settings.');
+        return redirect()->route('settings')->with('status', 'Saved the settings.');
     }
 
     /**

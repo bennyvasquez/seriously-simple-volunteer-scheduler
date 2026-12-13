@@ -351,9 +351,9 @@ return [
         'stay_regular' => 'You stay the {weekday} regular. This only changes {date}.',
         'take_back' => [
             // The last line when it was one shift that other volunteers were asked to cover. No variables.
-            'one' => 'If you can make it after all, you can take it back from your home page while it\'s still open.',
+            'one' => 'If you can make it after all, you can take it back from the Schedule while it\'s still open.',
             // The last line when it was several shifts and other volunteers were asked to cover some. No variables.
-            'other' => 'If you can make any of them after all, you can take them back from your home page while they\'re still open.',
+            'other' => 'If you can make any of them after all, you can take them back from the Schedule while they\'re still open.',
         ],
         // The label on the button that opens their shifts. No variables.
         'action' => 'Open my shifts',

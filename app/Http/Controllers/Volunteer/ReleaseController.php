@@ -374,7 +374,7 @@ class ReleaseController extends Controller
         $weekdays = $noLonger === null ? $this->regularsOn($user, $regularShifts)->map(fn (SlotRegular $regular) => $regular->weeklySlot->weekdayName())->values() : collect();
 
         return redirect()->route('shifts.released')->with('released', [
-            'shifts' => $released->map(fn (Shift $shift) => self::card($shift) + ['shadowSpot' => in_array($shift->id, $shadowIds, true), 'nobodyAsked' => in_array($shift->id, $nobodyAsked, true)])->values()->all(),
+            'shifts' => $released->map(fn (Shift $shift) => self::card($shift) + ['id' => $shift->id, 'shadowSpot' => in_array($shift->id, $shadowIds, true), 'nobodyAsked' => in_array($shift->id, $nobodyAsked, true)])->values()->all(),
             'regularCount' => $regularShifts->count(),
             'askedCount' => $regularShifts->reject(fn (Shift $shift) => in_array($shift->id, $nobodyAsked, true))->count(),
             'shadows' => array_values(array_unique($told)),

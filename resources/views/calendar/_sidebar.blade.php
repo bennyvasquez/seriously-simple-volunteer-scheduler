@@ -1,4 +1,4 @@
-{{-- The week and day sidebar: add, add a closure (for people who can close an area), the area filter, Needs attention (Your next shift for a volunteer), the border key and settings. $tools is true for anyone with a role. --}}
+{{-- The week and day sidebar: add, add a closure (for people who can close an area), the area filter, Needs attention (Your next shift for a volunteer) and the border key. $tools is true for anyone with a role. --}}
 @if ($tools)
 <a href="{{ route('calendar.add', ['date' => $date->toDateString()] + $areaQuery) }}" class="btn btn-primary cal-add">+ Add</a>
 @endif
@@ -63,7 +63,3 @@
 <div>Dark border: your shift</div>
 @endif
 </section>
-
-@can('manage-shadowing')
-<a href="{{ route('settings', $areaQuery) }}" class="muted">Settings</a>
-@endcan

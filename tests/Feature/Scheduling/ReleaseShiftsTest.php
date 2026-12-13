@@ -142,7 +142,7 @@ class ReleaseShiftsTest extends TestCase
                 && str_contains($text, 'Hi Robin,')
                 && str_contains($text, 'You\'re off your Front desk shift on Thursday, October 22, 6:30 to 9:30pm.')
                 && str_contains($text, 'We\'ve asked other volunteers to cover it, and we\'ll email you when someone does.')
-                && str_contains($text, 'If you can make it after all, you can take it back from your home page while it\'s still open.')
+                && str_contains($text, 'If you can make it after all, you can take it back from the Schedule while it\'s still open.')
                 && ! str_contains($text, 'shadow')
                 && ! str_contains($text, 'regular')
                 && $mail->actionText === 'Open my shifts'

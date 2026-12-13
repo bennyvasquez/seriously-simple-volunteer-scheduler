@@ -30,7 +30,7 @@ final class CoverEligibility
             ->whereNotNull('cleared_at')
             ->where('cover_request_emails', true)
             ->whereDoesntHave('assignments', fn (Builder $query) => $query->where('shift_id', $shift->id))
-            // Someone who released it can take it back from Home, but asking them to cover their own shift would read oddly.
+            // Someone who released it can take it back themselves, but asking them to cover their own shift would read oddly.
             ->whereNotIn('id', CoverRequest::query()->where('shift_id', $shift->id)->select('released_by'))
             ->orderBy('id')
             ->get()
