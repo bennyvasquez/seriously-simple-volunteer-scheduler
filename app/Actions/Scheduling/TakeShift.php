@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * A volunteer takes an open shift (spec section 8.1), whether it's a cover request or any other open place (decision 15). The first person to take the last open place gets it; anyone after them gets ShiftAlreadyTaken ("Someone already took this one."). Other refusals come from CoverEligibility::refusal(), checked under the locks, so someone who just took it in another tab hears "You're already on this shift." The releaser can take their own shift back while it's open (decision 7).
+ * A volunteer takes an open shift (spec section 8.1), whether it's a cover request or any other open place (decision 15). The first person to take the last open place gets it; anyone after them gets ShiftAlreadyTaken ("Someone already claimed this one."). Other refusals come from CoverEligibility::refusal(), checked under the locks, so someone who just took it in another tab hears "You're already on this shift." The releaser can take their own shift back while it's open (decision 7).
  *
  * "Just this date" locks the area, then the shift, reads the person with a shared lock (as PutOnShift does), adds the assignment (assignment.added with `via` "take", about the person) and fills the shift's oldest open cover request through CoverFill::fillLocked(), which locks the requests last. "Every week" and "every other week" make the person the regular from that date through AddRegular's self-claim, which locks the area, the slot, its regulars and its shifts, and fill the oldest open cover request on every date they're now on, inside the same transaction. Dates AddRegular leaves out (another shift then, or already full) are listed in the person's email.
  *

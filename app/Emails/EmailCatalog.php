@@ -122,7 +122,7 @@ final class EmailCatalog
     }
 
     /**
-     * How the change log names one line: "the shift reminder's opening", "the \"Put on a shift\" email's subject", "every email's sign-off". A line no email lists any more (a later release removed it) is "a line of" its email, or of "an email" when the email is gone too.
+     * How the change log names one line: "the shift reminder's opening", "the \"Put on a shift\" email's subject", "every email's sign-off". A line no email lists anymore (a later release removed it) is "a line of" its email, or of "an email" when the email is gone too.
      */
     public static function lineName(string $key): string
     {

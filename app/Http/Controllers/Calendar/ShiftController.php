@@ -197,7 +197,7 @@ class ShiftController extends Controller
         ]);
     }
 
-    /** @return array{label: string, url: string}|null The first of Can't make it, Take this shift and Shadow this shift that the take and shadow pages would allow. */
+    /** @return array{label: string, url: string}|null The first of Can't make it, Claim this shift and Shadow this shift that the take and shadow pages would allow. */
     private function volunteerAction(User $user, Shift $shift): ?array
     {
         if ($shift->assignments->contains('user_id', $user->id)) {
