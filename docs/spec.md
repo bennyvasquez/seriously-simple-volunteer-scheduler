@@ -333,7 +333,7 @@ Who an area lead can see comes from real working connections: a shift in their a
 
 docs/install.md covers, for AlmaLinux:
 
-- automatic security updates (dnf-automatic);
+- every waiting update installed and the server restarted before anything else, then automatic security updates (dnf-automatic);
 - SELinux left in enforcing mode, with the policy the app needs documented;
 - firewalld allowing only HTTPS, HTTP (for the redirect to HTTPS and getting certificates) and SSH for admins;
 - HTTPS everywhere, with certificates from Let's Encrypt and HTTP redirected;
@@ -658,6 +658,7 @@ Run a test copy a couple of weeks before launch. Coordinators enter the real sch
 | 2026-11-28 | The month view's "{n} open" follows the week and day views' rule: someone without the coordinator tools isn't counted the open places on a shift once it has started, shift by shift, so on today's date only the shifts still to come count. Coordinators and leads still see every open place. The wording stays "{n} open" for everyone, since the month cell is a day total across areas and screen 33 was approved with it (#35, benny, 2026-11-28). |
 | 2026-11-29 | The "This page was open too long" message is flashed under its own `expired` key, not `status`, and `layouts/app.blade.php` shows it as a status line at the top of every page. That covers pages with no status line of their own (the calendar's add panel and slot form, Invite, account security setup and forgot password) and any page added later, and no page shows it twice (#33). |
 | 2026-11-29 | "Make new recovery codes" on Login and security takes one press, even when the password check comes first (#16). The button posts to `/account/recovery-codes`, which notes in the session that codes were asked for and goes to `/account/recovery-codes/finish`, a GET behind `password.confirm`. Laravel's password check returns only to GET addresses, which is why Fortify's own POST route left people back on Login and security with no codes. The finishing step makes the codes with Fortify's `GenerateNewRecoveryCodes` (so the change log entry is the same as before) only when the note is there and less than 10 minutes old, and forgets it at once, so reloading the step or following a link to it makes nothing. It's a GET that changes data, which is safe here because only the CSRF-protected button sets the note and it works once. Fortify's route stays registered but nothing links to it. |
+| 2026-12-12 | The install guide starts by installing every waiting update and restarting the server. Following the guide on a real AlmaLinux 10.2 server, while the repositories were on 10.3, MariaDB's SELinux policy module failed to load; updating, restarting and reinstalling `mysql-selinux` fixed it. (benny, 2026-12-12) |
 
 ## 19. Open questions
 

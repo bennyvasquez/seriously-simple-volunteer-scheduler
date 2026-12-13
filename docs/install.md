@@ -24,13 +24,27 @@ You need:
 
 Security updates should install themselves, and the firewall should let in only web traffic and SSH.
 
-1. Install dnf-automatic, which installs updates on a timer:
+1. Install every update that's already waiting. A new server is often weeks or months behind, and packages from the later steps can need newer versions of what's on it. On a server that's behind, MariaDB's SELinux (Security-Enhanced Linux) rules can fail to load, with only a short message in the middle of the output.
+
+   ```
+   dnf upgrade
+   ```
+
+2. Restart the server, so it runs the new kernel and the updated services:
+
+   ```
+   reboot
+   ```
+
+   Your SSH connection closes. Wait a minute or two, log in again, and run `sudo -i` again before you go on.
+
+3. Install dnf-automatic, which installs updates on a timer:
 
    ```
    dnf install dnf-automatic
    ```
 
-2. Tell it to install security updates, not just download them:
+4. Tell it to install security updates, not just download them:
 
    ```
    sed -i -e 's/^upgrade_type = .*/upgrade_type = security/' -e 's/^apply_updates = .*/apply_updates = yes/' /etc/dnf/automatic.conf
@@ -38,7 +52,7 @@ Security updates should install themselves, and the firewall should let in only 
 
    Check the result with `grep -E '^(upgrade_type|apply_updates)' /etc/dnf/automatic.conf`, which should print `upgrade_type = security` and `apply_updates = yes`.
 
-3. Turn on its timer:
+5. Turn on its timer:
 
    ```
    systemctl enable --now dnf-automatic.timer
@@ -46,7 +60,7 @@ Security updates should install themselves, and the firewall should let in only 
 
    dnf-automatic never restarts the server. A kernel update only takes effect after a restart, so once a month or so run `dnf needs-restarting -r`, and if it says a reboot is needed, run `reboot` at a quiet time.
 
-4. Install firewalld (some hosting companies' images leave it out; where it's already there, this does nothing), make sure it's running, then allow HTTPS (the secure web), HTTP (plain web, which only sends visitors on to HTTPS and lets Let's Encrypt check your site when it issues certificates) and SSH:
+6. Install firewalld (some hosting companies' images leave it out; where it's already there, this does nothing), make sure it's running, then allow HTTPS (the secure web), HTTP (plain web, which only sends visitors on to HTTPS and lets Let's Encrypt check your site when it issues certificates) and SSH:
 
    ```
    dnf install -y firewalld
@@ -54,13 +68,13 @@ Security updates should install themselves, and the firewall should let in only 
    firewall-cmd --permanent --add-service=https --add-service=http --add-service=ssh
    ```
 
-5. AlmaLinux also opens the port for Cockpit, a web console. If you don't use Cockpit, close it:
+7. AlmaLinux also opens the port for Cockpit, a web console. If you don't use Cockpit, close it:
 
    ```
    firewall-cmd --permanent --remove-service=cockpit
    ```
 
-6. Load the new rules and check them:
+8. Load the new rules and check them:
 
    ```
    firewall-cmd --reload
@@ -69,7 +83,7 @@ Security updates should install themselves, and the firewall should let in only 
 
    You should see `dhcpv6-client http https ssh` (dhcpv6-client lets the server get its own IPv6 address).
 
-Checked on a real AlmaLinux 10 server (the firewalld steps): not yet.
+Checked on a real AlmaLinux 10 server (the firewalld steps): 2026-12-12, AlmaLinux 10.2.
 
 ## 2. Packages
 
@@ -251,7 +265,7 @@ SELinux (Security-Enhanced Linux) is on in enforcing mode on AlmaLinux, and it s
 
    Each `denied` line names the program (`comm=`), what it tried, and the file or port. Search for the line, or ask on the SSVS issue tracker, before turning SELinux off: turning it off hides the problem and removes the protection.
 
-Checked on a real AlmaLinux 10 server (the SELinux steps): not yet.
+Checked on a real AlmaLinux 10 server (the SELinux steps): 2026-12-12, AlmaLinux 10.3.
 
 ## 6. nginx, PHP-FPM and HTTPS
 
