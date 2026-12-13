@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Volunteer;
 
+use App\Calendar\NeedsAttention;
 use App\Cover\CoverEligibility;
 use App\Cover\ShadowProgress;
 use App\Enums\AssignmentType;
 use App\Enums\SlotFrequency;
 use App\Http\Controllers\Controller;
+use App\Models\Area;
 use App\Models\ChangeNotice;
 use App\Models\Organization;
 use App\Models\Shift;
@@ -17,7 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
 /**
- * A volunteer's Home (decision 16): the next 14 days of their shifts and the open shifts they could take, plus "All my shifts". Someone who isn't cleared yet sees their shadow progress, their next shadow shift and the open shadow spots instead (spec section 9, wireframe 6). The person's own cancelled shifts stay on both lists, tagged "Cancelled" with the reason and no "Can't make it", since cancelled shifts stay visible. Each list runs a fixed number of queries however many shifts there are, so nothing here asks the database once per card.
+ * Home, which depends on the person's role. Coordinators and admins see what needs attention in every area, their own next 14 days, and links to manage the organization (home.staff). Everyone else, area leads included, sees the volunteer's Home (decision 16): the next 14 days of their shifts and the open shifts they could take, plus "All my shifts". Someone who isn't cleared yet sees their shadow progress, their next shadow shift and the open shadow spots instead (spec section 9, wireframe 6). The person's own cancelled shifts stay on both lists, tagged "Cancelled" with the reason and no "Can't make it", since cancelled shifts stay visible. Each list runs a fixed number of queries however many shifts there are, so nothing here asks the database once per card.
  */
 class HomeController extends Controller
 {
@@ -25,12 +27,23 @@ class HomeController extends Controller
     {
         $user = $request->user();
         // Read without Organization::current(), so Home still opens on an install whose organization isn't set up yet; the column defaults apply then.
-        $organization = Organization::query()->first(['timezone', 'required_shadow_shifts']);
+        $organization = Organization::query()->first();
         $timezone = $organization?->timezone ?? 'UTC';
         // The open notices are read once and shared with the shift cards' "Time changed" tags.
         $open = ChangeNotice::openFor($user);
         $next = $this->nextShifts($user, 14, $open);
         $notices = $open->groupBy('batch')->map(fn ($rows) => ChangeNoticeController::summary($rows) + ['batch' => $rows->first()->batch])->values();
+
+        // A role clears the person who gets it (GrantRole), so there's no shadowing version of this one.
+        if ($user->isCoordinator()) {
+            return view('home.staff', [
+                'user' => $user,
+                'timezone' => $timezone,
+                'next' => $next,
+                'notices' => $notices,
+                'attention' => $organization === null ? null : NeedsAttention::grouped(NeedsAttention::for($organization, Area::query()->pluck('id')->all(), [], $user)),
+            ]);
+        }
 
         if (! $user->isCleared()) {
             $nextShadow = $next->first(fn (Shift $shift) => $shift->card_tag === 'Shadowing');

@@ -80,7 +80,7 @@ final class NeedsAttention
     /**
      * The items in Home's three groups. Open shifts and weekly slots stop at HOME_LIMIT, with a count of the rest. Ready for review has no limit, because no other page lists just those people.
      *
-     * @param  Collection<int, array<string, mixed>>  $items  From for().
+     * @param  Collection<int, covariant array<string, mixed>>  $items  From for().
      * @return array{shifts: Collection<int, array<string, mixed>>, more_shifts: int, review: Collection<int, array<string, mixed>>, slots: Collection<int, array<string, mixed>>, more_slots: int}
      */
     public static function grouped(Collection $items): array
