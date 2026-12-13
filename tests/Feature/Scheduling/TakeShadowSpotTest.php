@@ -93,7 +93,7 @@ class TakeShadowSpotTest extends TestCase
 
     private function text(MailMessage $mail): string
     {
-        return implode("\n", array_merge($mail->introLines, $mail->outroLines));
+        return html_entity_decode(implode("\n", array_merge($mail->introLines, $mail->outroLines)), ENT_QUOTES);
     }
 
     private function assertRefused(string $message, User $person, Shift $shift): void
@@ -133,7 +133,7 @@ class TakeShadowSpotTest extends TestCase
             return $mail->subject === 'You\'re shadowing Front desk on Thursday, October 22'
                 && str_contains($this->text($mail), 'You\'re signed up to shadow Front desk on Thursday, October 22, 6:30 to 9:30pm.')
                 && str_contains($this->text($mail), 'You\'ll shadow Sam E.')
-                && str_contains($this->text($mail), 'If you can\'t make it, press Can\'t make it on Home so a coordinator knows.');
+                && str_contains($this->text($mail), 'If you can\'t make it, go to [All my shifts](http://localhost:8000/my-shifts) and press Can\'t make it so a coordinator knows, or let your coordinator know.');
         });
         Notification::assertSentToTimes($this->lead, ShadowSignedUpLeadNotification::class, 1);
         Notification::assertSentTo($this->lead, ShadowSignedUpLeadNotification::class, function (ShadowSignedUpLeadNotification $notification) {
@@ -183,7 +183,7 @@ class TakeShadowSpotTest extends TestCase
         $stale = User::query()->findOrFail($this->avery->id);
         User::query()->whereKey($this->avery->id)->update(['deactivated_at' => now()]);
 
-        $this->assertRefused('Your account has been turned off, so you can\'t take shifts.', $stale, $shift);
+        $this->assertRefused('Your account has been turned off, so you can\'t claim shifts.', $stale, $shift);
     }
 
     public function test_someone_already_on_it_is_refused(): void
@@ -206,7 +206,7 @@ class TakeShadowSpotTest extends TestCase
     {
         $robin = User::factory()->cleared()->create(['name' => 'Robin Example']);
 
-        $this->assertRefused('Shadow spots are for people who aren\'t cleared yet. You can take shifts instead.', $robin, $this->shift());
+        $this->assertRefused('Shadow spots are for people who aren\'t cleared yet. You can claim shifts instead.', $robin, $this->shift());
     }
 
     public function test_a_shift_with_no_shadow_spot_left_is_refused(): void

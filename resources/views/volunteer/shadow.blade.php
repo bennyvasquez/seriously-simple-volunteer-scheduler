@@ -1,4 +1,4 @@
-{{-- Signing up for a shadow spot. With no $refusal it asks "Can you shadow this one?" with one "Shadow this shift" button. With a $refusal it says why, and lists other open shadow spots when $spots isn't null (someone not cleared yet), the way "Someone already took this one" lists other open shifts. --}}
+{{-- Signing up for a shadow spot. With no $refusal it asks "Can you shadow this one?" with one "Shadow this shift" button. With a $refusal it says why, and lists other open shadow spots when $spots isn't null (someone not cleared yet), the way "Someone already claimed this one" lists other open shifts. --}}
 @extends('layouts.app')
 
 @php

@@ -195,7 +195,7 @@ class AreasAndSettingsTest extends TestCase
         $area = Area::factory()->create();
         $this->actingAs($this->coordinator());
 
-        $this->get(route('calendar.areas.create'))->assertSeeText("Areas can't be removed yet. You can change the name or color later.");
+        $this->get(route('calendar.areas.create'))->assertSeeText("Areas can't be removed yet. For now, you can only change the name or color.");
         $this->get(route('calendar.areas.edit', $area))->assertDontSeeText("can't be removed yet");
         $this->get(route('settings'))->assertDontSeeText("can't be removed yet");
     }

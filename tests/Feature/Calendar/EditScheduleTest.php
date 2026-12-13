@@ -226,7 +226,7 @@ class EditScheduleTest extends TestCase
         $result = app(UpdateWeeklySlot::class)->handle($this->coordinator(), $slot, ['valid_until' => '2026-10-22'] + $this->slotAttributes($slot));
 
         $this->assertNull($last->fresh()->cancelled_at);
-        $this->assertSame([$last->id => "The slot doesn't run on this date any more"], $result->keptReasons);
+        $this->assertSame([$last->id => "The slot doesn't run on this date anymore"], $result->keptReasons);
         $this->assertSame(0, $result->emailed);
         Notification::assertNotSentTo(User::query()->where('email', 'robin@example.org')->sole(), ShiftChangedNotification::class);
     }
@@ -304,7 +304,7 @@ class EditScheduleTest extends TestCase
         $result = app(UpdateWeeklySlot::class)->handle($this->coordinator(), $slot, ['valid_until' => '2026-11-26'] + $this->slotAttributes($slot));
 
         $this->assertNull($last->fresh()->cancelled_at);
-        $this->assertSame([$last->id => "The slot doesn't run on this date any more"], $result->keptReasons);
+        $this->assertSame([$last->id => "The slot doesn't run on this date anymore"], $result->keptReasons);
     }
 
     public function test_lowering_shadow_spots_below_the_shadows_on_a_shift_keeps_it(): void
@@ -754,8 +754,8 @@ class EditScheduleTest extends TestCase
             ])
             ->assertOk()
             ->assertSee('Updated 5 shifts. Cancelled 1 date that no longer fit the slot. Nobody was on it. 2 people were emailed about their changed shifts. 2 shifts kept their old details:')
-            ->assertSee('The slot doesn&#039;t run on this date any more.', false)
-            ->assertSee("If a date the slot doesn't run on any more isn't needed, cancel it from the calendar.", false)
+            ->assertSee('The slot doesn&#039;t run on this date anymore.', false)
+            ->assertSee("If a date the slot doesn't run on anymore isn't needed, cancel it from the calendar.", false)
             ->assertSee('Thursday, November 26, 6:30 to 9:30pm')
             ->assertSee(route('calendar.shift', $shifts['2026-12-03']), false);
 

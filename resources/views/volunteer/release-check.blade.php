@@ -11,7 +11,7 @@
         $parts[] = 'We\'ll ask other volunteers to cover '.($notAsked + $shadowCount === 0 ? ($count === 1 ? 'it' : 'each one') : ($asked === 1 ? 'one' : $asked).' of them').'.';
     }
     if ($notAsked > 0) {
-        $parts[] = ($count === 1 ? $shifts[0]['area'].' still has the people it needs' : ($asked === 0 && $shadowCount === 0 ? 'Each one still has the people it needs' : ($asked > 0 && $shadowCount === 0 ? ($notAsked === 1 ? 'The other one still has the people it needs' : 'The other '.$notAsked.' still have the people they need') : ($notAsked === 1 ? 'One still has the people it needs' : $notAsked.' still have the people they need')))).', so nobody else will be asked.';
+        $parts[] = ($count === 1 ? $shifts[0]['area'].' still has enough coverage' : ($asked === 0 && $shadowCount === 0 ? 'Each one still has enough coverage' : ($asked > 0 && $shadowCount === 0 ? ($notAsked === 1 ? 'The other one still has enough coverage' : 'The other '.$notAsked.' still have enough coverage') : ($notAsked === 1 ? 'One still has enough coverage' : $notAsked.' still have enough coverage')))).', so nobody else will be asked.';
     }
     if ($shadowCount > 0) {
         $parts[] = 'No one is asked to cover a shadow spot.';

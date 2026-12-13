@@ -54,7 +54,7 @@ class RestoreShift
         $slot = $shift->weeklySlot;
 
         if ($slot !== null && ! $slot->occursOn($date)) {
-            return 'The weekly slot doesn\'t run on this date any more. Change the slot to bring it back.';
+            return 'The weekly slot doesn\'t run on this date anymore. Change the slot to bring it back.';
         }
 
         $closure = AreaClosure::query()->where('area_id', $shift->area_id)->where('starts_on', '<=', $date)->where('ends_on', '>=', $date)->first();
@@ -243,7 +243,7 @@ class RestoreShift
             }
 
             if ($by === self::SLOT) {
-                throw new DomainException('The weekly slot doesn\'t run on this date any more. Change the slot to bring it back.');
+                throw new DomainException('The weekly slot doesn\'t run on this date anymore. Change the slot to bring it back.');
             }
 
             $blocked = self::blockedBy($locked->load('weeklySlot'));

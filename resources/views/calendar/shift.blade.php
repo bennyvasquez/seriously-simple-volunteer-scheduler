@@ -39,7 +39,7 @@
 @if ($cancelledBy === 'closure')
 <p class="muted">Cancelled by the {{ $closure?->reason ?? $shift->cancel_reason }} closure. {!! $canChangeClosure ? '<a href="'.e(route('calendar.closures.edit', [$closure] + $areaQuery)).'">Change the closure</a>' : 'Change the closure' !!} to bring it back.</p>
 @elseif ($cancelledBy === 'slot')
-<p class="muted">The weekly slot doesn't run on this date any more. Change the slot to bring it back.</p>
+<p class="muted">The weekly slot doesn't run on this date anymore. Change the slot to bring it back.</p>
 @elseif ($restoreBlocked)
 <p class="muted">{{ $restoreBlocked }}</p>
 @endif

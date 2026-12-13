@@ -48,7 +48,7 @@ class MovedBackNotification extends Notification
         $mail = (new MailMessage)
             ->subject(EmailText::line('moved_back.subject'))
             ->greeting(EmailText::line('moved_back.greeting', ['first_name' => $notifiable->firstName()]))
-            ->line(EmailText::choice('moved_back.intro', $this->required, ['coordinator' => $this->coordinatorFirstName, 'organization' => $this->organization, 'required' => $this->required]));
+            ->line(EmailText::choice('moved_back.intro', $this->required, ['coordinator' => $this->coordinatorFirstName, 'organization' => $this->organization, 'required' => $this->required, 'home_link' => PageLink::home()]));
 
         if ($this->shifts !== []) {
             $mail->line(EmailText::line('moved_back.asked_intro'));

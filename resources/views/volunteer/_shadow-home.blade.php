@@ -6,7 +6,7 @@
 <span @class(['done' => $i < $done])></span>
 @endfor
 </div>
-<p class="muted">After {{ $required }}, a coordinator reviews and clears you to take regular shifts.</p>
+<p class="muted">After {{ $required }}, a coordinator reviews and clears you to claim regular shifts.</p>
 </div>
 
 <section class="shift-section">
@@ -33,6 +33,6 @@
 
 @include('volunteer._shadow-spots')
 
-<p class="muted">You'll be able to take shifts once a coordinator clears you.</p>
+<p class="muted">You'll be able to claim shifts once a coordinator clears you.</p>
 
 <p class="muted">You can see the full schedule under Schedule.</p>

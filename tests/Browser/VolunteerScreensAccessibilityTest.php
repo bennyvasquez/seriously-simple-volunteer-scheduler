@@ -26,7 +26,7 @@ class VolunteerScreensAccessibilityTest extends DuskTestCase
         $volunteer = User::where('email', ExampleOrganizationSeeder::VOLUNTEER)->firstOrFail();
 
         $this->browse(function (Browser $browser) use ($volunteer) {
-            $browser->loginAs($volunteer)->visit('/')->assertSee('Your next shifts')->assertSee('Open shifts you can take');
+            $browser->loginAs($volunteer)->visit('/')->assertSee('Your next shifts')->assertSee('Open shifts you can claim');
 
             $this->assertAccessible($browser);
         });
@@ -37,7 +37,7 @@ class VolunteerScreensAccessibilityTest extends DuskTestCase
         $trainee = User::where('email', ExampleOrganizationSeeder::TRAINEE)->firstOrFail();
 
         $this->browse(function (Browser $browser) use ($trainee) {
-            $browser->loginAs($trainee)->visit('/')->assertSee('Shadow shifts done: 0 of 2')->assertSee('Shadow spots open')->assertDontSee('Open shifts you can take');
+            $browser->loginAs($trainee)->visit('/')->assertSee('Shadow shifts done: 0 of 2')->assertSee('Shadow spots open')->assertDontSee('Open shifts you can claim');
 
             $this->assertAccessible($browser);
         });
@@ -91,7 +91,7 @@ class VolunteerScreensAccessibilityTest extends DuskTestCase
         $own = $this->volunteersShift($volunteer);
 
         $this->browse(function (Browser $browser) use ($volunteer, $open, $own) {
-            $browser->resize(1280, 900)->loginAs($volunteer)->visit(route('calendar.shift', $open))->assertSee('Take this shift');
+            $browser->resize(1280, 900)->loginAs($volunteer)->visit(route('calendar.shift', $open))->assertSee('Claim this shift');
             $this->assertAccessible($browser);
 
             $browser->visit(route('calendar.shift', $own))->assertSee('Can\'t make it');
@@ -143,7 +143,7 @@ class VolunteerScreensAccessibilityTest extends DuskTestCase
         $ended->forceFill(['ended_at' => now()])->save();
 
         $this->browse(function (Browser $browser) use ($volunteer, $shift, $ended) {
-            $browser->loginAs($volunteer)->visit(route('changes.show', $ended->batch))->assertSee('You\'re on this shift at its current time.');
+            $browser->loginAs($volunteer)->visit(route('changes.show', $ended->batch))->assertSee('You\'re on this shift at its current time, so you don\'t need to answer that email.');
             $this->assertAccessible($browser);
 
             $shift->forceFill(['cancelled_at' => now(), 'cancel_reason' => 'Power outage'])->save();
@@ -241,7 +241,7 @@ class VolunteerScreensAccessibilityTest extends DuskTestCase
             $browser->loginAs($sebnem)->visit(route('shifts.take', $shift))->assertSee('Can you cover this one?')->assertSee('Shadowing: Rosa');
             $this->assertAccessible($browser);
 
-            $browser->press('Take this shift')->waitForText('It\'s yours. Thanks, Şebnem!');
+            $browser->press('Claim this shift')->waitForText('It\'s yours. Thanks, Şebnem!');
             $this->assertAccessible($browser);
         });
     }
@@ -256,7 +256,7 @@ class VolunteerScreensAccessibilityTest extends DuskTestCase
             $browser->loginAs($volunteer)->visit(route('shifts.take', $shift))->assertSee('How long do you want it?')->assertSee('Every Sunday');
             $this->assertAccessible($browser);
 
-            $browser->press('Take this shift')->waitForText('Pick how long you want it.');
+            $browser->press('Claim this shift')->waitForText('Pick how long you want it.');
             $this->assertAccessible($browser);
         });
     }
@@ -268,7 +268,7 @@ class VolunteerScreensAccessibilityTest extends DuskTestCase
             ->first(fn (Shift $shift) => $shift->openPlaces() === 0 && ! $shift->assignments->contains('user_id', $volunteer->id));
 
         $this->browse(function (Browser $browser) use ($volunteer, $full) {
-            $browser->loginAs($volunteer)->visit(route('shifts.take', $full))->assertSee('Someone already took this one')->assertSee('Other open shifts you can take');
+            $browser->loginAs($volunteer)->visit(route('shifts.take', $full))->assertSee('Someone already claimed this one')->assertSee('Other open shifts you can claim');
             $this->assertAccessible($browser);
         });
     }

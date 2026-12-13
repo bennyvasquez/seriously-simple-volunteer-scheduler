@@ -185,7 +185,7 @@ return [
             'required' => 'Enter your email address.',
         ],
         'password' => [
-            'required' => 'Enter your password.',
+            'required' => 'Choose a password.',
             'confirmed' => 'The two passwords don\'t match. Type them again.',
         ],
         'current_password' => [

@@ -133,12 +133,12 @@ class VolunteerScreensTest extends TestCase
         $beyond = $this->shift('2026-11-30', '09:00', '10:00');
 
         $response = $this->sees($this->sam);
-        $response->assertSeeInOrder(['Open shifts you can take', 'Thursday, October 22', 'Needs cover', 'Robin E. can\'t make it', 'Friday, October 16', 'Saturday, October 17', 'Sunday, October 18', 'Sunday, October 25', 'No regular']);
+        $response->assertSeeInOrder(['Open shifts you can claim', 'Thursday, October 22', 'Needs cover', 'Friday, October 16', 'Saturday, October 17', 'Sunday, October 18', 'Sunday, October 25', 'No regular']);
         $response->assertSee('href="'.url('/shifts/'.$coverShift->id.'/take').'"', false);
-        $response->assertSee('Take this shift');
+        $response->assertSee('Claim this shift');
 
         $open = app(HomeController::class)->openShifts($this->sam);
-        $this->assertSame([$coverShift->id], $open->filter(fn (Shift $shift) => $shift->cover_names !== [])->pluck('id')->all());
+        $this->assertSame([$coverShift->id], $open->filter(fn (Shift $shift) => $shift->needs_cover)->pluck('id')->all());
         $this->assertSame($coverShift->id, $open->first()->id);
         $this->assertNotContains($mine->id, $open->pluck('id')->all());
         $this->assertNotContains($overlap->id, $open->pluck('id')->all());
@@ -346,10 +346,10 @@ class VolunteerScreensTest extends TestCase
         $this->on($short, $this->sam);
 
         $crowdedPage = $this->page($this->sam, route('shifts.release', $crowded));
-        $crowdedPage->assertSee('If you\'re off just Thursday, October 22, Front desk still has the people it needs, so nobody else will be asked.', false)
-            ->assertSee('Other volunteers are asked to cover any shift that still needs someone.', false)->assertDontSee('We\'ll ask other volunteers to cover it right away', false);
+        $crowdedPage->assertSee('If you\'re off just Thursday, October 22, Front desk still has enough coverage, so nobody else will be asked.', false)
+            ->assertSee('Once you confirm, other volunteers are asked to cover any shift that still needs someone.', false)->assertDontSee('We\'ll ask other volunteers to cover it right away', false);
         $shortPage = $this->page($this->sam, route('shifts.release', $short));
-        $shortPage->assertSee('We\'ll ask other volunteers to cover it right away', false)->assertSee('Other volunteers are asked to cover any shift that still needs someone.', false)
+        $shortPage->assertSee('We\'ll ask other volunteers to cover it right away', false)->assertSee('Once you confirm, other volunteers are asked to cover any shift that still needs someone.', false)
             ->assertDontSee('nobody else will be asked', false);
 
         // With a weekly slot on the form too, the sentence is still only about the one date.
@@ -357,7 +357,7 @@ class VolunteerScreensTest extends TestCase
         $regularShift = $this->thursday($slot, '2026-10-29');
         $this->on($regularShift, User::factory()->cleared()->create());
         $this->page($this->sam, route('shifts.release', $regularShift))
-            ->assertSee('Give up my weekly Thursday slot', false)->assertSee('If you\'re off just Thursday, October 29, Front desk still has the people it needs, so nobody else will be asked.', false);
+            ->assertSee('Give up my weekly Thursday slot', false)->assertSee('If you\'re off just Thursday, October 29, Front desk still has enough coverage, so nobody else will be asked.', false);
     }
 
     public function test_the_release_form_only_mentions_the_weekly_slot_when_it_offers_one(): void
@@ -377,7 +377,7 @@ class VolunteerScreensTest extends TestCase
         $shift = $this->thursday($this->samsThursdays(), '2026-10-22');
         $this->on($shift, User::factory()->cleared()->create(['name' => 'Alex Person']), AssignmentType::Shadow);
         $this->page($this->sam, route('shifts.release', $shift))
-            ->assertSee('Alex P. is shadowing you on Thursday, October 22. If you\'re off that date, we\'ll let them know too.', false)
+            ->assertSee('Alex P. is shadowing you on Thursday, October 22. If you\'re off that date, we\'ll let your shadow know too.', false)
             ->assertDontSee('was shadowing you', false);
     }
 
@@ -392,11 +392,11 @@ class VolunteerScreensTest extends TestCase
 
         $mixed = $this->decoded($this->actingAs($this->sam)->post(route('shifts.release', $crowded), $fields)->assertOk());
         $mixed->assertSee('We\'ll ask other volunteers to cover one of them.', false)
-            ->assertSee('The other one still has the people it needs, so nobody else will be asked.', false)
+            ->assertSee('The other one still has enough coverage, so nobody else will be asked.', false)
             ->assertSeeInOrder(['Thursday, October 22', 'Nobody else will be asked', 'Friday, October 23'], false);
 
         $none = $this->decoded($this->actingAs($this->sam)->post(route('shifts.release', $crowded), ['from' => '2026-10-22', 'to' => '2026-10-22'] + $fields)->assertOk());
-        $none->assertSee('Front desk still has the people it needs, so nobody else will be asked.', false)->assertDontSee('We\'ll ask other volunteers', false);
+        $none->assertSee('Front desk still has enough coverage, so nobody else will be asked.', false)->assertDontSee('We\'ll ask other volunteers', false);
 
         $all = $this->decoded($this->actingAs($this->sam)->post(route('shifts.release', $short), ['from' => '2026-10-23', 'to' => '2026-10-23'] + $fields)->assertOk());
         $all->assertSee('We\'ll ask other volunteers to cover it.', false)->assertDontSee('nobody else will be asked', false);
@@ -430,7 +430,7 @@ class VolunteerScreensTest extends TestCase
         $this->assertSame('The register key is in the top drawer.', CoverRequest::query()->sole()->note);
 
         $response = $this->page($this->sam, route('shifts.released'));
-        $response->assertSeeInOrder(['role="status"', '<h1>You\'re off Thursday, October 22</h1>', 'We\'ve asked other volunteers to cover your Front desk shift. We\'ll email you when someone takes it.', 'Robin E. was going to shadow you. We\'ve told them their shadow spot is on hold until someone covers.', 'You stay the Thursday regular.', 'Changed your mind?', 'Your next shifts', 'Thursday, October 15', 'Back to home'], false);
+        $response->assertSeeInOrder(['role="status"', '<h1>You\'re off Thursday, October 22</h1>', 'We\'ve asked other volunteers to cover your Front desk shift. We\'ll email you when someone claims it.', 'Robin E. was going to shadow you. We\'ve told them their shadow spot is on hold until someone covers.', 'You stay the Thursday regular.', 'Changed your mind?', 'Your next shifts', 'Thursday, October 15', 'Back to home'], false);
     }
 
     public function test_releasing_from_a_shift_that_still_has_its_people_says_nobody_was_asked(): void
@@ -538,15 +538,15 @@ class VolunteerScreensTest extends TestCase
         $this->actingAs($this->sam)->post(route('shifts.release', $shift), ['scope' => 'one']);
 
         $this->actingAs($this->sam)->post(route('shifts.release', $shift), ['scope' => 'one'])
-            ->assertRedirect(route('home'))->assertSessionHas('status', 'You\'re not on this shift any more.');
-        $this->page($this->sam, route('home'))->assertSee('<p role="status">You\'re not on this shift any more.</p>', false);
+            ->assertRedirect(route('home'))->assertSessionHas('status', 'You\'re not on this shift anymore.');
+        $this->page($this->sam, route('home'))->assertSee('<p role="status">You\'re not on this shift anymore.</p>', false);
         $this->assertSame(1, CoverRequest::query()->count());
     }
 
     public function test_the_release_form_for_a_shift_you_are_not_on_or_is_cancelled_goes_home(): void
     {
         $shift = $this->shift('2026-10-22');
-        $this->actingAs($this->sam)->get(route('shifts.release', $shift))->assertRedirect(route('home'))->assertSessionHas('status', 'You\'re not on this shift any more.');
+        $this->actingAs($this->sam)->get(route('shifts.release', $shift))->assertRedirect(route('home'))->assertSessionHas('status', 'You\'re not on this shift anymore.');
 
         $this->on($shift, $this->sam);
         app(CancelShift::class)->handle($this->coordinator, $shift, 'Closed');
@@ -562,7 +562,7 @@ class VolunteerScreensTest extends TestCase
         app(ReleaseShifts::class)->one($this->robin, $shift, 'The register key is in the top drawer.');
 
         $response = $this->page($this->sam, route('shifts.take', $shift));
-        $response->assertSeeInOrder(['<h1>Can you cover this one?</h1>', 'Thursday, October 22', 'Front desk, 6:30 to 9:30pm', 'Robin E. can\'t make it. You\'d take this date only.', 'Shadowing: Jo', 'Note from Robin E.', 'The register key is in the top drawer.', 'Take this shift', 'Not this time'], false);
+        $response->assertSeeInOrder(['<h1>Can you cover this one?</h1>', 'Thursday, October 22', 'Front desk, 6:30 to 9:30pm', 'This shift needs to be covered. You\'d claim this date only.', 'Shadowing: Jo', 'Note from Robin E.', 'The register key is in the top drawer.', 'Claim this shift', 'Not this time'], false);
         $response->assertDontSee('type="radio"', false)->assertSee('name="how" value="date"', false)->assertDontSee('Trainee');
     }
 
@@ -573,7 +573,7 @@ class VolunteerScreensTest extends TestCase
         $shift = Shift::query()->where('local_date', '2026-10-18')->sole();
 
         $response = $this->page($this->sam, route('shifts.take', $shift));
-        $response->assertSeeInOrder(['Sunday, October 18', 'Front desk, 11:30am to 2:30pm', 'Needs 1 person', 'This weekly slot has no regular right now.', 'How long do you want it?', 'Just Sunday, October 18', 'Every Sunday', 'You\'d become this slot\'s regular.', 'Every other Sunday', 'Starting Sunday, October 18. Someone else can take the weeks in between.', 'Take this shift'], false);
+        $response->assertSeeInOrder(['Sunday, October 18', 'Front desk, 11:30am to 2:30pm', 'Needs 1 person', 'This weekly slot has no regular right now.', 'How long do you want it?', 'Just Sunday, October 18', 'Every Sunday', 'You\'d become this slot\'s regular.', 'Every other Sunday', 'Starting Sunday, October 18. Someone else can claim the weeks in between.', 'Claim this shift'], false);
         $response->assertDontSee('checked', false);
         $this->assertSame(3, substr_count($response->getContent(), 'type="radio"'));
         $this->assertSame(1, substr_count($response->getContent(), '<h1'));
@@ -590,7 +590,7 @@ class VolunteerScreensTest extends TestCase
         $shift = $this->shift('2026-10-22');
 
         $this->page($this->sam, route('shifts.take', $shift))
-            ->assertSee('<h1>Can you take this one?</h1>', false)->assertSee('You\'d take this date only.', false)
+            ->assertSee('<h1>Can you cover this one?</h1>', false)->assertSee('You\'d claim this date only.', false)
             ->assertDontSee('type="radio"', false)->assertSee('name="how" value="date"', false);
     }
 
@@ -624,7 +624,7 @@ class VolunteerScreensTest extends TestCase
         $this->on($shift, $this->robin);
 
         $response = $this->page($this->sam, route('shifts.take', $shift));
-        $response->assertSeeInOrder(['role="status"', '<h1>Someone already took this one</h1>', 'Front desk on Thursday, October 22 is covered. Thanks for offering!', 'Other open shifts you can take', 'Friday, October 23', 'Back to home'], false);
+        $response->assertSeeInOrder(['role="status"', '<h1>Someone already claimed this one</h1>', 'Front desk on Thursday, October 22 is covered. Thanks for offering!', 'Other open shifts you can claim', 'Friday, October 23', 'Back to home'], false);
         $response->assertSee(route('shifts.take', $other), false)->assertDontSee('href="'.route('shifts.take', $shift).'"', false);
     }
 
@@ -639,7 +639,7 @@ class VolunteerScreensTest extends TestCase
         app(TakeShift::class)->handle($jo, $shift, TakeHow::JustThisDate);
 
         $this->actingAs($this->sam)->post(route('shifts.take', $shift), ['how' => 'date'])->assertRedirect(route('shifts.take', $shift));
-        $this->actingAs($this->sam)->get(route('shifts.take', $shift))->assertSee('Someone already took this one');
+        $this->actingAs($this->sam)->get(route('shifts.take', $shift))->assertSee('Someone already claimed this one');
         $this->assertFalse($shift->assignments()->where('user_id', $this->sam->id)->exists());
     }
 
@@ -647,10 +647,10 @@ class VolunteerScreensTest extends TestCase
     {
         $cancelled = $this->shift('2026-10-22');
         app(CancelShift::class)->handle($this->coordinator, $cancelled, 'Closed');
-        $this->page($this->sam, route('shifts.take', $cancelled))->assertSee('This shift was cancelled.')->assertSee('href="'.route('home').'"', false)->assertDontSee('Take this shift');
+        $this->page($this->sam, route('shifts.take', $cancelled))->assertSee('This shift was cancelled.')->assertSee('href="'.route('home').'"', false)->assertDontSee('Claim this shift');
 
         $started = Shift::create(['area_id' => $this->frontDesk->id, 'local_date' => '2026-10-14', 'starts_at' => '2026-10-14 12:00:00', 'ends_at' => '2026-10-14 16:00:00', 'people_needed' => 1, 'shadow_spots' => 0]);
-        $this->page($this->sam, route('shifts.take', $started))->assertSee('This shift has already started.')->assertDontSee('Take this shift');
+        $this->page($this->sam, route('shifts.take', $started))->assertSee('This shift has already started.')->assertDontSee('Claim this shift');
     }
 
     public function test_other_take_refusals_show_on_the_page(): void
@@ -659,10 +659,10 @@ class VolunteerScreensTest extends TestCase
         $this->on($mine, $this->sam);
         $overlap = $this->shift('2026-10-22', '19:00', '21:00', area: Area::factory()->create(['name' => 'Hosted events']));
 
-        $this->page($this->sam, route('shifts.take', $overlap))->assertSee('You\'re already on Front desk, Thursday, October 22, 6 to 8pm.', false)->assertDontSee('Take this shift');
+        $this->page($this->sam, route('shifts.take', $overlap))->assertSee('You\'re already on Front desk, Thursday, October 22, 6 to 8pm.', false)->assertDontSee('Claim this shift');
         $shadowed = $this->shift('2026-10-23');
         $this->on($shadowed, $this->sam, AssignmentType::Shadow);
-        $this->page($this->sam, route('shifts.take', $shadowed))->assertSee('You\'re shadowing this shift.', false)->assertDontSee('Take this shift');
+        $this->page($this->sam, route('shifts.take', $shadowed))->assertSee('You\'re shadowing this shift.', false)->assertDontSee('Claim this shift');
     }
 
     public function test_home_cards_link_to_the_named_routes(): void
@@ -681,7 +681,7 @@ class VolunteerScreensTest extends TestCase
         $this->sam->update(['email' => 'sam@example.org']);
 
         $this->get(route('shifts.take', $shift))->assertRedirect(route('login'));
-        $this->get(route('login'))->assertSee('Sign in to take this shift. Once you\'re in, we\'ll take you straight back to it.', false);
+        $this->get(route('login'))->assertSee('Sign in to claim this shift. Once you\'re in, we\'ll take you straight back to it.', false);
         $this->post(route('login-link.request'), ['email' => 'sam@example.org']);
 
         $url = null;
@@ -693,7 +693,7 @@ class VolunteerScreensTest extends TestCase
 
         $this->flushSession();
         $this->post(route('login-link.consume', basename(parse_url($url, PHP_URL_PATH))))->assertRedirect(route('shifts.take', $shift));
-        $this->get(route('shifts.take', $shift))->assertOk()->assertSee('Can you take this one?');
+        $this->get(route('shifts.take', $shift))->assertOk()->assertSee('Can you cover this one?');
     }
 
     public function test_a_given_up_slot_offers_every_week_with_the_cover_request(): void
@@ -704,8 +704,8 @@ class VolunteerScreensTest extends TestCase
         $shift = $this->thursday($slot, '2026-10-22');
 
         $response = $this->page($this->robin, route('shifts.take', $shift));
-        $response->assertSeeInOrder(['Thursday, October 22', 'Sam E. can\'t make it.', 'This weekly slot has no regular right now.', 'Note from Sam E.', 'Moving away, thanks all.', 'How long do you want it?', 'Just Thursday, October 22', 'Every Thursday', 'Every other Thursday'], false);
-        $response->assertDontSee('You\'d take this date only.', false)->assertDontSee('checked', false);
+        $response->assertSeeInOrder(['Thursday, October 22', 'This shift needs to be covered.', 'This weekly slot has no regular right now.', 'Note from Sam E.', 'Moving away, thanks all.', 'How long do you want it?', 'Just Thursday, October 22', 'Every Thursday', 'Every other Thursday'], false);
+        $response->assertDontSee('You\'d claim this date only.', false)->assertDontSee('checked', false);
     }
 
     public function test_the_releaser_can_take_their_shift_back(): void
@@ -715,7 +715,7 @@ class VolunteerScreensTest extends TestCase
         app(ReleaseShifts::class)->one($this->robin, $shift, 'Note for the others.');
 
         $this->page($this->robin, route('shifts.take', $shift))
-            ->assertSee('<h1>Can you make it after all?</h1>', false)->assertSee('You released this shift. You\'d take this date back.', false)->assertDontSee('Note for the others.');
+            ->assertSee('<h1>Can you make it after all?</h1>', false)->assertSee('You released this shift. You\'d claim this date back.', false)->assertDontSee('Note for the others.');
 
         $this->actingAs($this->robin)->post(route('shifts.take', $shift), ['how' => 'date'])->assertRedirect(route('shifts.taken', $shift));
         $this->page($this->robin, route('shifts.taken', $shift))->assertSee('It\'s yours. Thanks, Robin!', false)->assertSee('We\'ve emailed you the details.', false);
@@ -739,8 +739,8 @@ class VolunteerScreensTest extends TestCase
         Gate::before(fn () => true);
         $shift = $this->shift('2026-10-22');
 
-        $this->actingAs($this->sam)->get(route('shifts.release', $shift))->assertRedirect(route('home'))->assertSessionHas('status', 'You\'re not on this shift any more.');
-        $this->actingAs($this->sam)->post(route('shifts.release', $shift), ['scope' => 'one'])->assertRedirect(route('home'))->assertSessionHas('status', 'You\'re not on this shift any more.');
+        $this->actingAs($this->sam)->get(route('shifts.release', $shift))->assertRedirect(route('home'))->assertSessionHas('status', 'You\'re not on this shift anymore.');
+        $this->actingAs($this->sam)->post(route('shifts.release', $shift), ['scope' => 'one'])->assertRedirect(route('home'))->assertSessionHas('status', 'You\'re not on this shift anymore.');
     }
 
     public function test_release_form_errors_are_announced(): void

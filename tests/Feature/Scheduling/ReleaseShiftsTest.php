@@ -107,7 +107,7 @@ class ReleaseShiftsTest extends TestCase
 
     private function text(MailMessage $mail): string
     {
-        return implode("\n", array_merge([$mail->greeting], $mail->introLines, $mail->outroLines));
+        return html_entity_decode(implode("\n", array_merge([$mail->greeting], $mail->introLines, $mail->outroLines)), ENT_QUOTES);
     }
 
     public function test_releasing_one_shift_frees_the_person_and_asks_everyone_who_could_take_it(): void
@@ -131,7 +131,7 @@ class ReleaseShiftsTest extends TestCase
                 $mail = $notification->toMail($person);
 
                 return $mail->subject === 'Can you cover Front desk on Thursday, October 22?'
-                    && str_contains($this->text($mail), 'Robin E. can\'t make their Front desk shift. Can you take it?')
+                    && str_contains($this->text($mail), 'This Front desk shift needs to be covered. Can you claim it?')
                     && str_contains($this->text($mail), 'Note from Robin E.: The key is in the drawer.');
             });
         }
@@ -145,7 +145,7 @@ class ReleaseShiftsTest extends TestCase
                 && str_contains($text, 'Hi Robin,')
                 && str_contains($text, 'You\'re off your Front desk shift on Thursday, October 22, 6:30 to 9:30pm.')
                 && str_contains($text, 'We\'ve asked other volunteers to cover it, and we\'ll email you when someone does.')
-                && str_contains($text, 'If you can make it after all, you can take it back from the Schedule while it\'s still open.')
+                && str_contains($text, 'If you can make it after all, you can claim it back from the [Schedule]('.route('calendar.week').') while it\'s still open.')
                 && ! str_contains($text, 'shadow')
                 && ! str_contains($text, 'regular')
                 && $mail->actionText === 'Open my shifts'
@@ -347,7 +347,7 @@ class ReleaseShiftsTest extends TestCase
 
             return $mail->subject === 'You\'re off 6 shifts'
                 && str_contains($text, 'Front desk, Thursday, October 29, 6:30 to 9:30pm')
-                && str_contains($text, 'You\'re no longer the Thursday regular from Thursday, October 29.')
+                && str_contains($text, 'You\'ve released your Thursday slot, starting Thursday, October 29.')
                 && ! str_contains($text, 'You stay');
         });
         Notification::assertNotSentTo($this->sam, CoverRequestNotification::class);
@@ -367,7 +367,7 @@ class ReleaseShiftsTest extends TestCase
 
             return $mail->subject === 'You\'re off Thursday, December 3'
                 && str_contains($text, 'You\'re off your Front desk shift on Thursday, December 3, 6:30 to 9:30pm.')
-                && str_contains($text, 'You\'re no longer the Thursday regular from Thursday, December 3.')
+                && str_contains($text, 'You\'ve released your Thursday slot, starting Thursday, December 3.')
                 && ! str_contains($text, 'You stay');
         });
         Notification::assertSentTo($this->morgan, CoverRequestNotification::class, fn (CoverRequestNotification $notification) => $notification->toMail($this->morgan)->subject === 'Can you cover Front desk on Thursday, December 3?'
@@ -460,7 +460,7 @@ class ReleaseShiftsTest extends TestCase
             $text = $this->text($mail);
 
             return $mail->subject === 'You\'re no longer the Thursday regular'
-                && str_contains($text, 'You\'re no longer the Thursday regular from Thursday, December 10.')
+                && str_contains($text, 'You\'ve released your Thursday slot, starting Thursday, December 10.')
                 && ! str_contains($text, 'You\'re off');
         });
     }
@@ -571,7 +571,7 @@ class ReleaseShiftsTest extends TestCase
             $text = $this->text($mail);
 
             return $mail->subject === 'Your shadow shifts on 2 dates are on hold'
-                && str_contains($text, 'Robin E. can\'t make these shifts, so right now there\'s nobody for you to shadow on them:')
+                && str_contains($text, 'Robin E. can\'t make these shifts, so we\'re looking for someone else for you to shadow on them:')
                 && str_contains($text, 'Front desk, Thursday, October 22, 6:30 to 9:30pm')
                 && str_contains($text, 'Front desk, Thursday, October 29, 6:30 to 9:30pm');
         });
@@ -671,8 +671,8 @@ class ReleaseShiftsTest extends TestCase
             $text = $this->text($mail);
 
             return count($notification->shifts) === 2
-                && $mail->subject === 'Needs someone tomorrow: 2 shifts'
-                && str_contains($text, 'Nobody has taken these shifts yet, and they start in less than 24 hours.')
+                && $mail->subject === 'Needs someone soon: 2 shifts'
+                && str_contains($text, 'Nobody has claimed these shifts yet, and they start in less than 24 hours.')
                 && str_contains($text, 'Hosted events, Thursday, October 15, 10am to 12pm')
                 && str_contains($text, 'Front desk, Thursday, October 15, 6:30 to 9:30pm')
                 && str_contains($text, 'You\'re getting this because you\'re a coordinator.');
@@ -688,7 +688,7 @@ class ReleaseShiftsTest extends TestCase
             $mail = $notification->toMail($casey);
 
             return $notification->notice === ShadowSpotNotice::StillUncovered
-                && $mail->subject === 'Your shadow shifts tomorrow still have nobody to shadow'
+                && $mail->subject === 'Your shadow shifts tomorrow might be missing a leader'
                 && count($notification->shifts) === 2
                 && str_contains($this->text($mail), 'Alex L. (Shift lead) knows.');
         });
@@ -735,9 +735,9 @@ class ReleaseShiftsTest extends TestCase
             $text = $this->text($notification->toMail($this->robin));
 
             return str_contains($text, 'You\'re off your Front desk shift on Thursday, October 22, 6:30 to 9:30pm.')
-                && str_contains($text, 'Front desk still has the people it needs, so nobody else was asked.')
+                && str_contains($text, 'Front desk still has the people it needs during this shift, so nobody else was asked to cover.')
                 && ! str_contains($text, 'We\'ve asked')
-                && ! str_contains($text, 'take it back');
+                && ! str_contains($text, 'claim it back');
         });
 
         // The ladder never sees a request there.
@@ -759,7 +759,7 @@ class ReleaseShiftsTest extends TestCase
         Notification::assertSentTo($this->robin, ShiftsReleasedNotification::class, function (ShiftsReleasedNotification $notification) {
             $text = $this->text($notification->toMail($this->robin));
 
-            return str_contains($text, 'Front desk still has the people it needs on Thursday, October 22, so nobody else was asked.')
+            return str_contains($text, 'Front desk still has the people it needs on Thursday, October 22, so nobody else was asked to cover.')
                 && str_contains($text, 'We\'ve asked other volunteers to cover the rest, and we\'ll email you when someone does.');
         });
     }
@@ -1055,7 +1055,7 @@ class ReleaseShiftsTest extends TestCase
     {
         $shift = $this->robinOn('2026-10-22');
 
-        $this->expectExceptionObject(new DomainException('You\'re not on this shift any more.'));
+        $this->expectExceptionObject(new DomainException('You\'re not on this shift anymore.'));
 
         app(ReleaseShifts::class)->one($this->morgan, $shift, null);
     }

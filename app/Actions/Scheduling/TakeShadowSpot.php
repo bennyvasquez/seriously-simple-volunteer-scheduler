@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Gate;
  */
 class TakeShadowSpot
 {
-    public const CLEARED = 'Shadow spots are for people who aren\'t cleared yet. You can take shifts instead.';
+    public const CLEARED = 'Shadow spots are for people who aren\'t cleared yet. You can claim shifts instead.';
 
     public const NOBODY_TO_SHADOW = 'Nobody is on this shift to shadow yet.';
 

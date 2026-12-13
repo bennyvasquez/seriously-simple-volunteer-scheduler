@@ -206,7 +206,7 @@ class ShiftController extends Controller
 
         if ($user->isCleared()) {
             return $shift->openPlaces() > 0 && CoverEligibility::refusal($user, $shift) === null
-                ? ['label' => 'Take this shift', 'url' => route('shifts.take', $shift)]
+                ? ['label' => 'Claim this shift', 'url' => route('shifts.take', $shift)]
                 : null;
         }
 
@@ -302,7 +302,7 @@ class ShiftController extends Controller
         $assignment = $shift->assignments()->with('user')->whereKey((int) $request->input('assignment'))->first();
 
         if ($assignment === null) {
-            return redirect()->route('calendar.shift', [$shift] + $areaQuery)->withErrors(['shift' => 'That person isn\'t on this shift any more.']);
+            return redirect()->route('calendar.shift', [$shift] + $areaQuery)->withErrors(['shift' => 'That person isn\'t on this shift anymore.']);
         }
 
         $person = $assignment->user;

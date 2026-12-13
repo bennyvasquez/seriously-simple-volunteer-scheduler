@@ -45,7 +45,7 @@ class PersonSecurityController extends Controller
             throw ValidationException::withMessages(['identity_checked' => $e->getMessage()]);
         }
 
-        return redirect()->route('people.security', $user)->with('status', $user->shortName().'\'s second step is reset. They\'ll set it up again next time they sign in.');
+        return redirect()->route('people.security', $user)->with('status', $user->shortName().'\'s two-factor authentication is reset. They\'ll set it up again next time they sign in.');
     }
 
     private function authorizeAdmin(Request $request): void

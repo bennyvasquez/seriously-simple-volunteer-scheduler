@@ -28,7 +28,7 @@ class ReleaseController extends Controller
 {
     public const PICK_SCOPE = 'Pick which shifts you can\'t make.';
 
-    public const NOT_ON_IT = 'You\'re not on this shift any more.';
+    public const NOT_ON_IT = 'You\'re not on this shift anymore.';
 
     public function show(Request $request, Shift $shift): View|RedirectResponse
     {
@@ -197,7 +197,7 @@ class ReleaseController extends Controller
         return $back('scope', self::PICK_SCOPE);
     }
 
-    /** "You're off", from what the release put in the session flash. The shifts may not be this person's any more, so nothing here reads them again. Without a flash (a reload, or a typed URL) it goes to Home. */
+    /** "You're off", from what the release put in the session flash. The shifts may not be this person's anymore, so nothing here reads them again. Without a flash (a reload, or a typed URL) it goes to Home. */
     public function released(Request $request, HomeController $home): View|RedirectResponse
     {
         $released = $request->session()->get('released');

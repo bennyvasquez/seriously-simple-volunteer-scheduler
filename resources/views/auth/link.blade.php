@@ -26,12 +26,12 @@
 
 @section('content')
 <h1>Welcome to {{ \App\Models\Organization::query()->value('name') ?? config('app.name') }}</h1>
-<p>{{ $inviter ? $inviter.' invited you' : 'You\'ve been invited' }} to help with the volunteer schedule. Here you'll see your shifts, swap ones you can't make and pick up open ones.</p>
+<p>{{ $inviter ? $inviter.' invited you' : 'You\'ve been invited' }} to join our volunteer scheduling platform. Here you'll see your shifts, swap ones you can't make, and pick up open ones.</p>
 <form method="POST" action="{{ route('login-link.consume', request()->route('token')) }}">
 @csrf
 <button type="submit" class="btn btn-primary">Get started</button>
 </form>
-<p class="muted">Next time, sign in with your email address and we'll send you a link. You don't need a password, but you can add one from your profile if you'd rather use one.</p>
+<p class="muted">Next time, sign in with your email address and we'll send you a link. You don't need a password, but you can add one from Sign-in and security if you'd rather use one.</p>
 @endsection
 @else
 @section('title', 'Sign in')

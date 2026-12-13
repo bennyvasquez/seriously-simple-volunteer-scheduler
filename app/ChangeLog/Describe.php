@@ -77,7 +77,7 @@ final class Describe
             'shift.restored' => 'Brought back '.self::shiftWords($entry->subject, true),
             'shift.reminded' => 'Sent '.($count = (int) ($details['count'] ?? 1)).' reminder '.($count === 1 ? 'email' : 'emails').' for '.self::shiftWords($entry->subject, true),
             'assignment.added' => match ($details['via'] ?? null) {
-                'take' => 'Took ',
+                'take' => 'Claimed ',
                 'shadow_signup' => 'Signed up to shadow ',
                 default => 'Put '.$person.' on ',
             }.self::shiftWords($entry->subject, true),

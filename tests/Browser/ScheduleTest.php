@@ -12,7 +12,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\DuskTestCase;
 
 /**
- * The Schedule tab in a real browser (spec section 6): a volunteer opens it from the menu, sees the read-only week on a computer and the list by day on a phone, and follows "Take this shift" from a shift with an open place.
+ * The Schedule tab in a real browser (spec section 6): a volunteer opens it from the menu, sees the read-only week on a computer and the list by day on a phone, and follows "Claim this shift" from a shift with an open place.
  */
 class ScheduleTest extends DuskTestCase
 {
@@ -39,8 +39,8 @@ class ScheduleTest extends DuskTestCase
                 ->assertDontSee('+ Add');
 
             // The week grid on a computer, and the shift panel with its Take button.
-            $browser->visit(route('calendar.shift', $shift))->assertVisible('.cal-panel')->assertSee('Take this shift')
-                ->clickLink('Take this shift')
+            $browser->visit(route('calendar.shift', $shift))->assertVisible('.cal-panel')->assertSee('Claim this shift')
+                ->clickLink('Claim this shift')
                 ->waitForText('How long do you want it?')
                 ->assertPathIs(route('shifts.take', $shift, false));
         });

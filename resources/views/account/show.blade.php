@@ -41,7 +41,7 @@
 </section>
 @else
 <section class="panel">
-<h2>{{ $isStaff ? 'Password and second step' : 'Change my password' }}</h2>
+<h2>{{ $isStaff ? 'Password and two-factor authentication' : 'Change my password' }}</h2>
 @if ($isStaff)
 <div>Password: set. Authenticator app: connected.</div>
 <h3>Change my password</h3>
@@ -67,7 +67,7 @@
 
 <section class="panel">
 <h2>Emails</h2>
-<div class="muted">Choose whether you get an email when someone can't make a shift you could take.</div>
+<div class="muted">Choose whether you get an email when someone can't make a shift you could claim.</div>
 <a class="btn" href="{{ route('account.emails') }}">Emails</a>
 </section>
 

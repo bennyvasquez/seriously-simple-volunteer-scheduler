@@ -19,7 +19,7 @@
 </div>
 <p class="muted" id="copy-failed" role="alert" hidden>Couldn't copy. Select the codes and copy them instead.</p>
 </section>
-<p class="muted">You won't see these codes again on this page. If you lose them, you can make a new set from your profile, and the old ones stop working.</p>
+<p class="muted">You won't see these codes again. If you lose them, you can make a new set from your profile, and the old ones stop working.</p>
 <a class="btn btn-primary" href="{{ route('home') }}">I've saved my codes</a>
 @endsection
 

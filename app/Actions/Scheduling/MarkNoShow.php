@@ -29,7 +29,7 @@ class MarkNoShow
             $current = Assignment::query()->with('user')->where('shift_id', $locked->id)->whereKey($assignment->id)->lockForUpdate()->first();
 
             if ($current === null) {
-                throw new DomainException('They aren\'t on this shift any more.');
+                throw new DomainException('They aren\'t on this shift anymore.');
             }
 
             if ($current->type !== AssignmentType::Shadow) {

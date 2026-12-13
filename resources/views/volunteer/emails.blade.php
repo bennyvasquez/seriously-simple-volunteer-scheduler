@@ -14,7 +14,7 @@
 @csrf
 <section class="panel">
 <h2>Cover requests</h2>
-<label class="check"><input type="checkbox" name="cover_request_emails" value="1" @checked($user->cover_request_emails)><span>Email me when someone can't make a shift I could take<br><span class="muted">Usually one or two emails each time a shift needs covering.</span></span></label>
+<label class="check"><input type="checkbox" name="cover_request_emails" value="1" @checked($user->cover_request_emails)><span>Email me when someone can't make a shift I could claim<br><span class="muted">Usually one or two emails each time a shift needs covering.</span></span></label>
 </section>
 <section class="panel">
 <h2>Reminders</h2>

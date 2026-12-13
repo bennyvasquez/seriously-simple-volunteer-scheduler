@@ -73,7 +73,7 @@ class StaffHomeTest extends DuskTestCase
     public function test_home_on_a_computer(): void
     {
         $this->browse(function (Browser $browser) {
-            $browser->resize(1280, 900)->loginAs($this->admin())->visit('/')->assertSee('Needs attention')->assertDontSee('Open shifts you can take')->screenshot('staff-home-1280');
+            $browser->resize(1280, 900)->loginAs($this->admin())->visit('/')->assertSee('Needs attention')->assertDontSee('Open shifts you can claim')->screenshot('staff-home-1280');
 
             $sections = $this->sections($browser);
             $this->assertSame(['Needs attention', 'Your next shifts', 'Manage', 'Your account'], array_keys($sections));

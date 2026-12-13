@@ -9,6 +9,6 @@ class ShiftAlreadyTaken extends DomainException
 {
     public function __construct()
     {
-        parent::__construct('Someone already took this one.');
+        parent::__construct('Someone already claimed this one.');
     }
 }

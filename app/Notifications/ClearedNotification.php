@@ -30,6 +30,6 @@ class ClearedNotification extends Notification
         return (new MailMessage)
             ->subject(EmailText::line('cleared.subject'))
             ->greeting(EmailText::line('cleared.greeting', ['first_name' => $notifiable->firstName()]))
-            ->line(EmailText::line('cleared.body', ['coordinator' => $this->coordinatorFirstName, 'organization' => $this->organization]));
+            ->line(EmailText::line('cleared.body', ['coordinator' => $this->coordinatorFirstName, 'organization' => $this->organization, 'home_link' => PageLink::home()]));
     }
 }

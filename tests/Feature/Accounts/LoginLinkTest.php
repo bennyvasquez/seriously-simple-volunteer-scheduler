@@ -251,12 +251,12 @@ class LoginLinkTest extends TestCase
         $this->withSession(['url.intended' => url('/shifts/5/take')])
             ->get('/login')
             ->assertOk()
-            ->assertSee('Sign in to take this shift. Once you\'re in, we\'ll take you straight back to it.', false);
+            ->assertSee('Sign in to claim this shift. Once you\'re in, we\'ll take you straight back to it.', false);
 
         $this->withSession(['url.intended' => url('/account')])
             ->get('/login')
             ->assertOk()
-            ->assertDontSee('Sign in to take this shift.', false);
+            ->assertDontSee('Sign in to claim this shift.', false);
     }
 
     public function test_a_two_factor_login_keeps_the_destination(): void

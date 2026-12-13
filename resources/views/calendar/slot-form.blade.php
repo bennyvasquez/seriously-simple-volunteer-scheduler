@@ -24,7 +24,7 @@
 </ul>
 @endif
 @if ($saved['offSchedule'])
-<p>If a date the slot doesn't run on any more isn't needed, cancel it from the calendar.</p>
+<p>If a date the slot doesn't run on anymore isn't needed, cancel it from the calendar.</p>
 @endif
 </div>
 @endif

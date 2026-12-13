@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\Gate;
  */
 class TakeShift
 {
-    public const TURNED_OFF = 'Your account has been turned off, so you can\'t take shifts.';
+    public const TURNED_OFF = 'Your account has been turned off, so you can\'t claim shifts.';
 
     public function __construct(private AddRegular $addRegular) {}
 
@@ -113,7 +113,7 @@ class TakeShift
         }
 
         if (! in_array($how, $this->choices($shift), true)) {
-            throw new DomainException('You can take this date only.');
+            throw new DomainException('You can claim this date only.');
         }
 
         $slot = $shift->weeklySlot;
@@ -133,7 +133,7 @@ class TakeShift
                     // AddRegular left the date out: it's cancelled, has started, or the person is on it or on an overlapping shift. A started shift isn't among the locked candidates; it's read without a lock, since locking it now would break the date order and this only words the refusal.
                     $again = $candidates->firstWhere('id', $shift->id) ?? Shift::query()->find($shift->id);
 
-                    throw new DomainException(($again === null ? null : CoverEligibility::refusal($person, $again)) ?? 'You can take this date only.');
+                    throw new DomainException(($again === null ? null : CoverEligibility::refusal($person, $again)) ?? 'You can claim this date only.');
                 }
 
                 // Every date the person is now on fills its oldest open request, so a slot someone gave up stops asking for cover once someone takes it every week. The leads hear once, about the date taken; the releaser and shadows get one email each listing their dates. The shifts come in date order, so the date taken is first.

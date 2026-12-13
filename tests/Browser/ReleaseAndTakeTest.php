@@ -33,9 +33,9 @@ class ReleaseAndTakeTest extends DuskTestCase
 
             $browser->logout()->loginAs($sebnem)->visit(route('shifts.take', $shift))
                 ->assertSee('Can you cover this one?')
-                ->assertSee('Jamie L. can\'t make it. You\'d take this date only.')
+                ->assertSee('This shift needs to be covered. You\'d claim this date only.')
                 ->assertSee('The register key is in the top drawer.')
-                ->press('Take this shift')
+                ->press('Claim this shift')
                 ->waitForText('It\'s yours. Thanks, Şebnem!')
                 ->assertSee('told Jamie L.');
         });

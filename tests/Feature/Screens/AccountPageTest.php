@@ -82,7 +82,7 @@ class AccountPageTest extends TestCase
         $this->actingAs($volunteer)->get(route('account.show'))
             ->assertSee('Changing your password signs you out on your other phones and computers. You stay signed in here.');
         $this->actingAs($volunteer)->withSession(['auth.password_confirmed_at' => time()])->get(route('account.email.edit'))
-            ->assertSee('Opening it signs you out on every phone and computer except the one you open it on.');
+            ->assertSee('Opening it signs you out on every device except the one you open it on.');
         auth()->logout();
         $this->get(route('password.reset', ['token' => 'not-a-real-token', 'email' => 'sam@example.org']))
             ->assertSee('any phone or computer that was signed in to your account is signed out', false);

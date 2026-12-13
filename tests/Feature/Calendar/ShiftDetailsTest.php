@@ -319,7 +319,7 @@ class ShiftDetailsTest extends TestCase
         $this->assertStringContainsString('The Front desk shift on Thursday, October 22, 6:30 to 9:30pm is cancelled: Power outage. You don\'t need to do anything.', $text);
 
         $mail = (new PutOnShiftNotification($shift))->toMail($person);
-        $this->assertStringContainsString("You're on the Front desk shift on Thursday, October 22, 6:30 to 9:30pm. If you can't make it, let your coordinator know.", implode(' ', $mail->introLines));
+        $this->assertStringContainsString("You're on the Front desk shift on Thursday, October 22, 6:30 to 9:30pm. If you can't make it, go to [All my shifts](".route('my-shifts').") and press Can't make it, or let your coordinator know.", html_entity_decode(implode(' ', $mail->introLines), ENT_QUOTES));
     }
 
     public function test_a_reason_that_ends_with_a_period_is_not_doubled(): void

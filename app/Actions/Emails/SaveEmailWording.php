@@ -175,14 +175,14 @@ class SaveEmailWording
         $unknown = array_values(array_unique(array_filter($matches[0], fn (string $braced) => ! in_array(substr($braced, 1, -1), $allowed, true))));
 
         if ($unknown !== []) {
-            $start = count($unknown) === 1 ? $unknown[0].' isn\'t a word this line can use.' : self::list($unknown).' aren\'t words this line can use.';
+            $start = count($unknown) === 1 ? $unknown[0].' isn\'t a variable this line can use.' : self::list($unknown).' aren\'t variables this line can use.';
             $close = array_map(fn (string $braced) => self::closest(substr($braced, 1, -1), $allowed), $unknown);
 
             if (! in_array(null, $close, true)) {
                 return $start.' Did you mean '.self::list(array_values(array_unique(array_map(fn (string $name) => '{'.$name.'}', $close)))).'?';
             }
 
-            $words = $allowed === [] ? 'This line has no words in braces you can use.' : 'The words in braces this line can use are '.self::list(array_map(fn (string $name) => '{'.$name.'}', $allowed)).'.';
+            $words = $allowed === [] ? 'This line has no variables you can use.' : 'The variables this line can use are '.self::list(array_map(fn (string $name) => '{'.$name.'}', $allowed)).'.';
 
             return $start.' '.$words;
         }

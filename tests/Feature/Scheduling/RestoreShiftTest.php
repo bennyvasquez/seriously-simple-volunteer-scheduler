@@ -106,7 +106,7 @@ class RestoreShiftTest extends TestCase
         Notification::assertSentTo($this->robin, ShiftRestoredNotification::class, function (ShiftRestoredNotification $notification) {
             $mail = $notification->toMail($this->robin);
             $this->assertSame('Your Front desk shift is back on', $mail->subject);
-            $this->assertSame('The Front desk shift on Thursday, October 22, 6:30 to 9:30pm is back on, and you\'re still on it. If you can\'t make it, let your coordinator know.', $mail->introLines[0]);
+            $this->assertSame('The Front desk shift on Thursday, October 22, 6:30 to 9:30pm is back on, and you\'re still on it. If you can\'t make it, go to [All my shifts]('.route('my-shifts').') and press Can\'t make it, or let your coordinator know.', html_entity_decode((string) $mail->introLines[0], ENT_QUOTES));
 
             return true;
         });
@@ -181,7 +181,7 @@ class RestoreShiftTest extends TestCase
         ChangeLogEntry::record($coordinator, 'shift.cancelled', $bySlot, ['via' => 'slot.updated']);
         $this->assertSame('slot', RestoreShift::cancelledBy($bySlot->fresh()));
         $this->actingAs($coordinator)->get(route('calendar.shift', $bySlot))->assertOk()
-            ->assertSee('The weekly slot doesn\'t run on this date any more. Change the slot to bring it back.', false)
+            ->assertSee('The weekly slot doesn\'t run on this date anymore. Change the slot to bring it back.', false)
             ->assertDontSee('Bring this shift back');
 
         foreach ([$byClosure, $bySlot] as $shift) {
@@ -248,7 +248,7 @@ class RestoreShiftTest extends TestCase
         Notification::fake();
 
         $this->actingAs($coordinator)->get(route('calendar.shift', $shift))->assertOk()
-            ->assertSee('The weekly slot doesn\'t run on this date any more. Change the slot to bring it back.')
+            ->assertSee('The weekly slot doesn\'t run on this date anymore. Change the slot to bring it back.')
             ->assertDontSee('Bring this shift back');
         $this->actingAs($coordinator)->post(route('calendar.shift.restore', $shift))->assertSessionHasErrors('shift');
         $this->assertNotNull($shift->fresh()->cancelled_at);

@@ -83,7 +83,7 @@ class AccessMatrixTest extends TestCase
         // own_shift has every visitor on it.
         'GET shifts.release' => ['params' => ['shift' => '@own_shift'], 'expect' => self::EVERYONE],
         'POST shifts.release' => ['params' => ['shift' => '@own_shift'], 'data' => ['scope' => 'one'], 'expect' => self::EVERYONE],
-        // Their own shifts only: nobody but regular_a is on shift_a, so everyone else is turned away with "You're not on this shift any more." and the shift keeps its people.
+        // Their own shifts only: nobody but regular_a is on shift_a, so everyone else is turned away with "You're not on this shift anymore." and the shift keeps its people.
         'GET shifts.release #someone else\'s shift' => ['params' => ['shift' => '@shift_a'], 'expect' => self::NOT_THEIRS],
         'POST shifts.release #someone else\'s shift' => ['params' => ['shift' => '@shift_a'], 'data' => ['scope' => 'one'], 'expect' => self::NOT_THEIRS],
         'GET shifts.released' => ['expect' => self::EVERYONE],

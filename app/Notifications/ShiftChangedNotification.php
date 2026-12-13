@@ -38,7 +38,7 @@ class ShiftChangedNotification extends Notification
             $mail->line($line);
         }
 
-        return $mail->line(EmailText::line('shift_changed.outro'));
+        return $mail->line(EmailText::line('shift_changed.outro', ['my_shifts_link' => PageLink::myShifts()]));
     }
 
     /** @param  array{shift: Shift, was: string, wasTitle: ?string}  $change */

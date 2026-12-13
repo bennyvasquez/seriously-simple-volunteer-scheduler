@@ -44,6 +44,14 @@ class TwoFactorScreensTest extends TestCase
         $this->get(route('two-factor.login'))->assertOk()->assertSee('Enter your code')->assertSee('Email me a code instead');
     }
 
+    public function test_the_code_screen_explains_two_factor_authentication(): void
+    {
+        $lead = $this->leadWithTwoFactor();
+        $this->post('/login', ['email' => $lead->email, 'password' => 'correct horse battery']);
+
+        $this->get(route('two-factor.login'))->assertSee('This is two-factor authentication: a second check after your password or emailed link.');
+    }
+
     public function test_the_email_option_is_hidden_after_a_link_login(): void
     {
         $lead = $this->leadWithTwoFactor();

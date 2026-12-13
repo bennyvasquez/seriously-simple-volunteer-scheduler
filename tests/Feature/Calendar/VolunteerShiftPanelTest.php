@@ -123,26 +123,26 @@ class VolunteerShiftPanelTest extends TestCase
     public function test_take_is_offered_only_when_the_take_page_would_allow_it(): void
     {
         $open = $this->shiftOn('2026-10-22');
-        $this->panel($this->sam, $open)->assertOk()->assertSee('Take this shift')->assertSee(route('shifts.take', $open), false);
+        $this->panel($this->sam, $open)->assertOk()->assertSee('Claim this shift')->assertSee(route('shifts.take', $open), false);
 
         $started = $this->shiftOn('2026-10-14', '08:00', '12:00');
-        $this->panel($this->sam, $started)->assertOk()->assertDontSee('Take this shift');
+        $this->panel($this->sam, $started)->assertOk()->assertDontSee('Claim this shift');
 
         $cancelled = $this->shiftOn('2026-10-23');
         $cancelled->forceFill(['cancelled_at' => now(), 'cancel_reason' => 'Closed'])->save();
-        $this->panel($this->sam, $cancelled)->assertOk()->assertDontSee('Take this shift');
+        $this->panel($this->sam, $cancelled)->assertOk()->assertDontSee('Claim this shift');
 
         $full = $this->shiftOn('2026-10-24');
         $this->place($full, $this->jordan());
-        $this->panel($this->sam, $full)->assertOk()->assertDontSee('Take this shift');
+        $this->panel($this->sam, $full)->assertOk()->assertDontSee('Claim this shift');
 
         $mine = $this->shiftOn('2026-10-25', '18:00', '20:00');
         $this->place($mine, $this->sam);
         $overlap = $this->shiftOn('2026-10-25', '19:00', '21:00');
-        $this->panel($this->sam, $overlap)->assertOk()->assertDontSee('Take this shift');
+        $this->panel($this->sam, $overlap)->assertOk()->assertDontSee('Claim this shift');
 
         $notCleared = User::factory()->create(['cleared_at' => null]);
-        $this->panel($notCleared, $open)->assertOk()->assertDontSee('Take this shift');
+        $this->panel($notCleared, $open)->assertOk()->assertDontSee('Claim this shift');
     }
 
     public function test_shadow_is_offered_to_someone_not_cleared_on_a_shift_with_a_regular_and_a_spot(): void
@@ -162,7 +162,7 @@ class VolunteerShiftPanelTest extends TestCase
     {
         $shift = $this->shiftOn('2026-10-22');
         $this->place($shift, $this->sam);
-        $this->panel($this->sam, $shift)->assertOk()->assertSee("Can't make it")->assertSee(route('shifts.release', $shift), false)->assertDontSee('Take this shift');
+        $this->panel($this->sam, $shift)->assertOk()->assertSee("Can't make it")->assertSee(route('shifts.release', $shift), false)->assertDontSee('Claim this shift');
 
         $started = $this->shiftOn('2026-10-14', '08:00', '12:00');
         $this->place($started, $this->sam);
@@ -179,7 +179,7 @@ class VolunteerShiftPanelTest extends TestCase
         $html = $this->panel($notCleared, $shift)->assertOk()
             ->assertSee("Can't make it")
             ->assertSee(route('shifts.release', $shift), false)
-            ->assertDontSee('Take this shift')
+            ->assertDontSee('Claim this shift')
             ->assertDontSee('Shadow this shift')
             ->getContent();
 
@@ -209,7 +209,7 @@ class VolunteerShiftPanelTest extends TestCase
         $shift = $this->shiftOn('2026-10-22', needed: 2);
         $this->place($shift, $jordan);
 
-        $html = $this->panel($this->coordinator(), $shift)->assertOk()->assertSee('Put someone on it')->assertSee('Remove from shift')->assertSee('Cancel this date')->assertDontSee('Take this shift')->getContent();
+        $html = $this->panel($this->coordinator(), $shift)->assertOk()->assertSee('Put someone on it')->assertSee('Remove from shift')->assertSee('Cancel this date')->assertDontSee('Claim this shift')->getContent();
         $this->assertMatchesRegularExpression('/>Edit</', $html);
     }
 }

@@ -45,7 +45,7 @@ class CoverEmailsTest extends TestCase
 
     private function text(MailMessage $mail): string
     {
-        return implode("\n", array_merge([$mail->greeting], $mail->introLines, $mail->outroLines));
+        return html_entity_decode(implode("\n", array_merge([$mail->greeting], $mail->introLines, $mail->outroLines)), ENT_QUOTES);
     }
 
     public function test_a_cover_request_for_one_shift(): void
@@ -56,13 +56,13 @@ class CoverEmailsTest extends TestCase
 
         $this->assertSame('Can you cover Front desk on Thursday, October 22?', $mail->subject);
         $this->assertStringContainsString('Hi Morgan,', $text);
-        $this->assertStringContainsString('Robin can\'t make their Front desk shift. Can you take it?', $text);
+        $this->assertStringContainsString('This Front desk shift needs to be covered. Can you claim it?', $text);
         $this->assertStringContainsString('Front desk, Thursday, October 22, 6:30 to 9:30pm', $text);
         $this->assertStringContainsString('Note from Robin: The key is in the drawer.', $text);
-        $this->assertSame('Take this shift', $mail->actionText);
+        $this->assertSame('Claim this shift', $mail->actionText);
         $this->assertSame(url('/shifts/'.$shift->id.'/take'), $mail->actionUrl);
-        $this->assertStringContainsString('The first person to take it gets it. You\'ll sign in first if you aren\'t already.', $text);
-        $this->assertStringContainsString('You\'re getting this because you volunteer with Example Makerspace and cover request emails are on for you.', $text);
+        $this->assertStringContainsString('The first person to claim it gets it. You will need to sign in first, if you aren\'t already signed in.', $text);
+        $this->assertStringContainsString('You\'re getting this because you volunteer with Example Makerspace and cover request emails are enabled for you.', $text);
         $this->assertStringContainsString('[Stop getting cover requests]('.url('/account/emails').')', $text);
     }
 
@@ -100,7 +100,7 @@ class CoverEmailsTest extends TestCase
         $text = $this->text($mail);
 
         $this->assertSame('Can you cover Front desk on 2 dates?', $mail->subject);
-        $this->assertStringContainsString('Robin can\'t make their Front desk shifts. Can you take one?', $text);
+        $this->assertStringContainsString('These Front desk shifts need to be covered. Can you claim one?', $text);
         $this->assertStringContainsString('[Front desk, Thursday, October 22, 6:30 to 9:30pm]('.url('/shifts/'.$first->id.'/take').')', $text);
         $this->assertStringContainsString('[Front desk, Thursday, October 29, 6:30 to 9:30pm]('.url('/shifts/'.$second->id.'/take').')', $text);
         $this->assertStringContainsString('Stop getting cover requests', $text);
@@ -113,7 +113,7 @@ class CoverEmailsTest extends TestCase
 
         $this->assertSame('Can you cover Front desk on some Thursdays?', $mail->subject);
         $this->assertStringContainsString('Sam is giving up their weekly Thursday Front desk slot. These dates need someone:', $text);
-        $this->assertStringContainsString('You\'re getting this because you volunteer with Example Makerspace and cover request emails are on for you.', $text);
+        $this->assertStringContainsString('You\'re getting this because you volunteer with Example Makerspace and cover request emails are enabled for you.', $text);
     }
 
     public function test_the_shadow_on_hold_and_back_on_emails(): void
@@ -122,7 +122,7 @@ class CoverEmailsTest extends TestCase
 
         $onHold = (new ShadowSpotNotification($shift, ShadowSpotNotice::OnHold, 'Robin'))->toMail($this->morgan);
         $this->assertSame('Your shadow shift on Thursday, October 22 is on hold', $onHold->subject);
-        $this->assertStringContainsString('Robin can\'t make their Front desk shift on Thursday, October 22, so right now there\'s nobody for you to shadow.', $this->text($onHold));
+        $this->assertStringContainsString('Robin can\'t make their Front desk shift on Thursday, October 22, so we\'re looking for someone else for you to shadow.', $this->text($onHold));
         $this->assertStringContainsString('We\'ve asked other volunteers to cover it, and we\'ll email you as soon as someone does. You don\'t need to do anything.', $this->text($onHold));
 
         $backOn = (new ShadowSpotNotification($shift, ShadowSpotNotice::BackOn, 'Robin', 'Sam'))->toMail($this->morgan);
@@ -130,6 +130,6 @@ class CoverEmailsTest extends TestCase
         $this->assertStringContainsString('Sam is covering, so you\'ll shadow Sam on Front desk, Thursday, October 22, 6:30 to 9:30pm.', $this->text($backOn));
 
         $uncovered = (new ShadowSpotNotification($shift, ShadowSpotNotice::StillUncovered, 'Robin'))->toMail($this->morgan);
-        $this->assertStringEndsWith('please reach out to the volunteer coordinators to confirm next steps.', $uncovered->introLines[1]);
+        $this->assertStringEndsWith('please check with the volunteer coordinators before you come in.', $uncovered->introLines[1]);
     }
 }

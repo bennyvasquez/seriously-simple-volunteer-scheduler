@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
  */
 final class CoverEligibility
 {
-    public const NOT_CLEARED = 'You\'ll be able to take shifts once a coordinator clears you.';
+    public const NOT_CLEARED = 'You\'ll be able to claim shifts once a coordinator clears you.';
 
     /**
      * Who gets a cover request email for this shift: people who can sign in, are cleared for regular shifts, have cover request emails on, aren't on the shift (as a regular or a shadow), aren't on another active shift that overlaps it (PutOnShift::overlappingShift(), one query per person, which is fine at a single organization's size), and didn't release a place on it themselves. Ordered by id.

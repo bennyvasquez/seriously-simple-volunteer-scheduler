@@ -1,9 +1,9 @@
-{{-- One shift as a card. $shift, $timezone, $action ('release', 'take' or 'shadow'), $tag and $note (both optional), $strong (optional). A cancelled shift shows its reason as the note and has no button: there's nothing to release or take. --}}
+{{-- One shift as a card. $shift, $timezone, $action ('release', 'take' or 'shadow'), $tag and $note (both optional), $strong (optional). A cancelled shift shows its reason as the note and has no button: there's nothing to release or claim. --}}
 @php
     $start = $shift->starts_at->setTimezone($timezone);
     $date = $start->format('l, F j');
     [$label, $route] = match ($action) {
-        'take' => ['Take this shift', 'shifts.take'],
+        'take' => ['Claim this shift', 'shifts.take'],
         'shadow' => ['Shadow this shift', 'shifts.shadow'],
         default => ['Can\'t make it', 'shifts.release'],
     };

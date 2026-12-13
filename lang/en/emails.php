@@ -18,7 +18,7 @@ return [
     ],
 
     'two_factor_code' => [
-        // The subject of the email with the emailed second-step code. No variables.
+        // The subject of the email with the emailed two-factor code. No variables.
         'subject' => 'Your sign-in code',
         // The first line, giving the code. {code} is the six digit code. The 10 minutes is fixed text, not a variable: it's how long the code works, so change it only if the code's lifetime changes too.
         'code' => 'Your code is {code}. It works for 10 minutes.',
@@ -69,10 +69,10 @@ return [
     ],
 
     'two_factor_reset' => [
-        // The subject of the email sent to someone whose second step an admin reset. No variables.
-        'subject' => 'Your second step was reset',
+        // The subject of the email sent to someone whose two-factor authentication an admin reset. No variables.
+        'subject' => 'Your two-factor authentication was reset',
         // The only line. {admin} is the admin's first name and last initial. {organization} is the name of the organization.
-        'body' => '{admin}, an admin at {organization}, reset the second step for your login. Next time you sign in with your password, you\'ll set up your authenticator app again. If you didn\'t ask for this, contact a coordinator right away.',
+        'body' => '{admin}, an admin at {organization}, reset your two-factor authentication. That\'s the code from your authenticator app that you type after your password. Next time you sign in with your password, you\'ll set up the app again. If you didn\'t ask for this, contact a coordinator right away.',
     ],
 
     'two_factor_attempts' => [
@@ -110,15 +110,19 @@ return [
         'subject' => 'Your password was changed',
         // The first line. No variables.
         'intro' => 'Your password was just changed.',
-        // The last line. No variables.
+        // The second line. No variables.
         'outro' => 'If that wasn\'t you, reset it again and tell a coordinator.',
+        // The last line. {reset_link} is a link to the page for resetting a password, with the words from the next line as its text. The link is built in code, so it can move but can't be left out.
+        'reset' => '{reset_link}',
+        // The text of that link. No variables.
+        'reset_label' => 'Reset your password',
     ],
 
     'put_on_shift' => [
         // The subject of the email sent to someone a coordinator or lead put on a shift. {area} is the area's name, such as Front desk.
         'subject' => 'You\'re on a {area} shift',
-        // The only line. {area} is the area's name. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm.
-        'body' => 'You\'re on the {area} shift on {when}. If you can\'t make it, let your coordinator know.',
+        // The only line. {area} is the area's name. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm. {my_shifts_link} is a link to All my shifts. The link is built in code, so it can move but can't be left out.
+        'body' => 'You\'re on the {area} shift on {when}. If you can\'t make it, go to {my_shifts_link} and press Can\'t make it, or let your coordinator know.',
     ],
 
     'cleared' => [
@@ -126,8 +130,8 @@ return [
         'subject' => 'You\'re cleared for regular shifts',
         // The greeting at the top. {first_name} is the cleared person's first name.
         'greeting' => 'Hi {first_name},',
-        // The only line. {coordinator} is the coordinator's first name and last initial. {organization} is the name of the organization.
-        'body' => '{coordinator} cleared you to take regular shifts at {organization}. You\'ll now get cover requests when someone can\'t make a shift you could take, and you can take open shifts from Home.',
+        // The only line. {coordinator} is the coordinator's first name and last initial. {organization} is the name of the organization. {home_link} is a link to Home. The link is built in code, so it can move but can't be left out.
+        'body' => '{coordinator} cleared you to claim regular shifts at {organization}! You\'ll now get cover requests when someone can\'t make a shift you could claim, and you can claim open shifts from {home_link}. Once you\'re on a shift, you\'ll see it there too.',
     ],
 
     'removed_from_shifts' => [
@@ -160,8 +164,8 @@ return [
         'intro' => 'You\'re signed up to shadow {area} on {when}.',
         // Shown only when the shift has regulars to shadow. {names} is their names joined in code, such as Robin R. and Jo K. A full stop is added after it unless the names already end in one, so this line has none.
         'regulars' => 'You\'ll shadow {names}',
-        // The last line. No variables.
-        'outro' => 'If you can\'t make it, press Can\'t make it on Home so a coordinator knows.',
+        // The last line. {my_shifts_link} is a link to All my shifts. The link is built in code, so it can move but can't be left out.
+        'outro' => 'If you can\'t make it, go to {my_shifts_link} and press Can\'t make it so a coordinator knows, or let your coordinator know.',
     ],
 
     'shadow_signed_up_lead' => [
@@ -191,10 +195,10 @@ return [
             'every_other_week' => 'every other week',
         ],
         'shifts' => [
-            // Shown when one shift is already on the schedule for them. The 1 is fixed, not a variable.
-            'one' => 'We\'ve put you on 1 shift already on the schedule.',
-            // Shown when several are. {count} is how many.
-            'other' => 'We\'ve put you on {count} shifts already on the schedule.',
+            // Shown when one shift is already on the schedule for them. The 1 is fixed, not a variable. {my_shifts_link} is a link to All my shifts. The link is built in code, so it can move but can't be left out.
+            'one' => 'We\'ve put you on 1 shift already on the schedule. You can see it under {my_shifts_link}.',
+            // Shown when several are. {count} is how many. {my_shifts_link} is a link to All my shifts. The link is built in code, so it can move but can't be left out.
+            'other' => 'We\'ve put you on {count} shifts already on the schedule. You can see them under {my_shifts_link}.',
         ],
     ],
 
@@ -224,9 +228,9 @@ return [
         ],
         'intro' => [
             // The first line when it was one shift. {shadow} is the shadow's first name and last initial. {area} is the area's name. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm.
-            'one' => '{shadow} can\'t make their shadow shift on {area}, {when}. We\'ve taken them off it, so they won\'t be there and the shadow spot is open again.',
+            'one' => '{shadow} can\'t make their shadow shift on {area}, {when}. We\'ve taken them off it, and the shadow spot is open again.',
             // The first line when it was several shifts, above the list. {shadow} is the shadow's first name and last initial.
-            'other' => '{shadow} can\'t make these shadow shifts. We\'ve taken them off, so they won\'t be there and the shadow spots are open again:',
+            'other' => '{shadow} can\'t make these shadow shifts. We\'ve taken them off, and the shadow spots are open again:',
         ],
         // One line per shift in the list, when it was several shifts. {shift_link} is a link to the shift, with the area's name and the date and time as its text, such as "Front desk, Thursday, October 22, 6:30 to 9:30pm". The link is built in code, so it can move but can't be left out.
         'shift_link' => '{shift_link}',
@@ -244,15 +248,15 @@ return [
         // The greeting at the top. {first_name} is the person's first name.
         'greeting' => 'Hi {first_name},',
         'intro' => [
-            // The first line when one shadow shift is needed before review. {coordinator} is the coordinator's first name and last initial. {organization} is the name of the organization. The 1 is fixed, not a variable.
-            'one' => '{coordinator} moved you back to shadowing at {organization}. You can sign up for shadow spots from Home, and a coordinator will review you again once you\'ve done 1 shadow shift.',
-            // The first line when several are needed. {coordinator} is the coordinator's first name and last initial. {organization} is the name of the organization. {required} is how many.
-            'other' => '{coordinator} moved you back to shadowing at {organization}. You can sign up for shadow spots from Home, and a coordinator will review you again once you\'ve done {required} shadow shifts.',
+            // The first line when one shadow shift is needed before review. {coordinator} is the coordinator's first name and last initial. {organization} is the name of the organization. The 1 is fixed, not a variable. {home_link} is a link to Home. The link is built in code, so it can move but can't be left out.
+            'one' => '{coordinator} moved you back to shadowing at {organization}. You can sign up for shadow spots from {home_link}, and a coordinator will review you again once you\'ve done 1 shadow shift.',
+            // The first line when several are needed. {coordinator} is the coordinator's first name and last initial. {organization} is the name of the organization. {required} is how many. {home_link} is a link to Home. The link is built in code, so it can move but can't be left out.
+            'other' => '{coordinator} moved you back to shadowing at {organization}. You can sign up for shadow spots from {home_link}, and a coordinator will review you again once you\'ve done {required} shadow shifts.',
         ],
         // Shown above the shifts that other volunteers were asked to cover. No variables.
         'asked_intro' => 'You\'re off these shifts, and other volunteers were asked to cover them:',
         // Shown above the shifts that still have the people they need. No variables.
-        'nobody_asked_intro' => 'You\'re off these shifts too. They still have the people they need, so nobody was asked:',
+        'nobody_asked_intro' => 'You\'re off these shifts, too. They still have the people they need, so nobody was asked to cover:',
         // Shown when they were the regular on weekly slots. {slots} is the slots joined in code, such as Thursdays, Front desk; Fridays, Front desk.
         'no_longer_regular' => 'You\'re no longer the regular on {slots}.',
     ],
@@ -272,8 +276,8 @@ return [
         'title_now' => 'It\'s now for {title}.',
         // Added to a shift's line when its title was taken away. {was_title} is the old title.
         'title_removed' => 'It\'s no longer for {was_title}.',
-        // The last line. No variables.
-        'outro' => 'If you can\'t make it, let your coordinator know.',
+        // The last line. {my_shifts_link} is a link to All my shifts. The link is built in code, so it can move but can't be left out.
+        'outro' => 'If you can\'t make it, go to {my_shifts_link} and press Can\'t make it, or let your coordinator know.',
     ],
 
     'shift_cancelled' => [
@@ -307,8 +311,8 @@ return [
             'other' => 'Your {area} shifts are back on',
         ],
         'body' => [
-            // The line when one shift is back on. {shift} is the shift in words, such as Front desk shift on Thursday, October 22, 6:30 to 9:30pm.
-            'one' => 'The {shift} is back on, and you\'re still on it. If you can\'t make it, let your coordinator know.',
+            // The line when one shift is back on. {shift} is the shift in words, such as Front desk shift on Thursday, October 22, 6:30 to 9:30pm. {my_shifts_link} is a link to All my shifts. The link is built in code, so it can move but can't be left out.
+            'one' => 'The {shift} is back on, and you\'re still on it. If you can\'t make it, go to {my_shifts_link} and press Can\'t make it, or let your coordinator know.',
             // The first line when several are, above the list. No variables.
             'other' => 'These shifts are back on, and you\'re still on them:',
         ],
@@ -316,8 +320,8 @@ return [
         'shift_phrase' => '{area} shift on {when}',
         // One line per shift in the list, when several are back on. {shift} is the shift in words.
         'shift_item' => 'The {shift}.',
-        // The last line when several are back on. No variables.
-        'outro' => 'If you can\'t make one, let your coordinator know.',
+        // The last line when several are back on. {my_shifts_link} is a link to All my shifts. The link is built in code, so it can move but can't be left out.
+        'outro' => 'If you can\'t make one, go to {my_shifts_link} and press Can\'t make it, or let your coordinator know.',
     ],
 
     'shifts_released' => [
@@ -326,7 +330,7 @@ return [
         // The subject when they only gave up their weekly slot and none of its dates are on the calendar yet. {weekday} is the day of the slot, such as Thursday.
         'subject_no_longer_regular' => 'You\'re no longer the {weekday} regular',
         // Shown when they gave up their weekly slot. {weekday} is the day of the slot, such as Thursday. {from} is the first date they're no longer the regular, such as Thursday, October 29.
-        'no_longer_regular' => 'You\'re no longer the {weekday} regular from {from}.',
+        'no_longer_regular' => 'You\'ve released your {weekday} slot, starting {from}.',
         // Shown after that line when none of the slot's dates are on the calendar yet. No variables.
         'none_on_calendar' => 'None of those dates are on the calendar yet, so nobody needed to be asked to cover them.',
         'subject' => [
@@ -338,7 +342,7 @@ return [
         // The first line when it was one shift. {area} is the area's name. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm.
         'off_shift' => 'You\'re off your {area} shift on {when}.',
         // The second line when it was one shift and nobody else was asked to cover it. {area} is the area's name.
-        'nobody_asked' => '{area} still has the people it needs, so nobody else was asked.',
+        'nobody_asked' => '{area} still has the people it needs during this shift, so nobody else was asked to cover.',
         // The second line when it was one shift and other volunteers were asked to cover it. No variables.
         'asked_one' => 'We\'ve asked other volunteers to cover it, and we\'ll email you when someone does.',
         'shadows_told' => [
@@ -350,10 +354,10 @@ return [
         // Shown when it was one shift and they stay the regular for it. {weekday} is the day of the weekly slot, such as Thursday. {date} is the day, such as Thursday, October 22.
         'stay_regular' => 'You stay the {weekday} regular. This only changes {date}.',
         'take_back' => [
-            // The last line when it was one shift that other volunteers were asked to cover. No variables.
-            'one' => 'If you can make it after all, you can take it back from the Schedule while it\'s still open.',
-            // The last line when it was several shifts and other volunteers were asked to cover some. No variables.
-            'other' => 'If you can make any of them after all, you can take them back from the Schedule while they\'re still open.',
+            // The last line when it was one shift that other volunteers were asked to cover. {schedule_link} is a link to the Schedule. The link is built in code, so it can move but can't be left out.
+            'one' => 'If you can make it after all, you can claim it back from the {schedule_link} while it\'s still open.',
+            // The last line when it was several shifts and other volunteers were asked to cover some. {schedule_link} is as above.
+            'other' => 'If you can make one of those shifts after all, you can claim it back from the {schedule_link} while it\'s still open.',
         ],
         // The label on the button that opens their shifts. No variables.
         'action' => 'Open my shifts',
@@ -364,9 +368,9 @@ return [
         // One line in the list for a shift where they only left a shadow spot. {date} is the day, such as Thursday, October 22. {area} is the area's name.
         'shadow_spot_item' => '{date}: shadow spot on {area}',
         // Shown once for each shift in the list that still has the people it needs. {area} is the area's name. {date} is the day, such as Thursday, October 22.
-        'nobody_asked_on_date' => '{area} still has the people it needs on {date}, so nobody else was asked.',
+        'nobody_asked_on_date' => '{area} still has the people it needs on {date}, so nobody else was asked to cover.',
         // Shown when it was several shifts and other volunteers were asked to cover all of the ones left. No variables.
-        'asked_all' => 'We\'ve asked other volunteers to cover them, and we\'ll email you when someone does.',
+        'asked_all' => 'We\'ve asked other volunteers to cover the shifts that need someone, and we\'ll email you when someone does.',
         // Shown instead of that line when some shifts in the list had nobody else asked. No variables.
         'asked_rest' => 'We\'ve asked other volunteers to cover the rest, and we\'ll email you when someone does.',
         'shadows_told_on_dates' => [
@@ -392,8 +396,8 @@ return [
         'greeting' => 'Hi {first_name},',
         // The subject of the "Still open" email, sent 72 hours before the shift. {area} is the area's name. {date} is the day, such as Thursday, October 22.
         'subject_still_open' => 'Still open: {area} on {date}',
-        // The first line of the "Still open" email. {releaser} is the short name (first name and last initial, such as Sam E.) of the person who released the shift. {area} is the area's name. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm.
-        'still_open' => 'Nobody has taken {releaser}\'s {area} shift yet. It\'s {when}.',
+        // The first line of the "Still open" email. It doesn't name who released the shift. {area} is the area's name. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm.
+        'still_open' => 'Nobody has claimed this {area} shift yet. It\'s {when}. Let us know if you can cover it!',
         'subject_gave_up' => [
             // The subject when someone gave up their weekly slot and one date needs covering. {area} is the area's name. {date} is the day, such as Thursday, October 22.
             'one' => 'Can you cover {area} on {date}?',
@@ -409,25 +413,25 @@ return [
             'other' => 'Can you cover {area} on {count} dates?',
         ],
         'cant_make' => [
-            // The first line when it was one shift. {releaser} is the short name (first name and last initial, such as Sam E.) of the person who can't make it. {area} is the area's name.
-            'one' => '{releaser} can\'t make their {area} shift. Can you take it?',
-            // The first line when it was several shifts. {releaser} is the short name (first name and last initial, such as Sam E.) of the person who can't make them. {area} is the area's name.
-            'other' => '{releaser} can\'t make their {area} shifts. Can you take one?',
+            // The first line when it was one shift. It doesn't name who can't make it. {area} is the area's name.
+            'one' => 'This {area} shift needs to be covered. Can you claim it?',
+            // The first line when it was several shifts. It doesn't name who can't make them. {area} is the area's name.
+            'other' => 'These {area} shifts need to be covered. Can you claim one?',
         ],
         // The line for the shift when it was one shift. {area} is the area's name. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm.
         'shift_item' => '{area}, {when}',
-        // One line per shift when it was several shifts. {shift_link} is a link to the page to take the shift, with the area's name and the date and time as its text, such as "Front desk, Thursday, October 22, 6:30 to 9:30pm". The link is built in code, so it can move but can't be left out.
+        // One line per shift when it was several shifts. {shift_link} is a link to the page to claim the shift, with the area's name and the date and time as its text, such as "Front desk, Thursday, October 22, 6:30 to 9:30pm". The link is built in code, so it can move but can't be left out.
         'shift_link' => '{shift_link}',
         // Shown when the person who released the shift left a note. {releaser} is their short name (such as Sam E.). {note} is what they typed.
         'note' => 'Note from {releaser}: {note}',
-        // The label on the button that opens the page to take the shift, when it was one shift. No variables.
-        'action' => 'Take this shift',
+        // The label on the button that opens the page to claim the shift, when it was one shift. No variables.
+        'action' => 'Claim this shift',
         // The line below the button when it was one shift. No variables.
-        'first_person_one' => 'The first person to take it gets it. You\'ll sign in first if you aren\'t already.',
+        'first_person_one' => 'The first person to claim it gets it. You will need to sign in first, if you aren\'t already signed in.',
         // The line after the list when it was several shifts. No variables.
-        'first_person_several' => 'Pick a date to take it. The first person to take each date gets it. You\'ll sign in first if you aren\'t already.',
+        'first_person_several' => 'Click on a date to claim it. The first person to claim each date gets it. You need to sign in first, if you aren\'t already signed in.',
         // Why they got the email. {organization} is the name of the organization.
-        'reason' => 'You\'re getting this because you volunteer with {organization} and cover request emails are on for you.',
+        'reason' => 'You\'re getting this because you volunteer with {organization} and cover request emails are enabled for you.',
         // The last line. {stop_link} is a link to the Emails page where these emails are turned off, with the words from the next line as its text. The link is built in code, so it can move but can't be left out.
         'stop' => '{stop_link}',
         // The text of that link. No variables.
@@ -437,15 +441,15 @@ return [
     'cover_urgent' => [
         'subject' => [
             // The subject when one shift needs someone. {area} is the area's name. {date} is the day, such as Thursday, October 22.
-            'one' => 'Needs someone tomorrow: {area}, {date}',
+            'one' => 'Needs someone soon: {area}, {date}',
             // The subject when several shifts do. {count} is how many.
-            'other' => 'Needs someone tomorrow: {count} shifts',
+            'other' => 'Needs someone soon: {count} shifts',
         ],
         'unclaimed' => [
             // The first line when it was one shift. The 24 hours is fixed, not a variable.
-            'one' => 'Nobody has taken this shift yet, and it starts in less than 24 hours.',
+            'one' => 'Nobody has claimed this shift yet, and it starts in less than 24 hours.',
             // The first line when it was several shifts. The 24 hours is fixed, not a variable.
-            'other' => 'Nobody has taken these shifts yet, and they start in less than 24 hours.',
+            'other' => 'Nobody has claimed these shifts yet, and they start in less than 24 hours.',
         ],
         // The second line when it was one shift. {area} is the area's name. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm. {needs} is how many more people it needs, from the needs lines below.
         'shift_line' => '{area}, {when}. {needs}',
@@ -475,9 +479,9 @@ return [
         'action' => 'Open the shift',
         'marked_urgent' => [
             // The line after the shift when it was one shift. No variables.
-            'one' => 'It\'s marked urgent on the calendar until someone takes it. From the shift you can put someone on it yourself.',
+            'one' => 'It\'s marked urgent on the calendar until someone claims it. From the shift, you can assign someone to it yourself.',
             // The line after the list when it was several shifts. No variables.
-            'other' => 'They\'re marked urgent on the calendar until someone takes them. From each shift you can put someone on it yourself.',
+            'other' => 'They\'re marked urgent on the calendar until someone claims them. From each shift, you can assign someone to it yourself.',
         ],
         // The last line, saying why they got the email. {reasons} is the reasons joined in code, such as a shift lead for Front desk and a coordinator.
         'reason' => 'You\'re getting this because you\'re {reasons}.',
@@ -493,9 +497,9 @@ return [
             ],
             'intro' => [
                 // The first line when it was one shift. {releaser} is the short name (first name and last initial, such as Sam E.) of the person who can't make it. {area} is the area's name. {date} is the day, such as Thursday, October 22.
-                'one' => '{releaser} can\'t make their {area} shift on {date}, so right now there\'s nobody for you to shadow.',
+                'one' => '{releaser} can\'t make their {area} shift on {date}, so we\'re looking for someone else for you to shadow.',
                 // The first line when it was several shifts, above the list. {releaser} is the short name (first name and last initial, such as Sam E.) of the person who can't make them.
-                'other' => '{releaser} can\'t make these shifts, so right now there\'s nobody for you to shadow on them:',
+                'other' => '{releaser} can\'t make these shifts, so we\'re looking for someone else for you to shadow on them:',
             ],
             'outro' => [
                 // The last line when it was one shift. No variables.
@@ -517,22 +521,24 @@ return [
                 // The first line when it was several shifts, above the list. {taker} is the short name of the person covering, such as Jordan P.
                 'other' => '{taker} is covering, so you\'ll shadow {taker} on these shifts:',
             ],
+            // The label on the button that opens the shift, when it was one shift. Several shifts are each a link. No variables.
+            'action' => 'Open the shift',
         ],
         'still_uncovered' => [
             'subject' => [
                 // The subject when one of their shadow shifts still has nobody to shadow. No variables.
-                'one' => 'Your shadow shift tomorrow still has nobody to shadow',
+                'one' => 'Your shadow shift tomorrow might be missing a leader',
                 // The subject when several still have nobody. No variables.
-                'other' => 'Your shadow shifts tomorrow still have nobody to shadow',
+                'other' => 'Your shadow shifts tomorrow might be missing a leader',
             ],
             'intro' => [
                 // The first line when it was one shift. {releaser} is the short name (first name and last initial, such as Sam E.) of the person who released it. {area} is the area's name. {date} is the day, such as Thursday, October 22.
-                'one' => 'Nobody has taken {releaser}\'s {area} shift on {date} yet. If someone does, we\'ll email you.',
+                'one' => 'Nobody has claimed {releaser}\'s {area} shift on {date} yet. When someone does, we\'ll email you.',
                 // The first line when it was several shifts, above the list. No variables.
-                'other' => 'Nobody has taken these shifts yet. If someone does, we\'ll email you.',
+                'other' => 'Nobody has claimed these shifts yet. When someone does, we\'ll email you.',
             ],
             // The last line. No variables. When the area has leads, a sentence from the knows lines below follows it, with a space between.
-            'reach_out' => 'If nobody does, there\'s nobody to shadow, so please reach out to the volunteer coordinators to confirm next steps.',
+            'reach_out' => 'If nobody claims the shift, please check with the volunteer coordinators before you come in.',
             'knows' => [
                 // Added after the last line when one lead is named. {leads} is the lead's name and role, such as Alex (Shift lead).
                 'one' => '{leads} knows.',
@@ -544,11 +550,11 @@ return [
     ],
 
     'shift_taken' => [
-        // The subject of the email sent to someone who took an open shift. {area} is the area's name. {date} is the day, such as Thursday, October 22.
+        // The subject of the email sent to someone who claimed an open shift. {area} is the area's name. {date} is the day, such as Thursday, October 22.
         'subject' => 'You\'re on {area}, {date}',
-        // The greeting at the top when they took a shift someone else released. {first_name} is their first name.
-        'greeting_thanks' => 'Hi {first_name}, thanks for covering!',
-        // The greeting at the top when they took back a shift they released themselves. {first_name} is their first name.
+        // The greeting at the top when they claimed a shift someone else released. {first_name} is their first name.
+        'greeting_thanks' => 'Hi {first_name}, thanks for helping out!',
+        // The greeting at the top when they claimed back a shift they released themselves. {first_name} is their first name.
         'greeting_back_on' => 'Hi {first_name}, you\'re back on.',
         // Shown when they became the regular. {how} is how often, such as Thursday or every other Thursday. {area} is the area's name. {date} is the first day, such as Thursday, October 22.
         'regular' => 'You\'re now the {how} regular for {area}, starting {date}.',
@@ -566,21 +572,23 @@ return [
         'not_on_other_shift' => 'You\'re not on {dates} because you\'re already on another shift then.',
         // Shown when some dates were left out because those shifts already have the people they need. {dates} is the days joined in code with "or".
         'not_on_full' => 'You\'re not on {dates} because they already have the people they need.',
+        // The label on the button that opens the shift. No variables.
+        'action' => 'Open the shift',
     ],
 
     'shift_taken_lead' => [
         // The subject when someone covered a released shift. {area} is the area's name. {date} is the day, such as Thursday, October 22.
         'subject_covered' => 'Covered: {area} on {date}',
-        // The first line when the person who released the shift took it back. {taker} is their first name and last initial. {area} is the area's name. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm.
-        'took_back' => '{taker} took back their {area} shift on {when}.',
-        // The first line when someone covered a released shift. {taker} is the first name and last initial of the person who took it. {releaser} is the short name (first name and last initial, such as Sam E.) of the person who released it. {area} is the area's name. {when} is the date and time.
+        // The first line when the person who released the shift claimed it back. {taker} is their first name and last initial. {area} is the area's name. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm.
+        'took_back' => '{taker} claimed back their {area} shift on {when}.',
+        // The first line when someone covered a released shift. {taker} is the first name and last initial of the person who claimed it. {releaser} is the short name (first name and last initial, such as Sam E.) of the person who released it. {area} is the area's name. {when} is the date and time.
         'covering' => '{taker} is covering {releaser}\'s {area} shift on {when}.',
         // Shown when they became the regular. {taker} is their first name and last initial. {how} is how often, such as Thursday or every other Thursday. {date} is the first day, such as Thursday, October 22.
         'regular' => '{taker} is now the {how} regular from {date}.',
-        // The subject when someone took an open place that wasn't a cover request. {taker} is their first name and last initial. {area} is the area's name. {date} is the day.
-        'subject_took' => '{taker} took {area} on {date}',
-        // The first line when someone took an open place that wasn't a cover request and didn't become the regular. {taker} is their first name and last initial. {area} is the area's name. {when} is the date and time.
-        'took_open' => '{taker} took the open {area} shift on {when}.',
+        // The subject when someone claimed an open place that wasn't a cover request. {taker} is their first name and last initial. {area} is the area's name. {date} is the day.
+        'subject_took' => '{taker} claimed {area} on {date}',
+        // The first line when someone claimed an open place that wasn't a cover request and didn't become the regular. {taker} is their first name and last initial. {area} is the area's name. {when} is the date and time.
+        'took_open' => '{taker} claimed the open {area} shift on {when}.',
         // The label on the button that opens the shift. No variables.
         'action' => 'Open the shift',
     ],
@@ -596,9 +604,9 @@ return [
         'greeting' => 'Hi {first_name},',
         'body' => [
             // The only line when it was one shift. {taker} is the short name (such as Jordan P.) of the person covering. {area} is the area's name. {date} is the day.
-            'one' => '{taker} took your {area} shift on {date}. You don\'t need to do anything.',
+            'one' => '{taker} claimed your {area} shift on {date}, so you\'re covered!',
             // The first line when it was several shifts, above the list of dates. {taker} is the short name (such as Jordan P.) of the person covering. {area} is the area's name.
-            'other' => '{taker} took your {area} shifts on these dates. You don\'t need to do anything.',
+            'other' => '{taker} claimed your {area} shifts on these dates, so you\'re covered!',
         ],
         // The list of dates in the several-shifts email is built in code, one line each, such as Thursday, October 22.
         'still_waiting' => [

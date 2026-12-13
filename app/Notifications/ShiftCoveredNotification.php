@@ -38,7 +38,7 @@ class ShiftCoveredNotification extends Notification
     /** @param  Collection<int, Shift>  $shifts  The releaser's other released shifts that still need someone, with their areas loaded. */
     public function stillWaiting(Collection $shifts): self
     {
-        $this->stillWaiting = $shifts->map(fn (Shift $shift) => ['text' => $shift->area->name.', '.$shift->whenText(), 'url' => route('shifts.take', $shift)])->values()->all();
+        $this->stillWaiting = $shifts->map(fn (Shift $shift) => ['text' => data_get($shift, 'area.name').', '.$shift->whenText(), 'url' => route('shifts.take', $shift)])->values()->all();
 
         return $this;
     }

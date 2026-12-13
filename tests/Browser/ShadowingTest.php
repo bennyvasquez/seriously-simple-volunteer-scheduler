@@ -26,7 +26,7 @@ class ShadowingTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($trainee, $date, $area) {
             $browser->loginAs($trainee)->visit('/')
                 ->assertSee('Shadow shifts done: 0 of 2')
-                ->assertSee('After 2, a coordinator reviews and clears you to take regular shifts.')
+                ->assertSee('After 2, a coordinator reviews and clears you to claim regular shifts.')
                 ->assertSee('No shadow shifts in the next two weeks.')
                 ->clickLink('Shadow this shift')
                 ->waitForText('Can you shadow this one?')

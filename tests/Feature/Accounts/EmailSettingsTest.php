@@ -26,7 +26,7 @@ class EmailSettingsTest extends TestCase
 
         $this->actingAs($sam)->get(route('account.emails'))->assertOk()
             ->assertSee('<h1>Emails</h1>', false)
-            ->assertSee("Email me when someone can't make a shift I could take", false)
+            ->assertSee("Email me when someone can't make a shift I could claim", false)
             ->assertSee('Usually one or two emails each time a shift needs covering.')
             ->assertSee('<h2>Reminders</h2>', false)
             ->assertSee('Remind me before my shifts')

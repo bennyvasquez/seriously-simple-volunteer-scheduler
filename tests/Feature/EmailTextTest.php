@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Notifications\EmailText;
 use App\Notifications\LaravelMailLines;
 use App\Notifications\LoginLinkNotification;
+use App\Notifications\PageLink;
 use App\Notifications\PasswordChangedNotification;
 use App\Notifications\PlainText;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -97,7 +98,7 @@ class EmailTextTest extends TestCase
         // Every email class has an example: a new one fails here until it's added to emailExamples() in BuildsEmailExamples.
         $classes = collect(File::files(app_path('Notifications')))
             ->map(fn ($file) => 'App\\Notifications\\'.$file->getBasename('.php'))
-            ->reject(fn (string $class) => in_array($class, [PlainText::class, EmailText::class, LaravelMailLines::class], true))
+            ->reject(fn (string $class) => in_array($class, [PlainText::class, EmailText::class, PageLink::class, LaravelMailLines::class], true))
             ->sort()->values()->all();
         $covered = collect($examples)->map(fn (array $example) => $example[0]::class)->unique()->sort()->values()->all();
         $this->assertSame($classes, $covered, 'Every email class needs an example in emailExamples().');

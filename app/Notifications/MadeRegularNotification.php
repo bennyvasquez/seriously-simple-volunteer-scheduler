@@ -42,7 +42,7 @@ class MadeRegularNotification extends Notification
             ->line(EmailText::line('made_regular.intro', ['area' => $this->area, 'slot' => $this->slot, 'how' => $this->how, 'starting_on' => $this->startingOn]));
 
         if ($this->shifts > 0) {
-            $mail->line(EmailText::choice('made_regular.shifts', $this->shifts, ['count' => $this->shifts]));
+            $mail->line(EmailText::choice('made_regular.shifts', $this->shifts, ['count' => $this->shifts, 'my_shifts_link' => PageLink::myShifts()]));
         }
 
         return $mail;

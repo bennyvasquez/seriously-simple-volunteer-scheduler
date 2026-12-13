@@ -10,7 +10,7 @@
         'changed' => 'This shift has changed since that email.',
         'cancelled' => 'This shift was cancelled.',
         'started' => 'This shift has already started.',
-        default => 'You\'re not on this shift any more.',
+        default => 'You\'re not on this shift anymore.',
     };
 @endphp
 
@@ -45,7 +45,7 @@
 <p>Check the newest email, or open the shift for its current time.</p>
 <a href="{{ $shiftUrl }}" class="btn btn-primary">Open the shift</a>
 @elseif ($mode === 'changed')
-<p>You're on this shift at its current time. This email's question doesn't apply any more.</p>
+<p>You're on this shift at its current time, so you don't need to answer that email.</p>
 <a href="{{ $shiftUrl }}" class="btn btn-primary">Open the shift</a>
 @else
 <a href="{{ route('home') }}" class="btn btn-primary">Back to home</a>

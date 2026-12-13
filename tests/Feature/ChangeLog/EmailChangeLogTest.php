@@ -87,7 +87,7 @@ class EmailChangeLogTest extends TestCase
             ->assertSee('Changed the sign-in link email&#039;s opening', false);
     }
 
-    public function test_an_entry_for_a_line_no_email_has_any_more_still_reads(): void
+    public function test_an_entry_for_a_line_no_email_has_anymore_still_reads(): void
     {
         ChangeLogEntry::record($this->coordinator, 'email_wording.changed', $this->coordinator, ['key' => 'gone_email.intro', 'email' => 'gone_email'], ['text' => ['old' => 'Old', 'new' => 'New']]);
         ChangeLogEntry::record($this->coordinator, 'email_wording.changed', $this->coordinator, ['key' => 'login_link.gone_line', 'email' => 'login_link'], ['text' => ['old' => 'Old', 'new' => 'New']]);
@@ -123,7 +123,7 @@ class EmailChangeLogTest extends TestCase
     public function test_an_emails_history_includes_the_other_emails_lines_its_page_lists(): void
     {
         // The cancelled email's page lists the shift_restored lines, so their edits show in its history. They also show under shift_restored's own.
-        $this->save(['shift_restored.body.one' => 'Good news: your shift is back on.']);
+        $this->save(['shift_restored.body.one' => 'Good news: your shift is back on. See {my_shifts_link}.']);
         $this->save(['shift_cancelled.body.one' => 'Sorry: your shift was cancelled.']);
         $this->save(['login_link.intro' => 'Tap the button to sign in now.']);
 

@@ -31,7 +31,7 @@ class ExpiredFormTest extends DuskTestCase
             $browser->logout()->loginAs($sebnem)->visit(route('shifts.take', $shift))
                 ->assertSee('Can you cover this one?')
                 ->deleteCookie(config('session.cookie'))
-                ->press('Take this shift')
+                ->press('Claim this shift')
                 ->waitForLocation('/login')
                 ->assertSee($message)
                 ->type('email', 'sebnem@example.org')
@@ -39,7 +39,7 @@ class ExpiredFormTest extends DuskTestCase
                 ->press('Sign in with my password')
                 ->waitForLocation($takePath)
                 ->assertSee('Can you cover this one?')
-                ->assertSee('Take this shift');
+                ->assertSee('Claim this shift');
         });
 
         $this->assertFalse($shift->assignments()->where('user_id', $sebnem->id)->exists());

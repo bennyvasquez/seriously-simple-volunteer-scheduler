@@ -224,7 +224,7 @@ class EmailEditorTest extends TestCase
         }
 
         $response = $this->actingAs($this->coordinator)->put(route('emails.update', 'login_link'), $data)->assertTooManyRequests();
-        $response->assertSee('<h1>You\'re going a little fast</h1>', false);
+        $response->assertSee('<h1>You\'re going a little fast.</h1>', false);
         $response->assertSee('Wait a minute, then go back and try again. Use your browser\'s back button so what you typed is still there.', false);
         $this->assertSame(1, substr_count($response->getContent(), '<h1'));
     }
@@ -354,7 +354,7 @@ class EmailEditorTest extends TestCase
         $this->assertDatabaseCount('email_wordings', 0);
 
         $response = $this->actingAs($this->coordinator)->get(route('emails.edit', 'shift_reminder'));
-        $response->assertSee('<span class="field-error" id="line-shift_reminder-turn_off-error">{emails_page} isn&#039;t a word this line can use. Did you mean {emails_page_link}?</span>', false);
+        $response->assertSee('<span class="field-error" id="line-shift_reminder-turn_off-error">{emails_page} isn&#039;t a variable this line can use. Did you mean {emails_page_link}?</span>', false);
         $response->assertSee('aria-invalid="true"', false);
         $response->assertSee('value="You can turn these reminders off on the {emails_page}."', false);
         $response->assertSee('value="Hello {first_name},"', false);
@@ -367,7 +367,7 @@ class EmailEditorTest extends TestCase
         $lines['login_link.intro'] = 'Tap {zebra} to sign in.';
 
         $this->saveLines($this->coordinator, 'login_link', $lines)
-            ->assertSessionHasErrors(['lines.login_link.intro' => '{zebra} isn\'t a word this line can use. This line has no words in braces you can use.']);
+            ->assertSessionHasErrors(['lines.login_link.intro' => '{zebra} isn\'t a variable this line can use. This line has no variables you can use.']);
     }
 
     public function test_a_cleared_box_is_refused_rather_than_put_back(): void

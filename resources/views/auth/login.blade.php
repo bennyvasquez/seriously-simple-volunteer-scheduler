@@ -26,7 +26,7 @@
 <h1>Sign in</h1>
 @php $intended = (string) parse_url((string) session('url.intended'), PHP_URL_PATH); @endphp
 @if (preg_match('#^/shifts/\d+/take$#', $intended))
-<p role="status">Sign in to take this shift. Once you're in, we'll take you straight back to it.</p>
+<p role="status">Sign in to claim this shift. Once you're in, we'll take you straight back to it.</p>
 @elseif (preg_match('#^/changes/[0-9A-Za-z]+$#', $intended))
 <p role="status">Sign in to answer about your shift. Once you're in, we'll take you straight back to it.</p>
 @endif

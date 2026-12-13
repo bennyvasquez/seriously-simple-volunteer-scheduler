@@ -76,6 +76,9 @@ final class EmailCatalog
         'stop_link' => 'Stop getting cover requests',
         'emails_page_link' => 'Emails page',
         'reset_link' => 'Change your password',
+        'home_link' => 'Home',
+        'my_shifts_link' => 'All my shifts',
+        'schedule_link' => 'Schedule',
     ];
 
     /** Emails whose title reads as a name in a sentence ("Changed the shift reminder's opening"). Every other email is named by its title in quotes ("the \"Shift changed\" email"), since many titles are sentences. */
@@ -358,8 +361,8 @@ final class EmailCatalog
                 'shadows_told.one' => ['One shadow was told', 'Shows when it was one shift and one shadow was going to shadow it'],
                 'shadows_told.other' => ['Several shadows were told', 'Shows when it was one shift and several shadows were going to shadow it'],
                 'stay_regular' => ['They stay the regular', 'Shows when it was one shift and they stay the regular for it'],
-                'take_back.one' => ['They can take it back', 'Shows when it was one shift that other volunteers were asked to cover'],
-                'take_back.other' => ['They can take them back', 'Shows when it was several shifts and other volunteers were asked to cover some'],
+                'take_back.one' => ['They can claim it back', 'Shows when it was one shift that other volunteers were asked to cover'],
+                'take_back.other' => ['They can claim one back', 'Shows when it was several shifts and other volunteers were asked to cover some'],
                 'action' => ['Button', null],
                 'list_intro' => ['Above the list of shifts', 'Shows when it was several shifts'],
                 'shift_item' => ['Each shift in the list', 'Shows once for each shift when it was several shifts'],
@@ -382,9 +385,9 @@ final class EmailCatalog
                 'Gave up the weekly slot' => [['greeting', 'subject.other', 'list_intro', 'shift_item', 'asked_all', 'shadows_told_every_date.other', 'no_longer_regular', 'take_back.other', 'action'], ['names' => 'Casey M. and Jo K.']],
                 'Gave up the weekly slot, no dates on the calendar' => [['greeting', 'subject_no_longer_regular', 'no_longer_regular', 'none_on_calendar', 'action']],
             ]),
-            self::email('cover_request', 'Cover request', self::COVER, 'When a volunteer says they can\'t make a shift, and again 72 hours before it if nobody has taken it. It goes to cleared volunteers who could take the shift and haven\'t turned cover request emails off.', [
+            self::email('cover_request', 'Cover request', self::COVER, 'When a volunteer says they can\'t make a shift, and again 72 hours before it if nobody has claimed it. It goes to cleared volunteers who could claim the shift and haven\'t turned cover request emails off.', [
                 'greeting' => ['Greeting', null],
-                'subject_still_open' => ['Subject of the "Still open" email', 'Shows in the reminder sent 72 hours before the shift when nobody has taken it'],
+                'subject_still_open' => ['Subject of the "Still open" email', 'Shows in the reminder sent 72 hours before the shift when nobody has claimed it'],
                 'still_open' => ['Opening of the "Still open" email', 'Shows in the reminder sent 72 hours before the shift'],
                 'subject_gave_up.one' => ['Subject when a weekly slot was given up', 'Shows when someone gave up their weekly slot and one date needs covering'],
                 'subject_gave_up.other' => ['Subject when a weekly slot was given up', 'Shows when someone gave up their weekly slot and several dates need covering'],
@@ -410,10 +413,10 @@ final class EmailCatalog
                 'Still open, with a note' => [['greeting', 'subject_still_open', 'still_open', 'note', 'action', 'first_person_one', 'reason', 'stop', 'stop_label']],
                 'A weekly slot was given up' => [['greeting', 'subject_gave_up.other', 'gave_up', 'shift_link', 'first_person_several', 'reason', 'stop', 'stop_label']],
             ]),
-            self::email('shift_taken', 'You took a shift', self::COVER, 'When a volunteer takes an open shift, covers a shift someone released, or takes back one they released. It goes to that volunteer.', [
+            self::email('shift_taken', 'You claimed a shift', self::COVER, 'When a volunteer claims an open shift, covers a shift someone released, or claims back one they released. It goes to that volunteer.', [
                 'subject' => ['Subject', null],
-                'greeting_thanks' => ['Greeting', 'Shows unless they took their own shift back'],
-                'greeting_back_on' => ['Greeting when they took their own shift back', 'Shows when they took back a shift they released themselves'],
+                'greeting_thanks' => ['Greeting', 'Shows unless they claimed their own shift back'],
+                'greeting_back_on' => ['Greeting when they claimed their own shift back', 'Shows when they claimed back a shift they released themselves'],
                 'regular' => ['Now the regular', 'Shows when they became the regular'],
                 'when_area' => ['Time and place', null],
                 'note' => ['Their note', 'Shows when the person who released the shift left a note'],
@@ -421,14 +424,15 @@ final class EmailCatalog
                 'shadowing.other' => ['Several shadows', 'Shows when several shadows are on the shift'],
                 'not_on_other_shift' => ['Dates left out for another shift', 'Shows when they became the regular and some dates were left out because they\'re on another shift then'],
                 'not_on_full' => ['Dates left out because they\'re full', 'Shows when some dates were left out because those shifts already have the people they need'],
+                'action' => ['Button', null],
             ], ['names' => 'Casey M.', 'dates' => 'Thursday, October 29 or Thursday, November 5', 'how' => 'every other Thursday', 'date' => 'Thursday, October 22'], [
-                'Covering a shift' => [['subject', 'greeting_thanks', 'when_area', 'note']],
-                'Covering a shift, with a shadow' => [['subject', 'greeting_thanks', 'when_area', 'note', 'shadowing.one']],
-                'Taking their own shift back' => [['subject', 'greeting_back_on', 'when_area']],
-                'Becoming the regular' => [['subject', 'greeting_thanks', 'regular', 'when_area', 'not_on_other_shift', 'not_on_full']],
-                'Taking an open shift' => [['subject', 'greeting_thanks', 'when_area']],
+                'Covering a shift' => [['subject', 'greeting_thanks', 'when_area', 'note', 'action']],
+                'Covering a shift, with a shadow' => [['subject', 'greeting_thanks', 'when_area', 'note', 'shadowing.one', 'action']],
+                'Claiming their own shift back' => [['subject', 'greeting_back_on', 'when_area', 'action']],
+                'Becoming the regular' => [['subject', 'greeting_thanks', 'regular', 'when_area', 'not_on_other_shift', 'not_on_full', 'action']],
+                'Claiming an open shift' => [['subject', 'greeting_thanks', 'when_area', 'action']],
             ]),
-            self::email('shift_covered', 'Someone is covering your shift', self::COVER, 'When someone takes a shift a volunteer released. It goes to the volunteer who released it, with one email when the person covers several of their dates at once.', [
+            self::email('shift_covered', 'Someone is covering your shift', self::COVER, 'When someone claims a shift a volunteer released. It goes to the volunteer who released it, with one email when the person covers several of their dates at once.', [
                 'subject.one' => ['Subject', 'Shows when someone is covering one shift'],
                 'subject.other' => ['Subject', 'Shows when someone is covering several shifts'],
                 'greeting' => ['Greeting', null],
@@ -463,23 +467,24 @@ final class EmailCatalog
                 'back_on.subject.other' => ['Subject when they\'re back on', 'Shows when several of their shadow shifts are back on'],
                 'back_on.intro.one' => ['Message when it\'s back on', 'Shows when one shadow shift is back on'],
                 'back_on.intro.other' => ['Opening when they\'re back on', 'Shows when several are back on, above the list'],
-                'still_uncovered.subject.one' => ['Subject when nobody has taken it', 'Shows when one shadow shift still has nobody to shadow'],
-                'still_uncovered.subject.other' => ['Subject when nobody has taken them', 'Shows when several shadow shifts still have nobody to shadow'],
-                'still_uncovered.intro.one' => ['Opening when nobody has taken it', 'Shows when one shadow shift still has nobody to shadow'],
-                'still_uncovered.intro.other' => ['Opening when nobody has taken them', 'Shows when several still have nobody, above the list'],
-                'still_uncovered.reach_out' => ['Last line when nobody has taken it', 'Shows in both of those emails'],
+                'back_on.action' => ['Button when it\'s back on', 'Shows when one shadow shift is back on. Several shifts are each a link.'],
+                'still_uncovered.subject.one' => ['Subject when nobody has claimed it', 'Shows when one shadow shift still has nobody to shadow'],
+                'still_uncovered.subject.other' => ['Subject when nobody has claimed them', 'Shows when several shadow shifts still have nobody to shadow'],
+                'still_uncovered.intro.one' => ['Opening when nobody has claimed it', 'Shows when one shadow shift still has nobody to shadow'],
+                'still_uncovered.intro.other' => ['Opening when nobody has claimed them', 'Shows when several still have nobody, above the list'],
+                'still_uncovered.reach_out' => ['Last line when nobody has claimed it', 'Shows in both of those emails'],
                 'still_uncovered.knows.one' => ['One lead knows', 'Added after the last line when the area has one lead'],
                 'still_uncovered.knows.other' => ['Several leads know', 'Added after the last line when the area has several leads'],
             ], ['count' => '2'], [
                 'On hold, one shift' => [['on_hold.subject.one', 'on_hold.intro.one', 'on_hold.outro.one']],
                 'On hold, several shifts' => [['on_hold.subject.other', 'on_hold.intro.other', 'on_hold.outro.other']],
-                'Back on, one shift' => [['back_on.subject.one', 'back_on.intro.one']],
+                'Back on, one shift' => [['back_on.subject.one', 'back_on.intro.one', 'back_on.action']],
                 'Back on, several shifts' => [['back_on.subject.other', 'back_on.intro.other']],
                 'Still nobody to shadow, one shift' => [['still_uncovered.subject.one', 'still_uncovered.intro.one', 'still_uncovered.reach_out']],
                 'Still nobody to shadow, one shift, with a lead' => [['still_uncovered.subject.one', 'still_uncovered.intro.one', 'still_uncovered.reach_out', 'still_uncovered.knows.one']],
                 'Still nobody to shadow, several shifts, with leads' => [['still_uncovered.subject.other', 'still_uncovered.intro.other', 'still_uncovered.reach_out', 'still_uncovered.knows.other'], ['leads' => 'Alex (Shift lead) and Jo (Shift lead)']],
             ]),
-            self::email('cleared', 'Cleared for regular shifts', self::SHADOW, 'When a coordinator clears a volunteer to take regular shifts. It goes to that volunteer.', [
+            self::email('cleared', 'Cleared for regular shifts', self::SHADOW, 'When a coordinator clears a volunteer to claim regular shifts. It goes to that volunteer.', [
                 'subject' => ['Subject', null],
                 'greeting' => ['Greeting', null],
                 'body' => ['Message', null],
@@ -522,7 +527,7 @@ final class EmailCatalog
                 'One shift with a note' => [['subject.one', 'intro.one', 'note', 'action', 'outro']],
                 'Several shifts with a note' => [['subject.other', 'intro.other', 'shift_link', 'note', 'outro']],
             ]),
-            self::email('cover_urgent', 'Urgent: a shift needs someone', self::LEADS, 'When a released shift starts in less than 24 hours and nobody has taken it. It goes to the area\'s shift leads and everyone with the coordinator role who can sign in, with one email when several shifts need someone.', [
+            self::email('cover_urgent', 'Urgent: a shift needs someone', self::LEADS, 'When a released shift starts in less than 24 hours and nobody has claimed it. It goes to the area\'s shift leads and everyone with the coordinator role who can sign in, with one email when several shifts need someone.', [
                 'subject.one' => ['Subject', 'Shows when one shift needs someone'],
                 'subject.other' => ['Subject', 'Shows when several shifts need someone'],
                 'unclaimed.one' => ['Opening', 'Shows when it was one shift'],
@@ -547,20 +552,20 @@ final class EmailCatalog
                 'Several shifts' => [['subject.other', 'unclaimed.other', 'shift_link_line', 'needs.one', 'needs.other', 'released', 'emailed.one', 'emailed.other', 'marked_urgent.other', 'reason']],
                 'Several shifts, emailed again 72 hours before' => [['subject.other', 'unclaimed.other', 'shift_link_line', 'needs.one', 'needs.other', 'released', 'emailed_again.one', 'emailed_again.other', 'marked_urgent.other', 'reason']],
             ]),
-            self::email('shift_taken_lead', 'Someone took a shift in your area', self::LEADS, 'When a volunteer takes a place themselves in an area: covering a released shift, taking back their own, or taking an open place. It isn\'t sent when a coordinator or lead puts someone on a shift. It goes to the area\'s shift leads who can sign in.', [
+            self::email('shift_taken_lead', 'Someone claimed a shift in your area', self::LEADS, 'When a volunteer claims a place themselves in an area: covering a released shift, claiming back their own, or claiming an open place. It isn\'t sent when a coordinator or lead puts someone on a shift. It goes to the area\'s shift leads who can sign in.', [
                 'subject_covered' => ['Subject when someone covered a shift', 'Shows when someone filled a cover request'],
-                'took_back' => ['Opening when they took their own shift back', 'Shows when the person who released the shift took it back'],
+                'took_back' => ['Opening when they claimed their own shift back', 'Shows when the person who released the shift claimed it back'],
                 'covering' => ['Opening when someone is covering', 'Shows when someone covered a released shift'],
                 'regular' => ['Now the regular', 'Shows when they became the regular. After an open place that wasn\'t a cover request, it takes the place of the opening line.'],
-                'subject_took' => ['Subject when someone took an open place', 'Shows when someone took an open place that wasn\'t a cover request'],
-                'took_open' => ['Opening when someone took an open place', 'Shows when someone took an open place that wasn\'t a cover request and didn\'t become the regular'],
+                'subject_took' => ['Subject when someone claimed an open place', 'Shows when someone claimed an open place that wasn\'t a cover request'],
+                'took_open' => ['Opening when someone claimed an open place', 'Shows when someone claimed an open place that wasn\'t a cover request and didn\'t become the regular'],
                 'action' => ['Button', null],
             ], [], [
                 'Someone is covering' => [['subject_covered', 'covering', 'action']],
-                'They took their own shift back' => [['subject_covered', 'took_back', 'action']],
+                'They claimed their own shift back' => [['subject_covered', 'took_back', 'action']],
                 'Someone became the regular' => [['subject_covered', 'covering', 'regular', 'action']],
-                'Someone took an open place' => [['subject_took', 'took_open', 'action']],
-                'Someone took an open place and became the regular' => [['subject_took', 'regular', 'action']],
+                'Someone claimed an open place' => [['subject_took', 'took_open', 'action']],
+                'Someone claimed an open place and became the regular' => [['subject_took', 'regular', 'action']],
             ]),
             self::email('no_answer_lead', 'No answer yet to a time change', self::LEADS, '48 hours before a shift whose time changed, if someone on it still hasn\'t said whether the new time works. It goes once, to the area\'s shift leads who can sign in, or to the coordinators when the area has no lead.', [
                 'greeting' => ['Greeting', null],
@@ -579,7 +584,7 @@ final class EmailCatalog
                 'action' => ['Button', null],
                 'outro' => ['Last line', null],
             ]),
-            self::email('two_factor_code', 'Sign-in code', self::ACCOUNTS, 'When someone signing in asks for their second step code by email instead of using their authenticator app. It goes to that person.', [
+            self::email('two_factor_code', 'Sign-in code', self::ACCOUNTS, 'When someone signing in asks for their two-factor code by email instead of using their authenticator app. It goes to that person.', [
                 'subject' => ['Subject', null],
                 'code' => ['Message with the code', null],
                 'outro' => ['Last line', null],
@@ -610,11 +615,11 @@ final class EmailCatalog
                 'Invited by a person' => [['subject', 'greeting', 'intro_by_person', 'action', 'outro']],
                 'Sender not known' => [['subject', 'greeting', 'intro', 'action', 'outro']],
             ]),
-            self::email('two_factor_reset', 'Second step reset', self::ACCOUNTS, 'When an admin resets someone\'s second step. It goes to that person.', [
+            self::email('two_factor_reset', 'Two-factor authentication reset', self::ACCOUNTS, 'When an admin resets someone\'s two-factor authentication. It goes to that person.', [
                 'subject' => ['Subject', null],
                 'body' => ['Message', null],
             ]),
-            self::email('two_factor_attempts', 'Too many wrong codes', self::ACCOUNTS, 'When a lot of wrong second step codes have been typed on someone\'s account, in a day or an hour. It goes to that person, at most once a day.', [
+            self::email('two_factor_attempts', 'Too many wrong codes', self::ACCOUNTS, 'When a lot of wrong two-factor codes have been typed on someone\'s account, in a day or an hour. It goes to that person, at most once a day.', [
                 'subject' => ['Subject', null],
                 'greeting' => ['Greeting', null],
                 'paused' => ['Opening', null],
@@ -633,8 +638,10 @@ final class EmailCatalog
             self::email('password_changed', 'Password changed', self::ACCOUNTS, 'After someone\'s password changes. It goes to that person.', [
                 'subject' => ['Subject', null],
                 'intro' => ['Opening', null],
-                'outro' => ['Last line', null],
-            ]),
+                'outro' => ['What to do', null],
+                'reset' => ['Last line, with the link to reset a password', null],
+                'reset_label' => ['Words that link to reset a password', null, true],
+            ], ['reset_link' => 'Reset your password']),
             self::email('every_email', 'Every email', self::EVERY, 'Added by Laravel to emails that need it: the heading when an email has no greeting, the sign-off, the line under each button, and the footer. These four lines read the same in every email.', [
                 'heading' => ['Heading when an email has no greeting', 'Shows at the top of an email that has no greeting of its own. The default is "Hello!".'],
                 'sign_off' => ['Sign-off', 'Shows at the end of every email. The default is "Regards,".'],

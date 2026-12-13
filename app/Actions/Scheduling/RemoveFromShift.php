@@ -53,7 +53,7 @@ class RemoveFromShift
             $current = Assignment::query()->with('user')->where('shift_id', $locked->id)->whereKey($assignment->id)->first();
 
             if ($current === null) {
-                throw new DomainException($assignment->user->shortName().' isn\'t on this shift any more.');
+                throw new DomainException($assignment->user->shortName().' isn\'t on this shift anymore.');
             }
 
             if ($locked->starts_at->lessThanOrEqualTo(now())) {
