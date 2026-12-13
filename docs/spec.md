@@ -334,7 +334,7 @@ Who an area lead can see comes from real working connections: a shift in their a
 
 docs/install.md covers, for AlmaLinux:
 
-- automatic security updates (dnf-automatic);
+- every waiting update installed and the server restarted before anything else, then automatic security updates (dnf-automatic);
 - SELinux left in enforcing mode, with the policy the app needs documented;
 - firewalld allowing only HTTPS, HTTP (for the redirect to HTTPS and getting certificates) and SSH for admins;
 - HTTPS everywhere, with certificates from Let's Encrypt and HTTP redirected;
@@ -664,6 +664,7 @@ Run a test copy a couple of weeks before launch. Coordinators enter the real sch
 | 2026-12-12 | Coordinators and admins have a page that lists every area (`/calendar/areas`), with each area's color, name, what it calls its leads and an Edit link. Adding or editing an area from the list goes back to the list; doing it from the calendar sidebar goes back to the calendar. Areas can't be removed yet, and only the "Add an area" page says so: "Areas can't be removed yet. You can change the name or color later." Turning an area off is planned for later (#59), because past shifts belong to areas and are never deleted (benny, 2026-12-12). |
 | 2026-12-12 | Coordinators and admins have People and Settings in the main menu: Home, Schedule, People, Settings and Me. Everyone else keeps Home, Schedule and Me. On a phone the menu keeps those three for everyone, because five don't fit along the bottom, and Home links to the other two. The area pages count as Settings. The People button in the calendar toolbar now shows only to area leads, and the sidebar's Settings link is gone, because the menu replaces both. The Settings page's breadcrumb and Cancel go to Home. This replaces "one menu for everyone" of 2026-11-23 (benny, 2026-12-12). |
 | 2026-12-12 | Home changes with the person's role, at the same address. Coordinators and admins see what needs attention, then their own shifts, then links to manage people, areas and settings, in that order on a computer and on a phone (benny). The links sit beside the rest from 960px up; narrower than that, everything is one column, because shift cards lost their text off the side on a tablet. It leaves out "Open shifts you can take", because Needs attention already lists open shifts (benny). Open shifts and weekly slots show 4 each and count the rest, because with 6 "Your next shifts" fell below the bottom of many laptop screens; ready for review lists everyone, because no other page does. Area leads keep the volunteer's Home. A separate overview page was considered and left out, because a person's shifts would have been on two pages. |
+| 2026-12-12 | The install guide starts by installing every waiting update and restarting the server. Following the guide on a real AlmaLinux 10.2 server, while the repositories were on 10.3, MariaDB's SELinux policy module failed to load; updating, restarting and reinstalling `mysql-selinux` fixed it. (benny, 2026-12-12) |
 
 ## 19. Open questions
 
