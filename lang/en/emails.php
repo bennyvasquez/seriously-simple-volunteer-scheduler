@@ -601,6 +601,14 @@ return [
             'other' => '{taker} took your {area} shifts on these dates. You don\'t need to do anything.',
         ],
         // The list of dates in the several-shifts email is built in code, one line each, such as Thursday, October 22.
+        'still_waiting' => [
+            // Shown above the link when one other shift they released still needs someone. No variables.
+            'one' => 'Of the shifts you released, this one still needs someone:',
+            // Shown above the links when several do. No variables.
+            'other' => 'Of the shifts you released, these still need someone:',
+        ],
+        // One line for each of those shifts. {shift_link} is a link to the page to claim the shift back, with the area's name and the date and time as its text, such as "Front desk, Thursday, October 22, 6:30 to 9:30pm". The link is built in code, so it can move but can't be left out.
+        'shift_link' => '{shift_link}',
     ],
 
     'shift_time_changed' => [

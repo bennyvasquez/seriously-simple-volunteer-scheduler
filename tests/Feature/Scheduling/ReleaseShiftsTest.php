@@ -9,13 +9,16 @@ use App\Actions\Scheduling\CreateOneTimeShift;
 use App\Actions\Scheduling\GenerateShifts;
 use App\Actions\Scheduling\ReleaseShifts;
 use App\Actions\Scheduling\RestoreShift;
+use App\Actions\Scheduling\TakeShift;
 use App\Actions\Scheduling\UpdateShift;
 use App\Actions\Scheduling\UpdateWeeklySlot;
 use App\ChangeLog\Describe;
+use App\Cover\CoverFill;
 use App\Cover\CoverLadder;
 use App\Enums\AssignmentType;
 use App\Enums\Role;
 use App\Enums\ShadowSpotNotice;
+use App\Enums\TakeHow;
 use App\Models\Area;
 use App\Models\Assignment;
 use App\Models\ChangeLogEntry;
@@ -852,6 +855,68 @@ class ReleaseShiftsTest extends TestCase
         $entry = ChangeLogEntry::query()->ofAction('cover_request.filled')->where('subject_id', $shift->id)->sole();
         $this->assertSame($this->robin->id, $entry->affected_user_id);
         Notification::assertSentTo($this->sam, ShiftCoveredNotification::class, fn (ShiftCoveredNotification $notification) => $notification->dates === ['Thursday, October 22'] && $notification->takerFirstName === 'Robin E.');
+    }
+
+    public function test_dates_brought_back_with_different_regulars_name_each_person_covering(): void
+    {
+        $regular = $this->samsSlot();
+        $slot = $regular->weeklySlot;
+        app(ReleaseShifts::class)->slot($this->sam, $regular, '2026-10-22', null);
+        $attributes = fn (WeeklySlot $slot) => [
+            'weekday' => $slot->weekday, 'start_time' => substr($slot->start_time, 0, 5), 'end_time' => substr($slot->end_time, 0, 5),
+            'people_needed' => $slot->people_needed, 'shadow_spots' => $slot->shadow_spots, 'frequency' => $slot->frequency->value,
+            'valid_from' => $slot->valid_from->toDateString(), 'valid_until' => $slot->valid_until?->toDateString(),
+            'title' => $slot->title, 'is_rotation' => $slot->is_rotation,
+        ];
+        app(UpdateWeeklySlot::class)->handle($this->coordinator, $slot, ['valid_until' => '2026-10-21'] + $attributes($slot));
+        SlotRegular::query()->create(['weekly_slot_id' => $slot->id, 'user_id' => $this->robin->id, 'frequency' => 'weekly', 'starts_on' => '2026-10-22', 'ends_on' => '2026-10-22']);
+        SlotRegular::query()->create(['weekly_slot_id' => $slot->id, 'user_id' => $this->morgan->id, 'frequency' => 'weekly', 'starts_on' => '2026-10-29', 'ends_on' => '2026-11-05']);
+        Notification::fake();
+
+        app(UpdateWeeklySlot::class)->handle($this->coordinator, $slot->fresh(), ['valid_until' => null] + $attributes($slot->fresh()));
+
+        Notification::assertSentToTimes($this->sam, ShiftCoveredNotification::class, 2);
+        Notification::assertSentTo($this->sam, ShiftCoveredNotification::class, fn (ShiftCoveredNotification $notification) => $notification->takerFirstName === 'Robin E.' && $notification->dates === ['Thursday, October 22']);
+        Notification::assertSentTo($this->sam, ShiftCoveredNotification::class, fn (ShiftCoveredNotification $notification) => $notification->takerFirstName === 'Morgan E.' && $notification->dates === ['Thursday, October 29', 'Thursday, November 5']);
+    }
+
+    public function test_back_on_emails_for_different_people_covering_arent_merged(): void
+    {
+        $first = $this->robinOn('2026-10-22')->load('area');
+        $second = $this->robinOn('2026-10-29')->load('area');
+        $backOn = fn (Shift $shift, string $taker) => [$this->sam, new ShadowSpotNotification($shift, ShadowSpotNotice::BackOn, 'Robin E.', takerFirstName: $taker)];
+
+        $this->assertCount(2, CoverFill::merged([$backOn($first, 'Morgan E.'), $backOn($second, 'Jordan P.')]));
+        $this->assertCount(1, CoverFill::merged([$backOn($first, 'Morgan E.'), $backOn($second, 'Morgan E.')]));
+    }
+
+    public function test_each_covered_email_lists_the_released_shifts_that_still_need_someone(): void
+    {
+        $shifts = [$this->robinOn('2026-10-22'), $this->robinOn('2026-10-29'), $this->robinOn('2026-11-05'), $this->robinOn('2026-11-12')];
+        app(ReleaseShifts::class)->range($this->robin, '2026-10-22', '2026-11-12', null);
+        $this->assertSame(4, CoverRequest::query()->open()->count());
+        // A cancelled shift doesn't need anyone.
+        app(CancelShift::class)->handle($this->coordinator, $shifts[3], 'Snow day');
+        $jordan = User::factory()->cleared()->create(['name' => 'Jordan Example']);
+
+        $text = function (User $taker, Shift $shift): string {
+            Notification::fake();
+            app(TakeShift::class)->handle($taker, $shift, TakeHow::JustThisDate);
+
+            return $this->text(Notification::sent($this->robin, ShiftCoveredNotification::class)->sole()->toMail($this->robin));
+        };
+
+        $first = $text($this->sam, $shifts[0]);
+        $this->assertStringContainsString('Of the shifts you released, these still need someone:', $first);
+        $this->assertStringContainsString('[Front desk, Thursday, October 29, 6:30 to 9:30pm]('.route('shifts.take', $shifts[1]).')', $first);
+        $this->assertStringContainsString('[Front desk, Thursday, November 5, 6:30 to 9:30pm]('.route('shifts.take', $shifts[2]).')', $first);
+        $this->assertStringNotContainsString('November 12', $first);
+
+        $second = $text($this->morgan, $shifts[1]);
+        $this->assertStringContainsString('Of the shifts you released, this one still needs someone:', $second);
+        $this->assertStringNotContainsString(route('shifts.take', $shifts[0]), $second);
+
+        $this->assertStringNotContainsString('Of the shifts you released', $text($jordan, $shifts[2]));
     }
 
     public function test_one_failed_email_doesnt_stop_the_others_after_a_release(): void

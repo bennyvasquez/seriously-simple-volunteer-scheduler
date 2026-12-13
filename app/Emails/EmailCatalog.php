@@ -434,8 +434,12 @@ final class EmailCatalog
                 'greeting' => ['Greeting', null],
                 'body.one' => ['Message', 'Shows when it was one shift'],
                 'body.other' => ['Message above the list of dates', 'Shows when it was several shifts'],
+                'still_waiting.one' => ['Above the shift that still needs someone', 'Shows when one other shift they released still needs someone'],
+                'still_waiting.other' => ['Above the shifts that still need someone', 'Shows when several other shifts they released still need someone'],
+                'shift_link' => ['Each shift that still needs someone', 'Shows once for each of those shifts'],
             ], ['taker' => 'Jordan P.'], [
                 'One shift' => [['subject.one', 'greeting', 'body.one']],
+                'One shift, and others still need someone' => [['subject.one', 'greeting', 'body.one', 'still_waiting.other', 'shift_link']],
                 'Several shifts' => [['subject.other', 'greeting', 'body.other']],
             ]),
             self::email('shadow_signed_up', 'You\'re shadowing a shift', self::SHADOW, 'When a volunteer signs up to shadow a shift. It goes to that volunteer.', [
