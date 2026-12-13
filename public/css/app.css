@@ -179,8 +179,8 @@ a{color:#1a1a1a}a:hover{color:#000}
 .people-table td{padding:12px;border-bottom:1px solid #e3e3e3;vertical-align:top}
 .tag{font-size:12px;border:1px solid #8a8a8a;border-radius:4px;padding:2px 6px;color:#444;white-space:nowrap}
 .people-cards{display:none;flex-direction:column;gap:8px}
-.card{border:1px solid #b5b5b5;border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:4px;background:#fff}
-.card-top{display:flex;justify-content:space-between;gap:8px}
+.card{border:1px solid #b5b5b5;border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:4px;background:#fff;overflow-wrap:anywhere}
+.card-top{display:flex;justify-content:space-between;gap:8px;overflow-wrap:normal}
 .people-pager{display:flex;gap:8px}
 @media (max-width:699px){
 .people-page{padding:16px}
@@ -242,6 +242,7 @@ a{color:#1a1a1a}a:hover{color:#000}
 .home-columns{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
 .home-main,.home-side{display:flex;flex-direction:column;gap:24px;min-width:0}
 .home-staff .shift-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.home-staff .card-top{flex-wrap:wrap}
 .home-staff .shift-section>.btn{align-self:flex-start}
 .link-list{list-style:none;margin:0;padding:0}
 .link-list li{border-top:1px solid #eee;overflow-wrap:anywhere}
@@ -249,9 +250,9 @@ a{color:#1a1a1a}a:hover{color:#000}
 .link-list .need{display:grid;grid-template-columns:220px minmax(0,1fr);gap:2px 16px;padding:6px 8px;box-sizing:border-box;text-decoration:none}
 .link-list .need:hover strong{text-decoration:underline}
 .link-list .need.urgent{border-left:4px solid #1a1a1a}
+@media (max-width:959px){.home-columns,.home-staff .shift-cards{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:699px){
 .home-staff{padding:20px 16px}
-.home-columns,.home-staff .shift-cards{grid-template-columns:minmax(0,1fr)}
 .link-list .need{grid-template-columns:minmax(0,1fr)}
 }
 /* Releasing and taking a shift (wireframes 2, 3 and 39 to 46). */

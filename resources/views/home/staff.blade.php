@@ -1,4 +1,4 @@
-{{-- Home for coordinators and admins (wireframes 65 and 66): what needs attention, their own shifts, then links to manage the organization and their account. Two columns on a computer, one on a phone in the same order. $attention is null when the organization isn't set up yet, so there's nothing to list. --}}
+{{-- Home for coordinators and admins (wireframes 65 and 66): what needs attention, their own shifts, then links to manage the organization and their account. Two columns from 960px up, one below that (tablets and phones) in the same order. $attention is null when the organization isn't set up yet, so there's nothing to list. --}}
 @extends('layouts.app')
 
 @section('title', 'Home')

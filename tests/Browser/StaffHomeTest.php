@@ -2,9 +2,14 @@
 
 namespace Tests\Browser;
 
+use App\Enums\AssignmentType;
 use App\Models\Area;
+use App\Models\Assignment;
+use App\Models\ChangeNotice;
+use App\Models\Shift;
 use App\Models\User;
 use Database\Seeders\ExampleOrganizationSeeder;
+use Illuminate\Support\Str;
 use Laravel\Dusk\Browser;
 use Tests\Browser\Concerns\ChecksAccessibility;
 use Tests\DuskTestCase;
@@ -39,6 +44,32 @@ class StaffHomeTest extends DuskTestCase
         $this->assertTrue($browser->script('return document.documentElement.scrollWidth <= window.innerWidth')[0], $page.' scrolls sideways');
     }
 
+    /** Two of the admin's own shifts in the next two weeks, the first with a time change to answer, so its card has both tags. */
+    private function putAdminOnShifts(string $area = 'Front desk'): void
+    {
+        $admin = $this->admin();
+        $shifts = Shift::query()->whereNull('cancelled_at')->whereBetween('starts_at', [now()->addDay(), now()->addDays(13)])
+            ->whereRelation('area', 'name', $area)->whereDoesntHave('assignments', fn ($assignments) => $assignments->where('user_id', $admin->id))
+            ->orderBy('starts_at')->limit(2)->get();
+        $this->assertCount(2, $shifts);
+
+        foreach ($shifts as $shift) {
+            Assignment::create(['shift_id' => $shift->id, 'user_id' => $admin->id, 'type' => AssignmentType::Regular]);
+        }
+
+        ChangeNotice::create(['batch' => (string) Str::ulid(), 'user_id' => $admin->id, 'shift_id' => $shifts[0]->id, 'changed_by' => null, 'was_starts_at' => $shifts[0]->starts_at->subHour(), 'was_ends_at' => $shifts[0]->ends_at]);
+    }
+
+    /**
+     * The text of anything on Home that sticks out of the card or panel it's in.
+     *
+     * @return list<string>
+     */
+    private function sticksOut(Browser $browser): array
+    {
+        return $browser->script('return [...document.querySelectorAll("main .card, main .panel")].flatMap((box) => { const edge = box.getBoundingClientRect(); return [...box.querySelectorAll("*")].filter((inner) => inner.getClientRects().length > 0 && (inner.getBoundingClientRect().right > edge.right + 1 || inner.scrollWidth > inner.clientWidth + 1 && getComputedStyle(inner).display !== "inline")).map((inner) => inner.textContent.trim().slice(0, 60)); })')[0];
+    }
+
     public function test_home_on_a_computer(): void
     {
         $this->browse(function (Browser $browser) {
@@ -68,6 +99,32 @@ class StaffHomeTest extends DuskTestCase
         });
     }
 
+    public function test_shift_cards_hold_their_text_at_every_width(): void
+    {
+        $this->putAdminOnShifts();
+
+        $this->browse(function (Browser $browser) {
+            $browser->loginAs($this->admin());
+
+            foreach ([390, 700, 768, 959, 960, 1024, 1280] as $width) {
+                $browser->resize($width, 900)->visit('/')->assertSee('Time changed')->screenshot('staff-home-shifts-'.$width);
+                $this->assertSame([], $this->sticksOut($browser), 'Text sticks out of its box at '.$width);
+                $this->assertNoSidewaysScroll($browser, 'Home at '.$width);
+            }
+        });
+    }
+
+    public function test_home_is_one_column_on_a_tablet(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $browser->resize(768, 1024)->loginAs($this->admin())->visit('/')->assertSee('Needs attention');
+
+            $sections = $this->sections($browser);
+            $this->assertGreaterThan($sections['Your next shifts']['top'], $sections['Manage']['top']);
+            $this->assertEqualsWithDelta($sections['Needs attention']['left'], $sections['Manage']['left'], 1);
+        });
+    }
+
     public function test_the_areas_pages(): void
     {
         $this->browse(function (Browser $browser) {
@@ -81,8 +138,9 @@ class StaffHomeTest extends DuskTestCase
         });
     }
 
-    public function test_a_long_area_name_wraps_on_a_phone(): void
+    public function test_a_long_area_name_wraps(): void
     {
+        $this->putAdminOnShifts();
         // Its shifts are in Needs attention, so the name shows on Home too.
         Area::query()->update(['lead_name' => str_repeat('L', 40)]);
         Area::where('name', 'Front desk')->firstOrFail()->update(['name' => str_repeat('W', 100)]);
@@ -93,6 +151,11 @@ class StaffHomeTest extends DuskTestCase
 
             $browser->visit('/')->assertSee('WWWW')->screenshot('staff-home-long-390');
             $this->assertNoSidewaysScroll($browser, 'Home');
+            $this->assertSame([], $this->sticksOut($browser));
+
+            $browser->resize(1280, 900)->visit('/')->assertSee('WWWW')->screenshot('staff-home-long-1280');
+            $this->assertNoSidewaysScroll($browser, 'Home on a computer');
+            $this->assertSame([], $this->sticksOut($browser));
         });
     }
 }
