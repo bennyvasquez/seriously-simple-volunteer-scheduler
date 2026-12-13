@@ -233,7 +233,7 @@ class AreasAndSettingsTest extends TestCase
         $this->post(route('calendar.areas.store'), ['name' => 'Garden', 'from' => ['x']])->assertRedirect(route('calendar.week'));
     }
 
-    public function test_the_sidebar_links_areas_to_their_edit_page_and_shows_settings_to_coordinators(): void
+    public function test_the_calendar_links_areas_to_their_edit_page_and_settings_for_coordinators(): void
     {
         $area = app(CreateArea::class)->handle($this->coordinator(), 'Front desk');
 
@@ -244,6 +244,17 @@ class AreasAndSettingsTest extends TestCase
 
         $lead = $this->actingAs($this->withRole(Role::AreaLead, $area))->get(route('calendar.week'));
         $lead->assertDontSee(route('calendar.areas.edit', $area), false)->assertDontSee('Add an area')->assertDontSee(route('settings'), false);
+    }
+
+    public function test_settings_leads_to_areas_and_back_home(): void
+    {
+        foreach ([$this->coordinator(), $this->withRole(Role::Admin)] as $user) {
+            $this->actingAs($user)->get(route('settings'))->assertOk()
+                ->assertSee('<a href="'.route('home').'">Home</a> / Settings', false)
+                ->assertSee('<a href="'.route('home').'" class="btn">Cancel</a>', false)
+                ->assertSee('<h2>Areas</h2>', false)
+                ->assertSee('<a href="'.route('calendar.areas.index').'" class="btn">See and change areas</a>', false);
+        }
     }
 
     public function test_settings_are_admin_only_and_validated(): void

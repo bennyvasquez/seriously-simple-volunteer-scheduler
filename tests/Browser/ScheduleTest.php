@@ -2,6 +2,7 @@
 
 namespace Tests\Browser;
 
+use App\Models\Organization;
 use App\Models\Shift;
 use App\Models\User;
 use App\Models\WeeklySlot;
@@ -93,6 +94,55 @@ class ScheduleTest extends DuskTestCase
             $this->assertGreaterThanOrEqual($box['barRight'] - 1, $box['navLeft']);
             $this->assertGreaterThanOrEqual($box['barTop'] - 1, $box['navTop']);
             $this->assertLessThanOrEqual($box['barBottom'] + 1, $box['navBottom']);
+        });
+    }
+
+    public function test_the_staff_menu_fits_at_every_width(): void
+    {
+        Organization::query()->update(['name' => 'The Example Makerspace and Community Workshop']);
+        $coordinator = User::where('email', ExampleOrganizationSeeder::COORDINATOR)->firstOrFail();
+
+        $this->browse(function (Browser $browser) use ($coordinator) {
+            $browser->loginAs($coordinator);
+
+            foreach ([390 => ['Home', 'Schedule', 'Me'], 700 => null, 768 => null, 1024 => null, 1280 => null] as $width => $labels) {
+                foreach (['/', '/calendar', '/settings'] as $path) {
+                    $browser->resize($width, 900)->visit($path)->assertVisible('.main-nav');
+                    $browser->screenshot('staff-menu-'.trim($path, '/').'-'.$width);
+                    $seen = $browser->script('return [...document.querySelectorAll(".main-nav a")].filter((a) => { const box = a.getBoundingClientRect(); return box.width > 0 && box.left >= 0 && box.right <= window.innerWidth; }).map((a) => a.textContent.trim())')[0];
+                    $this->assertSame($labels ?? ['Home', 'Schedule', 'People', 'Settings', 'Me'], $seen, $path.' at '.$width);
+                    $this->assertTrue($browser->script('return document.documentElement.scrollWidth <= window.innerWidth')[0], $path.' scrolls sideways at '.$width);
+                }
+            }
+        });
+    }
+
+    public function test_the_staff_menu_doesnt_squeeze_the_toolbar_on_a_narrow_window(): void
+    {
+        $coordinator = User::where('email', ExampleOrganizationSeeder::COORDINATOR)->firstOrFail();
+
+        $this->browse(function (Browser $browser) use ($coordinator) {
+            $browser->resize(700, 900)->loginAs($coordinator)->visit('/calendar')->assertVisible('.cal-grid');
+
+            // The menu takes a row of its own here, so the toolbar has the whole width.
+            $box = $browser->script('const bar = document.querySelector(".cal-bar").getBoundingClientRect(), nav = document.querySelector(".main-nav").getBoundingClientRect(); return {barWidth: bar.width, barBottom: bar.bottom, navTop: nav.top}')[0];
+            $this->assertGreaterThan(600, $box['barWidth']);
+            $this->assertGreaterThanOrEqual($box['barBottom'], $box['navTop']);
+        });
+    }
+
+    public function test_settings_and_area_forms_end_where_their_buttons_do(): void
+    {
+        $admin = User::where('email', ExampleOrganizationSeeder::ADMIN)->firstOrFail();
+
+        $this->browse(function (Browser $browser) use ($admin) {
+            $browser->resize(1280, 900)->loginAs($admin);
+
+            foreach (['/settings', '/calendar/areas/create'] as $path) {
+                $browser->visit($path)->assertVisible('form.panel');
+                $gaps = $browser->script('return [...document.querySelectorAll("main .panel")].map((panel) => panel.getBoundingClientRect().bottom - panel.lastElementChild.getBoundingClientRect().bottom)')[0];
+                $this->assertLessThan(30, max($gaps), $path);
+            }
         });
     }
 
