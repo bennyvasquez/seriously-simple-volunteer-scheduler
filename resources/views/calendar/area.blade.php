@@ -1,19 +1,29 @@
-{{-- Add an area or edit one. A new area takes the next unused color; editing offers the colors by name, never by color alone, and lists the area's weekly slots that haven't ended. --}}
+{{-- Add an area or edit one. $fromList is true when it was opened from the list of areas, so the breadcrumb, Cancel and saving go back there instead of the calendar. A new area takes the next unused color; editing offers the colors by name, never by color alone, and lists the area's weekly slots that haven't ended. --}}
 @extends('layouts.app')
 
 @section('title', $area ? 'Edit '.$area->name : 'Add an area')
 @section('main-class', 'slot-page')
 
+@php
+    $backUrl = $fromList ? route('calendar.areas.index') : route('calendar.week', ['date' => $backDate] + $areaQuery);
+@endphp
+
 @section('content')
-<nav aria-label="Breadcrumb" class="muted"><a href="{{ route('calendar.week', ['date' => $backDate] + $areaQuery) }}">Calendar</a> / {{ $area ? 'Edit '.$area->name : 'Add an area' }}</nav>
+<nav aria-label="Breadcrumb" class="muted">@if ($fromList)<a href="{{ route('settings') }}">Settings</a> / <a href="{{ $backUrl }}">Areas</a>@else<a href="{{ $backUrl }}">Calendar</a>@endif / {{ $area ? 'Edit '.$area->name : 'Add an area' }}</nav>
 <h1>{{ $area ? 'Edit '.$area->name : 'Add an area' }}</h1>
 <p class="muted">An area is a place or kind of work that needs people, such as Front desk. Every shift belongs to one area.</p>
+@unless ($area)
+<p class="notice"><strong>Areas can't be removed yet.</strong> You can change the name or color later.</p>
+@endunless
 
 <form method="POST" action="{{ $area ? route('calendar.areas.update', $area) : route('calendar.areas.store') }}" class="panel slot-fields">
 @csrf
 @foreach ($areaQuery['areas'] ?? [] as $areaId)
 <input type="hidden" name="areas[]" value="{{ $areaId }}">
 @endforeach
+@if ($fromList)
+<input type="hidden" name="from" value="list">
+@endif
 <x-field name="name" label="Name" :value="old('name', $area?->name)" maxlength="100" required />
 @if ($area)
 <x-field name="lead_name" label="What do you call this area's leads?" hint="For example Shift lead. Leave it blank for Area lead." :value="old('lead_name', $area->lead_name)" maxlength="40" />
@@ -29,7 +39,7 @@
 @endif
 <div class="add-actions">
 <button type="submit" class="btn btn-primary">{{ $area ? 'Save the area' : 'Add the area' }}</button>
-<a href="{{ route('calendar.week', ['date' => $backDate] + $areaQuery) }}" class="btn">Cancel</a>
+<a href="{{ $backUrl }}" class="btn">Cancel</a>
 </div>
 </form>
 

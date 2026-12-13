@@ -147,6 +147,10 @@ a{color:#1a1a1a}a:hover{color:#000}
 .slot-existing p,.slot-saved p{margin:0}
 .slot-saved ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
 
+/* The list of areas, and the notice above "Add an area" (wireframes 67 and 68) */
+.area-table td{overflow-wrap:anywhere}
+.notice{margin:0;padding:12px 16px;background:#fff;border:2px solid #1a1a1a;border-radius:8px}
+
 /* Closures (screen 37), and the all-day bar a closure puts at the top of each day it covers on the week and day views */
 .closure-head{display:flex;flex-direction:column;gap:4px}
 .closure-head p{margin:0}

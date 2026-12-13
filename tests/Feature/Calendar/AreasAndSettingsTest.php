@@ -171,6 +171,68 @@ class AreasAndSettingsTest extends TestCase
         $this->actingAs($coordinator)->get(route('calendar.areas.create'))->assertDontSee('Weekly slots');
     }
 
+    public function test_the_areas_list_shows_each_area_with_its_lead_name_and_an_edit_link(): void
+    {
+        Area::factory()->create(['name' => 'Woodshop', 'lead_name' => null]);
+        $desk = Area::factory()->create(['name' => 'Front desk', 'lead_name' => 'Shift lead']);
+
+        foreach ([$this->coordinator(), $this->withRole(Role::Admin)] as $user) {
+            $this->actingAs($user)->get(route('calendar.areas.index'))->assertOk()
+                ->assertSeeInOrder(['Add an area', 'Front desk', 'Shift lead', 'Woodshop', 'Area lead'])
+                ->assertSee(route('calendar.areas.edit', ['area' => $desk, 'from' => 'list']))
+                ->assertSee(route('calendar.areas.create', ['from' => 'list']))
+                ->assertDontSeeText("can't be removed yet");
+        }
+    }
+
+    public function test_the_areas_list_says_so_when_there_are_none(): void
+    {
+        $this->actingAs($this->coordinator())->get(route('calendar.areas.index'))->assertOk()->assertSee('There are no areas yet.');
+    }
+
+    public function test_only_the_add_page_says_areas_cant_be_removed_yet(): void
+    {
+        $area = Area::factory()->create();
+        $this->actingAs($this->coordinator());
+
+        $this->get(route('calendar.areas.create'))->assertSeeText("Areas can't be removed yet. You can change the name or color later.");
+        $this->get(route('calendar.areas.edit', $area))->assertDontSeeText("can't be removed yet");
+        $this->get(route('settings'))->assertDontSeeText("can't be removed yet");
+    }
+
+    public function test_saving_an_area_goes_back_to_where_the_person_came_from(): void
+    {
+        $area = Area::factory()->create(['name' => 'Front desk']);
+        $this->actingAs($this->coordinator());
+
+        $this->post(route('calendar.areas.store'), ['name' => 'Garden', 'from' => 'list'])->assertRedirect(route('calendar.areas.index'))->assertSessionHas('status', 'Added Garden.');
+        $this->get(route('calendar.areas.index'))->assertSee('<p role="status" class="cal-status">Added Garden.</p>', false);
+        $this->post(route('calendar.areas.update', $area), ['name' => 'Desk', 'color' => 'teal', 'from' => 'list'])->assertRedirect(route('calendar.areas.index'))->assertSessionHas('status', 'Saved Desk.');
+        $this->post(route('calendar.areas.store'), ['name' => 'Kitchen'])->assertRedirect(route('calendar.week'));
+        $this->post(route('calendar.areas.store'), ['name' => 'Studio', 'from' => 'https://example.org'])->assertRedirect(route('calendar.week'));
+    }
+
+    public function test_the_area_form_remembers_it_came_from_the_list(): void
+    {
+        $area = Area::factory()->create(['name' => 'Front desk']);
+        $this->actingAs($this->coordinator());
+
+        foreach ([route('calendar.areas.create', ['from' => 'list']), route('calendar.areas.edit', ['area' => $area, 'from' => 'list'])] as $url) {
+            $this->get($url)->assertOk()
+                ->assertSee('<input type="hidden" name="from" value="list">', false)
+                ->assertSee('<a href="'.route('calendar.areas.index').'">Areas</a>', false)
+                ->assertSee('<a href="'.route('calendar.areas.index').'" class="btn">Cancel</a>', false);
+        }
+
+        $this->get(route('calendar.areas.create'))->assertDontSee('name="from"', false)->assertDontSee('>Areas</a>', false);
+    }
+
+    public function test_a_list_sent_as_from_is_ignored(): void
+    {
+        $this->actingAs($this->coordinator())->get('/calendar/areas/create?from[]=x')->assertOk();
+        $this->post(route('calendar.areas.store'), ['name' => 'Garden', 'from' => ['x']])->assertRedirect(route('calendar.week'));
+    }
+
     public function test_the_sidebar_links_areas_to_their_edit_page_and_shows_settings_to_coordinators(): void
     {
         $area = app(CreateArea::class)->handle($this->coordinator(), 'Front desk');

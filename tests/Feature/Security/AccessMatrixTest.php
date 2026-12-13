@@ -180,6 +180,7 @@ class AccessMatrixTest extends TestCase
         'GET calendar.closures.edit' => ['params' => ['closure' => '@closure_a'], 'expect' => self::COORDINATORS],
         'POST calendar.closures.update' => ['params' => ['closure' => '@closure_a'], 'expect' => self::COORDINATORS],
         'POST calendar.closures.remove' => ['params' => ['closure' => '@closure_a'], 'expect' => self::COORDINATORS],
+        'GET calendar.areas.index' => ['expect' => self::COORDINATORS],
         'GET calendar.areas.create' => ['expect' => self::COORDINATORS],
         'POST calendar.areas.store' => ['expect' => self::COORDINATORS],
         'GET calendar.areas.edit' => ['params' => ['area' => '@area_a'], 'expect' => self::COORDINATORS],
