@@ -7,9 +7,9 @@ use Illuminate\Http\Request;
 use Laravel\Fortify\Actions\GenerateNewRecoveryCodes;
 
 /**
- * "Make new recovery codes" on Login and security, in one press even when the password check comes first (#16).
+ * "Make new recovery codes" on Sign-in and security, in one press even when the password check comes first (#16).
  *
- * Fortify's own route is a POST behind `password.confirm`, and that middleware remembers only GET addresses to come back to, so after the password check the person landed back on Login and security with no new codes. Here the press only notes that codes were asked for and goes to a GET finishing step. That step sits behind `password.confirm`, so the check comes back to it, and it makes the codes only when the note is there and less than 10 minutes old, then forgets the note, so reloading it or following a link to it makes nothing.
+ * Fortify's own route is a POST behind `password.confirm`, and that middleware remembers only GET addresses to come back to, so after the password check the person landed back on Sign-in and security with no new codes. Here the press only notes that codes were asked for and goes to a GET finishing step. That step sits behind `password.confirm`, so the check comes back to it, and it makes the codes only when the note is there and less than 10 minutes old, then forgets the note, so reloading it or following a link to it makes nothing.
  */
 class RecoveryCodesController extends Controller
 {
@@ -46,7 +46,7 @@ class RecoveryCodesController extends Controller
         // Fortify's action fires RecoveryCodesGenerated, which writes the change log entry (AppServiceProvider).
         $generate($user);
 
-        // The status Fortify flashes itself, which Login and security answers by showing the codes once (AccountController::show).
+        // The status Fortify flashes itself, which Sign-in and security answers by showing the codes once (AccountController::show).
         return redirect()->route('account.show')->with('status', 'recovery-codes-generated');
     }
 }

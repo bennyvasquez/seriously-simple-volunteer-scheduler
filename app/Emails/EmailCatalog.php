@@ -20,7 +20,7 @@ final class EmailCatalog
 
     private const LEADS = 'To shift leads and coordinators';
 
-    private const ACCOUNTS = 'Logging in and accounts';
+    private const ACCOUNTS = 'Signing in and accounts';
 
     private const EVERY = 'Every email';
 
@@ -83,8 +83,8 @@ final class EmailCatalog
         'shift_reminder' => 'shift reminder',
         'cover_request' => 'cover request',
         'invitation' => 'invitation',
-        'login_link' => 'login link email',
-        'two_factor_code' => 'login code email',
+        'login_link' => 'sign-in link email',
+        'two_factor_code' => 'sign-in code email',
     ];
 
     /** @var list<CatalogEmail>|null */
@@ -151,12 +151,12 @@ final class EmailCatalog
         $hours = $organization === null ? 24 : $organization->reminder_hours;
 
         if ($hours === null) {
-            return 'Reminders are off right now, so this email isn\'t sent. An admin can turn them on under Settings. When they\'re on, it goes before each shift to everyone on the shift who can log in and hasn\'t turned reminders off, once per person per shift.';
+            return 'Reminders are off right now, so this email isn\'t sent. An admin can turn them on under Settings. When they\'re on, it goes before each shift to everyone on the shift who can sign in and hasn\'t turned reminders off, once per person per shift.';
         }
 
         $unit = $hours === 1 ? 'hour' : 'hours';
 
-        return "{$hours} {$unit} before each shift starts (an admin can change the timing under Settings). It goes to everyone on the shift who can log in and hasn't turned reminders off, once per person per shift. Someone put on the shift after that time isn't reminded, because they just signed up.";
+        return "{$hours} {$unit} before each shift starts (an admin can change the timing under Settings). It goes to everyone on the shift who can sign in and hasn't turned reminders off, once per person per shift. Someone put on the shift after that time isn't reminded, because they just signed up.";
     }
 
     /**
@@ -251,7 +251,7 @@ final class EmailCatalog
                 'One shift' => [['subject.one', 'intro.one', 'shift_phrase', 'outro']],
                 'Several shifts' => [['subject.other', 'intro.other', 'shift_phrase', 'shift_item', 'outro']],
             ]),
-            self::email('shift_changed', 'Shift changed', self::OWN, 'When a title is added to a shift someone is on, changed or taken away, including alongside a time change that was undone. It goes to everyone on the shift who can log in, once, listing what changed. A time change goes in the Shift time changed email instead.', [
+            self::email('shift_changed', 'Shift changed', self::OWN, 'When a title is added to a shift someone is on, changed or taken away, including alongside a time change that was undone. It goes to everyone on the shift who can sign in, once, listing what changed. A time change goes in the Shift time changed email instead.', [
                 'subject.one' => ['Subject', 'Shows when one shift changed'],
                 'subject.other' => ['Subject', 'Shows when several shifts changed'],
                 'changed' => ['Start of each shift\'s line', null],
@@ -264,7 +264,7 @@ final class EmailCatalog
                 'The title was taken away' => [['subject.one', 'changed', 'title_removed', 'outro'], ['was_title' => 'Open house']],
                 'Several shifts' => [['subject.other', 'changed', 'title_now', 'outro']],
             ]),
-            self::email('shift_time_changed', 'Shift time changed', self::OWN, 'When the time of a shift someone is on changes. It goes to everyone on the shift who can log in, with one email for all the shifts that edit moved, and asks whether the new time still works. After the buttons it can add lines about the person\'s other shifts in the same edit: a changed title, a cancelled shift or a shift that\'s back on.', [
+            self::email('shift_time_changed', 'Shift time changed', self::OWN, 'When the time of a shift someone is on changes. It goes to everyone on the shift who can sign in, with one email for all the shifts that edit moved, and asks whether the new time still works. After the buttons it can add lines about the person\'s other shifts in the same edit: a changed title, a cancelled shift or a shift that\'s back on.', [
                 'greeting' => ['Greeting', null],
                 'subject.moved' => ['Subject', 'Shows when every shift moved to the same time in one area'],
                 'subject.back_on' => ['Subject', 'Shows when every shift is back on at the same new time in one area'],
@@ -294,7 +294,7 @@ final class EmailCatalog
                 'Shifts changed in different ways' => [['greeting', 'subject.changed', 'intro.changed_several', 'line', 'question', 'still_works', 'cant', 'login', 'lead_checks']],
                 'With more lines after the buttons' => [['greeting', 'subject.moved', 'intro.changed_one', 'line', 'question', 'still_works', 'cant', 'login', 'lead_checks', 'shift_changed.changed', 'shift_changed.title_now', 'shift_cancelled.body.one', 'shift_restored.body.one']],
             ]),
-            self::email('shift_cancelled', 'Shift cancelled', self::OWN, 'When a shift someone is on is cancelled, by hand or by adding or changing a closure. It goes to everyone on the shift who can log in. When a closure change also brings other shifts back, the email says so too.', [
+            self::email('shift_cancelled', 'Shift cancelled', self::OWN, 'When a shift someone is on is cancelled, by hand or by adding or changing a closure. It goes to everyone on the shift who can sign in. When a closure change also brings other shifts back, the email says so too.', [
                 'subject.one' => ['Subject', 'Shows when one shift was cancelled'],
                 'subject.other' => ['Subject', 'Shows when several shifts were cancelled'],
                 'subject_changes' => ['Subject when some shifts are also back on', 'Shows when the same email also says some shifts are back on'],
@@ -309,7 +309,7 @@ final class EmailCatalog
                 'Some cancelled and some back on' => [['subject_changes', 'body.one', 'shift_restored.body.one']],
                 'Several cancelled and several back on' => [['subject_changes', 'body.other', 'shift_item', 'outro', 'shift_restored.body.other', 'shift_restored.shift_item', 'shift_restored.outro']],
             ]),
-            self::email('shift_restored', 'Shift back on', self::OWN, 'When a cancelled shift is brought back by hand, or a closure change brings it back without cancelling anything else. It goes to everyone on the shift who can log in.', [
+            self::email('shift_restored', 'Shift back on', self::OWN, 'When a cancelled shift is brought back by hand, or a closure change brings it back without cancelling anything else. It goes to everyone on the shift who can sign in.', [
                 'subject.one' => ['Subject', 'Shows when one shift is back on'],
                 'subject.other' => ['Subject', 'Shows when several shifts are back on'],
                 'body.one' => ['Message', 'Shows when one shift is back on'],
@@ -508,7 +508,7 @@ final class EmailCatalog
                 'One regular on the shift' => [['subject', 'intro', 'regulars.one', 'action'], ['names' => 'Sam E.']],
                 'Nobody else on the shift' => [['subject', 'intro', 'action']],
             ]),
-            self::email('shadow_left', 'A shadow can\'t make it', self::LEADS, 'When a shadow takes themselves off a shadow shift. It goes to everyone with the coordinator role who can log in, with one email when they leave several shifts at once.', [
+            self::email('shadow_left', 'A shadow can\'t make it', self::LEADS, 'When a shadow takes themselves off a shadow shift. It goes to everyone with the coordinator role who can sign in, with one email when they leave several shifts at once.', [
                 'subject.one' => ['Subject', 'Shows when it was one shift'],
                 'subject.other' => ['Subject', 'Shows when it was several shifts'],
                 'intro.one' => ['Opening', 'Shows when it was one shift'],
@@ -522,7 +522,7 @@ final class EmailCatalog
                 'One shift with a note' => [['subject.one', 'intro.one', 'note', 'action', 'outro']],
                 'Several shifts with a note' => [['subject.other', 'intro.other', 'shift_link', 'note', 'outro']],
             ]),
-            self::email('cover_urgent', 'Urgent: a shift needs someone', self::LEADS, 'When a released shift starts in less than 24 hours and nobody has taken it. It goes to the area\'s shift leads and everyone with the coordinator role who can log in, with one email when several shifts need someone.', [
+            self::email('cover_urgent', 'Urgent: a shift needs someone', self::LEADS, 'When a released shift starts in less than 24 hours and nobody has taken it. It goes to the area\'s shift leads and everyone with the coordinator role who can sign in, with one email when several shifts need someone.', [
                 'subject.one' => ['Subject', 'Shows when one shift needs someone'],
                 'subject.other' => ['Subject', 'Shows when several shifts need someone'],
                 'unclaimed.one' => ['Opening', 'Shows when it was one shift'],
@@ -547,7 +547,7 @@ final class EmailCatalog
                 'Several shifts' => [['subject.other', 'unclaimed.other', 'shift_link_line', 'needs.one', 'needs.other', 'released', 'emailed.one', 'emailed.other', 'marked_urgent.other', 'reason']],
                 'Several shifts, emailed again 72 hours before' => [['subject.other', 'unclaimed.other', 'shift_link_line', 'needs.one', 'needs.other', 'released', 'emailed_again.one', 'emailed_again.other', 'marked_urgent.other', 'reason']],
             ]),
-            self::email('shift_taken_lead', 'Someone took a shift in your area', self::LEADS, 'When a volunteer takes a place themselves in an area: covering a released shift, taking back their own, or taking an open place. It isn\'t sent when a coordinator or lead puts someone on a shift. It goes to the area\'s shift leads who can log in.', [
+            self::email('shift_taken_lead', 'Someone took a shift in your area', self::LEADS, 'When a volunteer takes a place themselves in an area: covering a released shift, taking back their own, or taking an open place. It isn\'t sent when a coordinator or lead puts someone on a shift. It goes to the area\'s shift leads who can sign in.', [
                 'subject_covered' => ['Subject when someone covered a shift', 'Shows when someone filled a cover request'],
                 'took_back' => ['Opening when they took their own shift back', 'Shows when the person who released the shift took it back'],
                 'covering' => ['Opening when someone is covering', 'Shows when someone covered a released shift'],
@@ -562,7 +562,7 @@ final class EmailCatalog
                 'Someone took an open place' => [['subject_took', 'took_open', 'action']],
                 'Someone took an open place and became the regular' => [['subject_took', 'regular', 'action']],
             ]),
-            self::email('no_answer_lead', 'No answer yet to a time change', self::LEADS, '48 hours before a shift whose time changed, if someone on it still hasn\'t said whether the new time works. It goes once, to the area\'s shift leads who can log in, or to the coordinators when the area has no lead.', [
+            self::email('no_answer_lead', 'No answer yet to a time change', self::LEADS, '48 hours before a shift whose time changed, if someone on it still hasn\'t said whether the new time works. It goes once, to the area\'s shift leads who can sign in, or to the coordinators when the area has no lead.', [
                 'greeting' => ['Greeting', null],
                 'subject' => ['Subject', null],
                 'intro' => ['Opening', null],
@@ -573,29 +573,29 @@ final class EmailCatalog
                 'only_reminder' => ['Line after the button', null],
                 'reason' => ['Why they got this email', null],
             ], ['reason' => 'a shift lead for Front desk', 'now' => '5 to 8pm', 'was' => '6:30 to 9:30pm', 'shift_line' => 'Front desk, 5 to 8pm (was 6:30 to 9:30pm)']),
-            self::email('login_link', 'Login link', self::ACCOUNTS, 'When someone asks for a login link on the log in screen. It goes to that person\'s email address.', [
+            self::email('login_link', 'Sign-in link', self::ACCOUNTS, 'When someone asks for a sign-in link on the sign in screen. It goes to that person\'s email address.', [
                 'subject' => ['Subject', null],
                 'intro' => ['Opening', null],
                 'action' => ['Button', null],
                 'outro' => ['Last line', null],
             ]),
-            self::email('two_factor_code', 'Login code', self::ACCOUNTS, 'When someone logging in asks for their second step code by email instead of using their authenticator app. It goes to that person.', [
+            self::email('two_factor_code', 'Sign-in code', self::ACCOUNTS, 'When someone signing in asks for their second step code by email instead of using their authenticator app. It goes to that person.', [
                 'subject' => ['Subject', null],
                 'code' => ['Message with the code', null],
                 'outro' => ['Last line', null],
             ]),
-            self::email('confirm_its_you', 'Confirm it\'s you', self::ACCOUNTS, 'When someone who has no password asks to change their login email address. It goes to their current address.', [
+            self::email('confirm_its_you', 'Confirm it\'s you', self::ACCOUNTS, 'When someone who has no password asks to change their sign-in email address. It goes to their current address.', [
                 'subject' => ['Subject', null],
                 'intro' => ['Opening', null],
                 'action' => ['Button', null],
                 'outro' => ['Last line', null],
             ]),
-            self::email('email_change_confirmation', 'Confirm a new email address', self::ACCOUNTS, 'When someone asks to change their login email address. It goes to the new address, and nothing changes until they open the link.', [
+            self::email('email_change_confirmation', 'Confirm a new email address', self::ACCOUNTS, 'When someone asks to change their sign-in email address. It goes to the new address, and nothing changes until they open the link.', [
                 'subject' => ['Subject', null],
                 'intro' => ['Message', null],
                 'action' => ['Button', null],
             ]),
-            self::email('email_changed', 'Login email changed', self::ACCOUNTS, 'After someone\'s login email address changes. It goes to their old address, so the real owner hears about a change they didn\'t make.', [
+            self::email('email_changed', 'Sign-in email changed', self::ACCOUNTS, 'After someone\'s sign-in email address changes. It goes to their old address, so the real owner hears about a change they didn\'t make.', [
                 'subject' => ['Subject', null],
                 'body' => ['Message', null],
             ]),
@@ -640,7 +640,7 @@ final class EmailCatalog
                 'sign_off' => ['Sign-off', 'Shows at the end of every email. The default is "Regards,".'],
                 'button_trouble' => ['Line under each button', 'Shows under the button in every email that has one. The button\'s address always comes right after it.'],
                 'footer' => ['Footer', 'Shows at the bottom of every email, after the year and the organization\'s name. The default is "All rights reserved.". It can\'t use [ ] * _ ` ~ | \\ < or >.'],
-            ], ['button' => 'Log in'], [
+            ], ['button' => 'Sign in'], [
                 'Main' => [['heading', 'sign_off', 'button_trouble', 'footer']],
             ]),
         ];

@@ -11,7 +11,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * An admin resets someone's two-factor after checking in person or by phone that it's really them (spec section 13). The authenticator app and recovery codes stop working, the person is logged out everywhere and emailed, and they set up a new app on their next password login.
+ * An admin resets someone's two-factor after checking in person or by phone that it's really them (spec section 13). The authenticator app and recovery codes stop working, the person is signed out everywhere and emailed, and they set up a new app on their next password login.
  */
 class ResetTwoFactor
 {

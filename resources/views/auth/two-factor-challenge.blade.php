@@ -9,10 +9,10 @@
 <form method="POST" action="{{ route('two-factor.login.store') }}">
 @csrf
 <x-field name="recovery_code" label="Recovery code" autocomplete="one-time-code" required />
-<button type="submit" class="btn btn-primary">Log in</button>
+<button type="submit" class="btn btn-primary">Sign in</button>
 </form>
 <a href="{{ route('two-factor.login') }}">Use my authenticator app instead</a>
-<a class="muted" href="{{ route('login') }}">Cancel and go back to log in</a>
+<a class="muted" href="{{ route('login') }}">Cancel and go back to sign in</a>
 @endsection
 @elseif ($mode === 'email')
 @section('title', 'Emailed code')
@@ -26,7 +26,7 @@
 <form method="POST" action="{{ route('two-factor.email.verify') }}">
 @csrf
 <x-field name="code" label="6-digit code from the email" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" required />
-<button type="submit" class="btn btn-primary">Log in</button>
+<button type="submit" class="btn btn-primary">Sign in</button>
 <button type="submit" class="btn" formaction="{{ route('two-factor.email.send') }}" formnovalidate>Send a new code</button>
 </form>
 <a href="{{ route('two-factor.login', ['app' => 1]) }}">Use my authenticator app instead</a>
@@ -43,12 +43,12 @@
 <form method="POST" action="{{ route('two-factor.login.store') }}">
 @csrf
 <x-field name="code" label="6-digit code" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" required />
-<button type="submit" class="btn btn-primary">Log in</button>
+<button type="submit" class="btn btn-primary">Sign in</button>
 </form>
 @if ($justReset)
 <div class="panel">
 <h2>Use your app or a recovery code this time</h2>
-<p>You just reset your password through your email, so an emailed code can't be your second step. Once you've logged in with your app or a recovery code, emailed codes work again.</p>
+<p>You just reset your password through your email, so an emailed code can't be your second step. Once you've signed in with your app or a recovery code, emailed codes work again.</p>
 <a class="btn" href="{{ route('two-factor.login', ['recovery' => 1]) }}">Use a recovery code</a>
 <p class="muted">Lost your phone and your recovery codes? Ask an admin to help you get back in.</p>
 </div>
@@ -65,6 +65,6 @@
 <p class="muted">Lost your phone and your recovery codes? Ask an admin to help you get back in.</p>
 </div>
 @endif
-<a class="muted" href="{{ route('login') }}">Cancel and go back to log in</a>
+<a class="muted" href="{{ route('login') }}">Cancel and go back to sign in</a>
 @endsection
 @endif

@@ -7,30 +7,30 @@
 return [
 
     'login_link' => [
-        // The subject of the email with the one-time login link. No variables.
-        'subject' => 'Your login link',
-        // The first line, above the Log in button. No variables.
-        'intro' => 'Tap the button to log in.',
-        // The label on the button that opens the login link. No variables.
-        'action' => 'Log in',
+        // The subject of the email with the one-time sign-in link. No variables.
+        'subject' => 'Your sign-in link',
+        // The first line, above the Sign in button. No variables.
+        'intro' => 'Tap the button to sign in.',
+        // The label on the button that opens the sign-in link. No variables.
+        'action' => 'Sign in',
         // The last line, below the button. No variables.
-        'outro' => 'This link works once and expires in 15 minutes. If you didn\'t ask for it, you can ignore this email: nobody can log in without the link.',
+        'outro' => 'This link works once and expires in 15 minutes. If you didn\'t ask for it, you can ignore this email: nobody can sign in without the link.',
     ],
 
     'two_factor_code' => [
         // The subject of the email with the emailed second-step code. No variables.
-        'subject' => 'Your login code',
+        'subject' => 'Your sign-in code',
         // The first line, giving the code. {code} is the six digit code. The 10 minutes is fixed text, not a variable: it's how long the code works, so change it only if the code's lifetime changes too.
         'code' => 'Your code is {code}. It works for 10 minutes.',
-        // The last line, for someone who didn't try to log in. No variables.
-        'outro' => 'If you didn\'t just try to log in, change your password: someone may know it.',
+        // The last line, for someone who didn't try to sign in. No variables.
+        'outro' => 'If you didn\'t just try to sign in, change your password: someone may know it.',
     ],
 
     'confirm_its_you' => [
         // The subject of the email sent to the current address of someone without a password who asked to change their email address. No variables.
         'subject' => 'Confirm it\'s you',
         // The first line, above the button. No variables.
-        'intro' => 'You asked to change the email address you log in with. Open this link to confirm it\'s you and keep going.',
+        'intro' => 'You asked to change the email address you sign in with. Open this link to confirm it\'s you and keep going.',
         // The label on the button that opens the confirmation link. No variables.
         'action' => 'Confirm it\'s me',
         // The last line, below the button. No variables.
@@ -38,19 +38,19 @@ return [
     ],
 
     'email_change_confirmation' => [
-        // The subject of the email sent to the new address someone wants to log in with. No variables.
+        // The subject of the email sent to the new address someone wants to sign in with. No variables.
         'subject' => 'Confirm your new email address',
         // The only line, above the button. {organization} is the name of the organization (for example the makerspace).
-        'intro' => 'Someone asked to use this address to log in to {organization}. If it was you, open this link to confirm. It works once, for 60 minutes. If it wasn\'t you, ignore this email and nothing changes.',
+        'intro' => 'Someone asked to use this address to sign in to {organization}. If it was you, open this link to confirm. It works once, for 60 minutes. If it wasn\'t you, ignore this email and nothing changes.',
         // The label on the button that confirms the new address. No variables.
         'action' => 'Confirm this address',
     ],
 
     'email_changed' => [
-        // The subject of the email sent to the old address after the login email changed. No variables.
-        'subject' => 'Your login email was changed',
+        // The subject of the email sent to the old address after the sign-in email changed. No variables.
+        'subject' => 'Your sign-in email was changed',
         // The only line. {organization} is the name of the organization. {new_address} is the new address with most of it hidden, such as r•••@example.org.
-        'body' => 'Your login email for {organization} was changed to {new_address}. If this wasn\'t you, contact a coordinator right away.',
+        'body' => 'Your sign-in email for {organization} was changed to {new_address}. If this wasn\'t you, contact a coordinator right away.',
     ],
 
     'invitation' => [
@@ -72,7 +72,7 @@ return [
         // The subject of the email sent to someone whose second step an admin reset. No variables.
         'subject' => 'Your second step was reset',
         // The only line. {admin} is the admin's first name and last initial. {organization} is the name of the organization.
-        'body' => '{admin}, an admin at {organization}, reset the second step for your login. Next time you log in with your password, you\'ll set up your authenticator app again. If you didn\'t ask for this, contact a coordinator right away.',
+        'body' => '{admin}, an admin at {organization}, reset the second step for your login. Next time you sign in with your password, you\'ll set up your authenticator app again. If you didn\'t ask for this, contact a coordinator right away.',
     ],
 
     'two_factor_attempts' => [
@@ -423,9 +423,9 @@ return [
         // The label on the button that opens the page to take the shift, when it was one shift. No variables.
         'action' => 'Take this shift',
         // The line below the button when it was one shift. No variables.
-        'first_person_one' => 'The first person to take it gets it. You\'ll log in first if you aren\'t already.',
+        'first_person_one' => 'The first person to take it gets it. You\'ll sign in first if you aren\'t already.',
         // The line after the list when it was several shifts. No variables.
-        'first_person_several' => 'Pick a date to take it. The first person to take each date gets it. You\'ll log in first if you aren\'t already.',
+        'first_person_several' => 'Pick a date to take it. The first person to take each date gets it. You\'ll sign in first if you aren\'t already.',
         // Why they got the email. {organization} is the name of the organization.
         'reason' => 'You\'re getting this because you volunteer with {organization} and cover request emails are on for you.',
         // The last line. {stop_link} is a link to the Emails page where these emails are turned off, with the words from the next line as its text. The link is built in code, so it can move but can't be left out.
@@ -651,7 +651,7 @@ return [
         // The label on the second button. No variables.
         'cant' => 'I can\'t make the new time',
         // The line below the buttons. No variables. When the shift is more than 48 hours away, the lead_checks line follows it, with a space between.
-        'login' => 'You\'ll log in first if you aren\'t already.',
+        'login' => 'You\'ll sign in first if you aren\'t already.',
         // Added after the login line when the earliest shift starts in more than 48 hours. No variables. The 48 hours is fixed.
         'lead_checks' => 'If you don\'t answer, your shift lead will check with you before the shift.',
     ],
@@ -721,7 +721,7 @@ return [
         // The label on the second button of that change. No variables.
         'cant' => 'I can\'t make the new time',
         // The line below those two buttons. No variables.
-        'login' => 'You\'ll log in first if you aren\'t already.',
+        'login' => 'You\'ll sign in first if you aren\'t already.',
         // The label on the button that lets the person off the shift. No variables.
         'release' => 'Can\'t make it',
         // The last line. {emails_page_link} is a link to the Emails page, with the words from the next line as its text. The link is built in code, so it can move but can't be left out.

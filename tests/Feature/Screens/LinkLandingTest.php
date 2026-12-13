@@ -54,7 +54,7 @@ class LinkLandingTest extends TestCase
         $user = User::factory()->withoutPassword()->create();
         $url = app(IssueLoginLink::class)->handle($user, LoginLinkPurpose::SignIn);
 
-        $this->get($url)->assertOk()->assertSee('Log me in')->assertSee('Keep me logged in on this device')->assertDontSee('Welcome to');
+        $this->get($url)->assertOk()->assertSee('Sign me in')->assertSee('Keep me signed in on this device')->assertDontSee('Welcome to');
 
         $this->assertNull($user->loginLinks()->sole()->used_at);
         $this->assertGuest();
@@ -81,7 +81,7 @@ class LinkLandingTest extends TestCase
             ->assertSee('This link doesn\'t work anymore')
             ->assertSee('Email me a new link')
             ->assertSee('ask whoever invited you to send a new one')
-            ->assertDontSee('Log me in');
+            ->assertDontSee('Sign me in');
     }
 
     public function test_an_unknown_link_shows_the_expired_state(): void
@@ -96,7 +96,7 @@ class LinkLandingTest extends TestCase
         $usedAt = now()->subMinute()->startOfSecond();
         $user->loginLinks()->sole()->forceFill(['used_at' => $usedAt])->save();
 
-        $this->get($url)->assertOk()->assertSee('This link doesn\'t work anymore')->assertDontSee('Log me in');
+        $this->get($url)->assertOk()->assertSee('This link doesn\'t work anymore')->assertDontSee('Sign me in');
 
         $this->assertTrue($usedAt->equalTo($user->loginLinks()->sole()->used_at));
         $this->assertGuest();
@@ -108,7 +108,7 @@ class LinkLandingTest extends TestCase
         $url = app(IssueLoginLink::class)->handle($user, LoginLinkPurpose::SignIn);
         $user->forceFill(['deactivated_at' => now()])->save();
 
-        $this->get($url)->assertOk()->assertSee('This link doesn\'t work anymore')->assertDontSee('Log me in');
+        $this->get($url)->assertOk()->assertSee('This link doesn\'t work anymore')->assertDontSee('Sign me in');
 
         $this->assertNull($user->loginLinks()->sole()->used_at);
         $this->assertGuest();
@@ -124,9 +124,9 @@ class LinkLandingTest extends TestCase
 
         $this->get($url)->assertOk()
             ->assertSee('This invitation doesn\'t work anymore')
-            ->assertSee('Invitations work once, for 7 days. If you already used it, log in with your email address instead. If it ran out, ask whoever invited you to send a new one.')
-            ->assertSee('Go to log in')
-            ->assertDontSee('Login links work once');
+            ->assertSee('Invitations work once, for 7 days. If you already used it, sign in with your email address instead. If it ran out, ask whoever invited you to send a new one.')
+            ->assertSee('Go to sign in')
+            ->assertDontSee('Sign-in links work once');
 
         $this->travelBack();
         $user->loginLinks()->sole()->forceFill(['used_at' => now(), 'expires_at' => now()->addDay()])->save();

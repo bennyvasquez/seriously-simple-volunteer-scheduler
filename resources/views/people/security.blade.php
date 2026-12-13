@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', $person->name.': login and security')
-@section('header', 'Login and security')
+@section('title', $person->name.': sign-in and security')
+@section('header', 'Sign-in and security')
 
 @php
     $when = fn ($time) => $time ? $time->setTimezone($timezone)->format('M j, g:ia') : 'Never';
@@ -20,8 +20,8 @@
 </section>
 
 <section class="panel">
-<h2>Login and security</h2>
-<div class="row"><span>Last login</span><span>{{ $when($person->last_login_at) }}</span></div>
+<h2>Sign-in and security</h2>
+<div class="row"><span>Last sign-in</span><span>{{ $when($person->last_login_at) }}</span></div>
 <div class="row"><span>Last seen</span><span>{{ $when($person->last_seen_at) }}</span></div>
 <div class="row"><span>Password</span><span>{{ $person->password !== null ? 'Set' : 'Not set' }}</span></div>
 <div class="row"><span>Authenticator app</span><span>{{ $person->hasEnabledTwoFactorAuthentication() ? 'Connected' : 'Not connected' }}</span></div>
@@ -36,8 +36,8 @@
 <p>Use this when {{ $firstName }} has lost both their phone and their recovery codes.</p>
 <ul>
 <li>Their authenticator app and recovery codes stop working right away.</li>
-<li>They're logged out everywhere.</li>
-<li>Next time they log in with their password, they set up a new app and get new codes.</li>
+<li>They're signed out everywhere.</li>
+<li>Next time they sign in with their password, they set up a new app and get new codes.</li>
 <li>We email {{ $firstName }} to say it happened, and it goes in the change log.</li>
 </ul>
 <form method="POST" action="{{ route('people.two-factor.reset', $person) }}">

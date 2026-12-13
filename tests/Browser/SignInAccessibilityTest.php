@@ -22,7 +22,7 @@ class SignInAccessibilityTest extends DuskTestCase
     public function test_log_in(): void
     {
         $this->browse(function (Browser $browser) {
-            $browser->visit('/login')->assertSee('Log in');
+            $browser->visit('/login')->assertSee('Sign in');
 
             $this->assertAccessible($browser);
         });
@@ -46,7 +46,7 @@ class SignInAccessibilityTest extends DuskTestCase
             $browser->visit('/login')
                 ->type('email', ExampleOrganizationSeeder::VOLUNTEER)
                 ->type('password', 'not-the-password')
-                ->press('Log in with my password')
+                ->press('Sign in with my password')
                 ->waitForLocation('/login')
                 ->waitFor('#email-error');
 
@@ -69,7 +69,7 @@ class SignInAccessibilityTest extends DuskTestCase
             $browser->visit('/login')
                 ->type('email', ExampleOrganizationSeeder::ADMIN)
                 ->type('password', ExampleOrganizationSeeder::password())
-                ->press('Log in with my password')
+                ->press('Sign in with my password')
                 ->waitForLocation('/two-factor-challenge');
 
             $this->assertAccessible($browser);
@@ -121,21 +121,21 @@ class SignInAccessibilityTest extends DuskTestCase
                 ->visit('/account')
                 ->assertSee('Add a password (optional)')
                 ->assertDontSee('Save password')
-                ->assertSee('Log out to get a new link');
+                ->assertSee('Sign out to get a new link');
 
             $this->assertAccessible($browser);
 
-            $browser->press('Log out to get a new link')
+            $browser->press('Sign out to get a new link')
                 ->waitForLocation('/login');
 
             // Right after opening an emailed link, the form is there.
             $url = app(IssueLoginLink::class)->handle($person, LoginLinkPurpose::SignIn);
             $browser->visit(parse_url($url, PHP_URL_PATH))
-                ->press('Log me in')
+                ->press('Sign me in')
                 ->waitForLocation('/')
                 ->visit('/account')
                 ->assertSee('Save password')
-                ->assertDontSee('Log out to get a new link');
+                ->assertDontSee('Sign out to get a new link');
 
             $this->assertAccessible($browser);
         });

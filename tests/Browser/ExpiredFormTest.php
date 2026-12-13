@@ -36,7 +36,7 @@ class ExpiredFormTest extends DuskTestCase
                 ->assertSee($message)
                 ->type('email', 'sebnem@example.org')
                 ->type('password', ExampleOrganizationSeeder::password())
-                ->press('Log in with my password')
+                ->press('Sign in with my password')
                 ->waitForLocation($takePath)
                 ->assertSee('Can you cover this one?')
                 ->assertSee('Take this shift');

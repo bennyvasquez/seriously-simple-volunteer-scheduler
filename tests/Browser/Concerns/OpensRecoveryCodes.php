@@ -9,7 +9,7 @@ use Laravel\Dusk\Browser;
 trait OpensRecoveryCodes
 {
     /**
-     * Gets to the codes the way a person does: Login and security, then "Make new recovery codes", then the password check.
+     * Gets to the codes the way a person does: Sign-in and security, then "Make new recovery codes", then the password check.
      */
     private function openRecoveryCodes(Browser $browser): void
     {

@@ -65,7 +65,7 @@ class EmailEditorTest extends TestCase
      */
     private function routes(): array
     {
-        $lines = ['lines' => ['login_link.intro' => 'Tap to log in.'], 'loaded' => ['login_link.intro' => 'Tap the button to log in.']];
+        $lines = ['lines' => ['login_link.intro' => 'Tap to sign in.'], 'loaded' => ['login_link.intro' => 'Tap the button to sign in.']];
 
         return [
             ['GET', route('emails.index'), []],
@@ -166,12 +166,12 @@ class EmailEditorTest extends TestCase
         $this->actingAs($this->coordinator)->withSession(['_token' => 'page-token'])
             ->put(route('emails.update', 'login_link'), ['_token' => 'page-token'] + $this->routes()[2][2])
             ->assertRedirect(route('emails.edit', 'login_link'));
-        $this->assertDatabaseHas('email_wordings', ['key' => 'login_link.intro', 'text' => 'Tap to log in.']);
+        $this->assertDatabaseHas('email_wordings', ['key' => 'login_link.intro', 'text' => 'Tap to sign in.']);
     }
 
     public function test_every_form_on_the_edit_page_carries_a_csrf_token(): void
     {
-        EmailWording::query()->create(['key' => 'login_link.intro', 'text' => 'Tap to log in.', 'updated_by' => $this->coordinator->id]);
+        EmailWording::query()->create(['key' => 'login_link.intro', 'text' => 'Tap to sign in.', 'updated_by' => $this->coordinator->id]);
 
         $html = $this->actingAs($this->coordinator)->get(route('emails.edit', 'login_link'))->assertOk()->getContent();
 
@@ -198,7 +198,7 @@ class EmailEditorTest extends TestCase
     {
         app(SaveEmailWording::class)->handle($this->admin, ['login_link.outro' => 'This link works once.']);
         $loaded = $this->loaded(['login_link.subject', 'login_link.intro', 'login_link.outro']);
-        $lines = ['login_link.subject' => 'Your link to log in', 'login_link.intro' => 'Tap below to log in.', 'login_link.outro' => 'This link works once.'];
+        $lines = ['login_link.subject' => 'Your link to sign in', 'login_link.intro' => 'Tap below to sign in.', 'login_link.outro' => 'This link works once.'];
 
         $this->actingAs($this->coordinator)->delete(route('emails.reset', ['login_link', 'login_link.outro']), ['lines' => $lines, 'loaded' => $loaded])
             ->assertRedirect(route('emails.edit', 'login_link'))
@@ -209,9 +209,9 @@ class EmailEditorTest extends TestCase
         $this->assertSame(1, ChangeLogEntry::query()->where('action', 'like', 'email_wording.%')->where('actor_id', $this->coordinator->id)->count());
 
         $response = $this->actingAs($this->coordinator)->get(route('emails.edit', 'login_link'));
-        $response->assertSee('value="Your link to log in"', false);
-        $response->assertSee('Tap below to log in.');
-        $response->assertSee('value="Tap the button to log in."', false);
+        $response->assertSee('value="Your link to sign in"', false);
+        $response->assertSee('Tap below to sign in.');
+        $response->assertSee('value="Tap the button to sign in."', false);
         $response->assertSee(e(trans('emails.login_link.outro')), false);
         $response->assertDontSee('This link works once.');
     }
@@ -238,8 +238,8 @@ class EmailEditorTest extends TestCase
     public function test_a_line_from_another_email_is_refused(): void
     {
         $this->actingAs($this->coordinator)->from(route('emails.edit', 'login_link'))->put(route('emails.update', 'login_link'), [
-            'lines' => ['login_link.intro' => 'Tap to log in.', 'two_factor_code.code' => 'Your code: {code}.'],
-            'loaded' => ['login_link.intro' => 'Tap the button to log in.', 'two_factor_code.code' => trans('emails.two_factor_code.code')],
+            'lines' => ['login_link.intro' => 'Tap to sign in.', 'two_factor_code.code' => 'Your code: {code}.'],
+            'loaded' => ['login_link.intro' => 'Tap the button to sign in.', 'two_factor_code.code' => trans('emails.two_factor_code.code')],
         ])->assertRedirect(route('emails.edit', 'login_link'))->assertSessionHasErrors('lines');
 
         $this->actingAs($this->coordinator)->post(route('emails.preview', 'login_link'), ['lines' => ['two_factor_code.code' => 'Your code: {code}.']])->assertSessionHasErrors('lines');
@@ -250,8 +250,8 @@ class EmailEditorTest extends TestCase
     public function test_a_line_that_isnt_text_is_refused(): void
     {
         $this->actingAs($this->coordinator)->from(route('emails.edit', 'login_link'))->put(route('emails.update', 'login_link'), [
-            'lines' => ['login_link.intro' => ['Tap', 'to log in']],
-            'loaded' => ['login_link.intro' => 'Tap the button to log in.'],
+            'lines' => ['login_link.intro' => ['Tap', 'to sign in']],
+            'loaded' => ['login_link.intro' => 'Tap the button to sign in.'],
         ])->assertSessionHasErrors();
 
         $this->assertDatabaseCount('email_wordings', 0);
@@ -278,7 +278,7 @@ class EmailEditorTest extends TestCase
 
         $response = $this->actingAs($this->coordinator)->get(route('emails.index'))->assertOk();
 
-        $response->assertSeeInOrder(['<h1>Emails we send</h1>', 'To volunteers about their own shifts', 'Shift reminder', 'Edited', 'Removed from shifts', 'Asking for cover', 'Cover request', 'Shadowing', 'To shift leads and coordinators', 'Logging in and accounts', 'Login link', 'Every email'], false);
+        $response->assertSeeInOrder(['<h1>Emails we send</h1>', 'To volunteers about their own shifts', 'Shift reminder', 'Edited', 'Removed from shifts', 'Asking for cover', 'Cover request', 'Shadowing', 'To shift leads and coordinators', 'Signing in and accounts', 'Sign-in link', 'Every email'], false);
         $response->assertSee(route('emails.edit', 'shift_reminder'), false);
         $response->assertSee('24 hours before each shift starts');
         $this->assertSame(1, substr_count($response->getContent(), '>Edited<'));
@@ -316,13 +316,13 @@ class EmailEditorTest extends TestCase
         app(SaveEmailWording::class)->handle($this->admin, ['login_link.outro' => 'This link works once.']);
         $all = ['login_link.subject', 'login_link.intro', 'login_link.action', 'login_link.outro'];
         $lines = $this->loaded($all);
-        $lines['login_link.intro'] = 'Tap the button below to log in.';
+        $lines['login_link.intro'] = 'Tap the button below to sign in.';
 
         $this->saveLines($this->coordinator, 'login_link', $lines)
             ->assertRedirect(route('emails.edit', 'login_link'))
             ->assertSessionHas('status', 'Saved. Emails sent from now on use the new wording.');
 
-        $this->assertDatabaseHas('email_wordings', ['key' => 'login_link.intro', 'text' => 'Tap the button below to log in.', 'updated_by' => $this->coordinator->id]);
+        $this->assertDatabaseHas('email_wordings', ['key' => 'login_link.intro', 'text' => 'Tap the button below to sign in.', 'updated_by' => $this->coordinator->id]);
         $this->assertDatabaseHas('email_wordings', ['key' => 'login_link.outro', 'text' => 'This link works once.', 'updated_by' => $this->admin->id]);
         $this->assertDatabaseCount('email_wordings', 2);
         // Only the changed line is logged.
@@ -330,7 +330,7 @@ class EmailEditorTest extends TestCase
 
         $this->actingAs($this->coordinator)->get(route('emails.edit', 'login_link'))
             ->assertSee('<p role="status" class="cal-status">Saved. Emails sent from now on use the new wording.</p>', false)
-            ->assertSee('Tap the button below to log in.');
+            ->assertSee('Tap the button below to sign in.');
     }
 
     public function test_saving_with_nothing_changed_says_so(): void
@@ -364,7 +364,7 @@ class EmailEditorTest extends TestCase
     public function test_an_unknown_word_with_nothing_close_lists_the_words_the_line_can_use(): void
     {
         $lines = $this->loaded(['login_link.intro']);
-        $lines['login_link.intro'] = 'Tap {zebra} to log in.';
+        $lines['login_link.intro'] = 'Tap {zebra} to sign in.';
 
         $this->saveLines($this->coordinator, 'login_link', $lines)
             ->assertSessionHasErrors(['lines.login_link.intro' => '{zebra} isn\'t a word this line can use. This line has no words in braces you can use.']);
@@ -372,14 +372,14 @@ class EmailEditorTest extends TestCase
 
     public function test_a_cleared_box_is_refused_rather_than_put_back(): void
     {
-        app(SaveEmailWording::class)->handle($this->admin, ['login_link.intro' => 'Tap to log in.']);
+        app(SaveEmailWording::class)->handle($this->admin, ['login_link.intro' => 'Tap to sign in.']);
         $lines = $this->loaded(['login_link.intro']);
         $lines['login_link.intro'] = '';
 
         $this->saveLines($this->coordinator, 'login_link', $lines)
             ->assertSessionHasErrors(['lines.login_link.intro' => 'Type the wording, or use Back to the default.']);
 
-        $this->assertDatabaseHas('email_wordings', ['key' => 'login_link.intro', 'text' => 'Tap to log in.']);
+        $this->assertDatabaseHas('email_wordings', ['key' => 'login_link.intro', 'text' => 'Tap to sign in.']);
     }
 
     public function test_a_line_someone_else_changed_meanwhile_is_refused_with_their_version(): void
@@ -407,7 +407,7 @@ class EmailEditorTest extends TestCase
     public function test_back_to_the_default_from_a_stale_page_is_refused_with_their_version(): void
     {
         // The page loaded with one edit; then someone else saved a newer one.
-        app(SaveEmailWording::class)->handle($this->admin, ['login_link.intro' => 'Tap to log in.']);
+        app(SaveEmailWording::class)->handle($this->admin, ['login_link.intro' => 'Tap to sign in.']);
         $loaded = $this->loaded(['login_link.intro', 'login_link.outro']);
         app(SaveEmailWording::class)->handle($this->admin, ['login_link.intro' => 'Their newer version.']);
 
@@ -425,7 +425,7 @@ class EmailEditorTest extends TestCase
 
     public function test_back_to_the_default_puts_one_line_back(): void
     {
-        app(SaveEmailWording::class)->handle($this->admin, ['login_link.intro' => 'Tap to log in.', 'login_link.outro' => 'This link works once.']);
+        app(SaveEmailWording::class)->handle($this->admin, ['login_link.intro' => 'Tap to sign in.', 'login_link.outro' => 'This link works once.']);
 
         $this->actingAs($this->coordinator)->delete(route('emails.reset', ['login_link', 'login_link.intro']))
             ->assertRedirect(route('emails.edit', 'login_link'))
@@ -538,7 +538,7 @@ class EmailEditorTest extends TestCase
         $this->actingAs($this->coordinator)->post(route('emails.preview', 'every_email'), [
             'lines' => ['every_email.button_trouble' => 'Trouble with "{button}"? Use the address below.'],
             'loaded' => [],
-        ])->assertOk()->assertSee('Trouble with &quot;Log in&quot;? Use the address below.', false)->assertSee('Thanks,');
+        ])->assertOk()->assertSee('Trouble with &quot;Sign in&quot;? Use the address below.', false)->assertSee('Thanks,');
     }
 
     public function test_the_footer_refuses_marks_that_would_become_formatting(): void

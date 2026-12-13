@@ -14,7 +14,7 @@ class LoginScreensTest extends TestCase
     {
         $html = $this->get('/login')->assertOk()->getContent();
 
-        $this->assertLessThan(strpos($html, 'Log in with my password'), strpos($html, 'Email me a link'));
+        $this->assertLessThan(strpos($html, 'Sign in with my password'), strpos($html, 'Email me a link'));
         $this->assertStringContainsString('Anyone can add a password from their profile.', $html);
     }
 
@@ -56,7 +56,7 @@ class LoginScreensTest extends TestCase
     public function test_a_plain_status_shows_on_the_normal_login_screen(): void
     {
         $this->withSession(['status' => 'You\'re signed out on every device.'])->get('/login')
-            ->assertOk()->assertSee('signed out on every device')->assertSee('Log in with my password')->assertDontSee('Check your email');
+            ->assertOk()->assertSee('signed out on every device')->assertSee('Sign in with my password')->assertDontSee('Check your email');
     }
 
     public function test_a_failed_password_login_points_to_the_email_link(): void
@@ -112,7 +112,7 @@ class LoginScreensTest extends TestCase
     public function test_the_confirm_screen_says_forgot_your_password_logs_you_out(): void
     {
         $this->actingAs(User::factory()->create())->get(route('password.confirm'))
-            ->assertSeeInOrder(['Forgot your password?', 'This logs you out so you can reset it by email.']);
+            ->assertSeeInOrder(['Forgot your password?', 'This signs you out so you can reset it by email.']);
     }
 
     public function test_forgot_your_password_from_the_confirm_screen_logs_out_and_opens_the_reset_screen(): void

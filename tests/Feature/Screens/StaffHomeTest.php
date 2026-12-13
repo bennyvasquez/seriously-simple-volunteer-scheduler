@@ -81,7 +81,7 @@ class StaffHomeTest extends TestCase
             $this->on($own, $user);
 
             $this->home($user)
-                ->assertSeeTextInOrder(['Hi '.$user->firstName(), 'Needs attention', 'Open shifts', 'Fri Oct 16, 6:30 to 9:30pm', 'Front desk, 1 open', 'Your next shifts', 'Saturday, October 17', 'All my shifts', 'Manage', 'People', 'Areas', 'Organization settings', 'Emails we send', 'Change log', 'Your account', 'Emails you get', 'Login and security', 'Log out'])
+                ->assertSeeTextInOrder(['Hi '.$user->firstName(), 'Needs attention', 'Open shifts', 'Fri Oct 16, 6:30 to 9:30pm', 'Front desk, 1 open', 'Your next shifts', 'Saturday, October 17', 'All my shifts', 'Manage', 'People', 'Areas', 'Organization settings', 'Emails we send', 'Change log', 'Your account', 'Emails you get', 'Sign-in and security', 'Sign out'])
                 ->assertSee('href="'.url('/shifts/'.$own->id.'/release').'"', false)
                 ->assertDontSee('Open shifts you can take');
         }

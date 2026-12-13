@@ -138,7 +138,7 @@ class SessionsAndDeactivationTest extends TestCase
             ->assertSessionMissing('status');
         $this->assertGuest();
 
-        // The login page then reads the same as it does for anyone with no account.
+        // The sign-in page then reads the same as it does for anyone with no account.
         $this->get(route('login'))->assertOk()->assertDontSee('turned off')->assertDontSee('invited');
 
         $this->actingAs($user->fresh())->getJson(route('my-shifts'))->assertStatus(401)->assertExactJson(['message' => 'Unauthenticated.']);

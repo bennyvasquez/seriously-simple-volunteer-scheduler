@@ -13,7 +13,7 @@ class LoginPageTest extends DuskTestCase
     {
         $this->browse(function (Browser $browser) {
             $browser->visit('/login')
-                ->assertSee('Log in');
+                ->assertSee('Sign in');
         });
     }
 
@@ -44,7 +44,7 @@ class LoginPageTest extends DuskTestCase
             $browser->type('email', ExampleOrganizationSeeder::VOLUNTEER)
                 ->type('password', ExampleOrganizationSeeder::password())
                 ->check('remember')
-                ->press('Log in with my password');
+                ->press('Sign in with my password');
 
             $recorded = $this->recordedSubmit($browser);
 

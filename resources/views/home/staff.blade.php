@@ -32,7 +32,7 @@
 <h2 id="account-heading">Your account</h2>
 <ul class="link-list">
 <li><a href="{{ route('account.emails') }}">Emails you get</a></li>
-<li><a href="{{ route('account.show') }}">Login and security</a></li>
+<li><a href="{{ route('account.show') }}">Sign-in and security</a></li>
 </ul>
 <x-log-out />
 </section>

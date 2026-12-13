@@ -21,7 +21,7 @@ class ReleaseAndTakeTest extends DuskTestCase
         $shift = ExampleOrganizationSeeder::releasableShiftOf($volunteer);
         $date = $shift->local_date->format('l, F j');
 
-        // One browser, since the browser container runs one session at a time: the volunteer releases, logs out, and Şebnem takes it.
+        // One browser, since the browser container runs one session at a time: the volunteer releases, signs out, and Şebnem takes it.
         $this->browse(function (Browser $browser) use ($volunteer, $sebnem, $shift, $date) {
             $browser->loginAs($volunteer)->visit(route('shifts.release', $shift))
                 ->assertSee('Which shifts can\'t you make?')

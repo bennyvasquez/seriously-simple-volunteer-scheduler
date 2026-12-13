@@ -9,7 +9,7 @@ use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 
 /**
- * The whole time change flow in a real browser, as two people: a coordinator moves a Tuesday's start time with "This shift and the ones after it", then the volunteer on it opens the answer page from the email's URL, logs in, presses "Still works for me", and the coordinator's panel shows who confirmed.
+ * The whole time change flow in a real browser, as two people: a coordinator moves a Tuesday's start time with "This shift and the ones after it", then the volunteer on it opens the answer page from the email's URL, signs in, presses "Still works for me", and the coordinator's panel shows who confirmed.
  */
 class ChangeNoticeTest extends DuskTestCase
 {
@@ -33,11 +33,11 @@ class ChangeNoticeTest extends DuskTestCase
             $notice = ChangeNotice::query()->where('user_id', $volunteer->id)->where('shift_id', $shift->id)->firstOrFail();
             $answerUrl = route('changes.show', $notice->batch);
 
-            // The email's link, opened by someone who isn't logged in: they log in and come straight back.
+            // The email's link, opened by someone who isn't signed in: they sign in and come straight back.
             $browser->logout()->visit($answerUrl)->assertPathIs('/login')
                 ->type('email', ExampleOrganizationSeeder::VOLUNTEER)
                 ->type('password', ExampleOrganizationSeeder::password())
-                ->press('Log in with my password')
+                ->press('Sign in with my password')
                 ->waitForLocation(route('changes.show', $notice->batch, false))
                 ->assertSee('Does the new time still work for you?')
                 ->assertSee('Still works for me')

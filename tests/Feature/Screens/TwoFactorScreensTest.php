@@ -74,7 +74,7 @@ class TwoFactorScreensTest extends TestCase
         $this->post(route('login-link.consume', $this->signInTokenFor($lead)));
 
         $this->post(route('two-factor.email.send'))->assertRedirect(route('two-factor.login'))->assertSessionHasErrors('email_code');
-        $this->followingRedirects()->post(route('two-factor.email.send'))->assertSee('can\'t be used after logging in with an email link');
+        $this->followingRedirects()->post(route('two-factor.email.send'))->assertSee('can\'t be used after signing in with an email link');
     }
 
     public function test_asking_for_an_emailed_code_shows_the_email_screen(): void

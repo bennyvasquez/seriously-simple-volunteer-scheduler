@@ -106,7 +106,7 @@ class FirstPasswordTest extends TestCase
             ->post(route('account.password.set'), ['password' => self::NEW_PASSWORD, 'password_confirmation' => self::NEW_PASSWORD])
             ->assertOk()
             ->assertSee(self::REFUSAL)
-            ->assertSee('Log out to get a new link')
+            ->assertSee('Sign out to get a new link')
             ->assertDontSee('Save password');
 
         $this->assertNull($user->fresh()->password);

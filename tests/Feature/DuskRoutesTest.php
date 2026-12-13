@@ -11,7 +11,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * Dusk's routes (/_dusk/login/{userId} and friends) log anyone in as anyone with no password, so they may exist only for the browser tests, which run with APP_ENV=testing. PHPUnit itself runs as testing, so the other environments are tried on a fresh application that only runs AppServiceProvider::register(), which is where the decision is made.
+ * Dusk's routes (/_dusk/login/{userId} and friends) sign anyone in as anyone with no password, so they may exist only for the browser tests, which run with APP_ENV=testing. PHPUnit itself runs as testing, so the other environments are tried on a fresh application that only runs AppServiceProvider::register(), which is where the decision is made.
  */
 class DuskRoutesTest extends TestCase
 {

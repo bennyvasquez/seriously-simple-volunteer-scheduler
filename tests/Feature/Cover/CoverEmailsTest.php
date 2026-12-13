@@ -61,7 +61,7 @@ class CoverEmailsTest extends TestCase
         $this->assertStringContainsString('Note from Robin: The key is in the drawer.', $text);
         $this->assertSame('Take this shift', $mail->actionText);
         $this->assertSame(url('/shifts/'.$shift->id.'/take'), $mail->actionUrl);
-        $this->assertStringContainsString('The first person to take it gets it. You\'ll log in first if you aren\'t already.', $text);
+        $this->assertStringContainsString('The first person to take it gets it. You\'ll sign in first if you aren\'t already.', $text);
         $this->assertStringContainsString('You\'re getting this because you volunteer with Example Makerspace and cover request emails are on for you.', $text);
         $this->assertStringContainsString('[Stop getting cover requests]('.url('/account/emails').')', $text);
     }

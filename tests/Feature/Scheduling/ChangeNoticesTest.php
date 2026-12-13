@@ -351,7 +351,7 @@ class ChangeNoticesTest extends TestCase
         // "I can't make the new time" opens the answer page, which links to Can't make it for the earliest shift still ahead, so it can't go stale a week later.
         $this->assertSame($sent->stillWorksUrl, $sent->cantUrl);
         $this->assertStringNotContainsString(route('shifts.release', $this->shiftOn('2026-10-15')), $text);
-        $this->assertStringContainsString("You'll log in first if you aren't already.", $text);
+        $this->assertStringContainsString("You'll sign in first if you aren't already.", $text);
         $this->assertStringNotContainsString('Coordinator Example', $text);
         $this->assertStringNotContainsString('Jordan', $text);
     }
@@ -371,7 +371,7 @@ class ChangeNoticesTest extends TestCase
         app(UpdateShift::class)->handle($this->coordinator, $shift, ['start_time' => '17:00', 'end_time' => '20:00']);
 
         $later = $this->text(Notification::sent($this->sam, ShiftTimeChangedNotification::class)->sole(), $this->sam);
-        $this->assertStringContainsString("You'll log in first if you aren't already. If you don't answer, your shift lead will check with you before the shift.", $later);
+        $this->assertStringContainsString("You'll sign in first if you aren't already. If you don't answer, your shift lead will check with you before the shift.", $later);
     }
 
     public function test_a_shift_that_would_move_to_a_start_that_has_already_passed_keeps_its_times_and_is_listed_as_kept(): void
@@ -520,8 +520,8 @@ class ChangeNoticesTest extends TestCase
         $this->assertLessThan(strpos($text, "Your Front desk shift on Thursday, October 22 changed. It's now for Open house."), strpos($text, 'Does the new time still work for you?'));
         $this->assertStringContainsString("Thursday, October 15: 5 to 8pm (was 6:30 to 9:30pm). It's now for Open house.", $text);
 
-        // The extra line is its own paragraph, not run onto the end of "You'll log in first...".
-        $login = strpos($text, "You'll log in first");
+        // The extra line is its own paragraph, not run onto the end of "You'll sign in first...".
+        $login = strpos($text, "You'll sign in first");
         $between = substr($text, $login, strpos($text, 'Your Front desk shift on Thursday, October 22 changed') - $login);
         $this->assertStringContainsString('</p>', $between);
     }

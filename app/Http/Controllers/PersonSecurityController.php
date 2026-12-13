@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * An admin's view of one person's login and security, and the two-factor reset for someone who has lost both their phone and their recovery codes (spec section 13). Admins only: nothing about the person is shown to anyone else.
+ * An admin's view of one person's sign-in and security, and the two-factor reset for someone who has lost both their phone and their recovery codes (spec section 13). Admins only: nothing about the person is shown to anyone else.
  */
 class PersonSecurityController extends Controller
 {
@@ -45,7 +45,7 @@ class PersonSecurityController extends Controller
             throw ValidationException::withMessages(['identity_checked' => $e->getMessage()]);
         }
 
-        return redirect()->route('people.security', $user)->with('status', $user->shortName().'\'s second step is reset. They\'ll set it up again next time they log in.');
+        return redirect()->route('people.security', $user)->with('status', $user->shortName().'\'s second step is reset. They\'ll set it up again next time they sign in.');
     }
 
     private function authorizeAdmin(Request $request): void

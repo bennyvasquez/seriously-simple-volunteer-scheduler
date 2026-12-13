@@ -20,7 +20,7 @@ class EmailCatalogTest extends TestCase
         'Asking for cover',
         'Shadowing',
         'To shift leads and coordinators',
-        'Logging in and accounts',
+        'Signing in and accounts',
         'Every email',
     ];
 

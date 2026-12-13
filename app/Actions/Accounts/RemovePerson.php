@@ -53,7 +53,7 @@ class RemovePerson
 
             DB::table('sessions')->where('user_id', $locked->id)->delete();
             DB::table('password_reset_tokens')->where('email', $locked->email)->delete();
-            // Login links and role assignments go with the row.
+            // Sign-in links and role assignments go with the row.
             DB::table('users')->where('id', $locked->id)->delete();
 
             ChangeLogEntry::record($actor, 'user.removed', $removed);

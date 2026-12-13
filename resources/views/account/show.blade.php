@@ -1,17 +1,17 @@
 @extends('layouts.app')
 
-@section('title', 'Login and security')
-@section('header', 'Login and security')
+@section('title', 'Sign-in and security')
+@section('header', 'Sign-in and security')
 
 @section('content')
-<h1>Login and security</h1>
+<h1>Sign-in and security</h1>
 @if ($status)
 <p role="status">{{ $status }}</p>
 @endif
 <p><a href="{{ route('home') }}">Back to home</a></p>
 
 <section class="panel">
-<h2>How you log in</h2>
+<h2>How you sign in</h2>
 <div>{{ $hasPassword ? 'With your password, or with a link we email to' : 'With a link we email to' }} {{ $user->email }}</div>
 <a class="btn" href="{{ route('account.email.edit') }}">Change my email address</a>
 <div class="muted">We'll ask you to confirm it's you, then email a link to the new address. Your current address keeps working until you open that link.</div>
@@ -32,10 +32,10 @@
 @error('password')
 <p class="field-error" role="alert">{{ $message }}</p>
 @enderror
-<p>To keep your account safe, we only add a password within {{ \App\Http\Controllers\Auth\LoginLinkController::RECENT_MINUTES }} minutes of you signing in with an emailed link. Log out, ask for a new link on the login page, then come back to Login and security after you open it.</p>
+<p>To keep your account safe, we only add a password within {{ \App\Http\Controllers\Auth\LoginLinkController::RECENT_MINUTES }} minutes of you signing in with an emailed link. Sign out, ask for a new link on the sign-in page, then come back to Sign-in and security after you open it.</p>
 <form method="POST" action="{{ route('logout') }}">
 @csrf
-<button type="submit" class="btn">Log out to get a new link</button>
+<button type="submit" class="btn">Sign out to get a new link</button>
 </form>
 @endif
 </section>
@@ -46,7 +46,7 @@
 <div>Password: set. Authenticator app: connected.</div>
 <h3>Change my password</h3>
 @endif
-<p class="muted">Changing your password logs you out on your other phones and computers. You stay logged in here.</p>
+<p class="muted">Changing your password signs you out on your other phones and computers. You stay signed in here.</p>
 <form method="POST" action="{{ route('user-password.update') }}">
 @csrf
 @method('PUT')
@@ -73,7 +73,7 @@
 
 <section class="panel">
 <h2>Signed in somewhere you shouldn't be?</h2>
-<p class="muted">This logs you out on every phone and computer, including this one.</p>
+<p class="muted">This signs you out on every phone and computer, including this one.</p>
 <form method="POST" action="{{ route('account.sign-out-everywhere') }}">
 @csrf
 <button type="submit" class="btn">Sign out everywhere</button>

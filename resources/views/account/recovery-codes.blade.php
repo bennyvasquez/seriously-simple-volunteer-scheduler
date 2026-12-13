@@ -6,7 +6,7 @@
 @section('content')
 <p><strong>{{ $message ?? 'The app is connected.' }}</strong></p>
 <h1>Save your recovery codes</h1>
-<p>If you lose your phone or get a new one, each of these codes lets you log in once instead of a code from the app. Keep them somewhere safe, like a password manager or a printed copy at home.</p>
+<p>If you lose your phone or get a new one, each of these codes lets you sign in once instead of a code from the app. Keep them somewhere safe, like a password manager or a printed copy at home.</p>
 <section class="panel">
 <div class="codes" id="recovery-codes">
 @foreach ($codes as $code)

@@ -249,7 +249,7 @@ class User extends Authenticatable
         return $this->invited_at !== null;
     }
 
-    /** Whether this person may use a login link, a password or a reset. Someone who isn't invited yet gets exactly what an unknown address gets. */
+    /** Whether this person may use a sign-in link, a password or a reset. Someone who isn't invited yet gets exactly what an unknown address gets. */
     public function canSignIn(): bool
     {
         return $this->isActive() && $this->isInvited() && ! $this->is_removed_person;

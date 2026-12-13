@@ -179,11 +179,11 @@ class VolunteerScreensTest extends TestCase
     {
         $response = $this->sees($this->coordinator);
         $response->assertDontSee('>Calendar<', false)->assertSee(route('people.index'), false)->assertSee(route('change-log.index'), false)
-            ->assertSee(route('account.show'), false)->assertSee(route('account.emails'), false)->assertSee('Log out');
+            ->assertSee(route('account.show'), false)->assertSee(route('account.emails'), false)->assertSee('Sign out');
 
         $volunteer = $this->sees($this->sam);
         $volunteer->assertDontSee('>Calendar<', false)->assertDontSee(route('people.index'), false)->assertDontSee(route('change-log.index'), false)
-            ->assertSee('Login and security')->assertSee('Emails')->assertSee('Log out');
+            ->assertSee('Sign-in and security')->assertSee('Emails')->assertSee('Sign out');
     }
 
     public function test_all_my_shifts_lists_every_future_shift(): void
@@ -681,7 +681,7 @@ class VolunteerScreensTest extends TestCase
         $this->sam->update(['email' => 'sam@example.org']);
 
         $this->get(route('shifts.take', $shift))->assertRedirect(route('login'));
-        $this->get(route('login'))->assertSee('Log in to take this shift. Once you\'re in, we\'ll take you straight back to it.', false);
+        $this->get(route('login'))->assertSee('Sign in to take this shift. Once you\'re in, we\'ll take you straight back to it.', false);
         $this->post(route('login-link.request'), ['email' => 'sam@example.org']);
 
         $url = null;

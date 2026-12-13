@@ -158,7 +158,7 @@ class EmailChangeController extends Controller
             $guard->login($link->user->fresh(), true);
         }
 
-        // On a shared device where someone else is logged in, the page mustn't link to that person's account.
+        // On a shared device where someone else is signed in, the page mustn't link to that person's account.
         $someoneElse = $request->user() !== null && $sessionId === null;
 
         return view('account.email', ['step' => 'changed', 'newEmail' => $link->email, 'someoneElse' => $someoneElse]);

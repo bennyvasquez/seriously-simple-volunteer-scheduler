@@ -211,8 +211,8 @@ class ChangeNoticePageTest extends TestCase
 
         $this->get($this->answer($notice))->assertRedirect(route('login'));
         $this->get(route('login'))->assertOk()
-            ->assertSee('Log in to answer about your shift. Once you\'re in, we\'ll take you straight back to it.', false)
-            ->assertDontSee('Log in to take this shift');
+            ->assertSee('Sign in to answer about your shift. Once you\'re in, we\'ll take you straight back to it.', false)
+            ->assertDontSee('Sign in to take this shift');
     }
 
     public function test_cant_make_it_links_to_release_for_the_earliest_shift(): void

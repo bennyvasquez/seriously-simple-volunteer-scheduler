@@ -44,7 +44,7 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::redirectUserForTwoFactorAuthenticationUsing(RedirectIfTwoFactorAuthenticatable::class);
 
-        // Deactivated accounts, people who aren't invited yet and accounts without a password can't log in with a password.
+        // Deactivated accounts, people who aren't invited yet and accounts without a password can't sign in with a password.
         // A failed attempt takes the same fixed time (config auth.timebox_duration) whatever the address, so the time it takes can't reveal whether the address has a usable account. A successful one returns as soon as it's done.
         Fortify::authenticateUsing(fn (Request $request) => $this->app->make(Timebox::class)->call(function (Timebox $timebox) use ($request) {
             // A new password attempt cancels any pending login started earlier in this session (including an email-link one). If the attempt fails, nothing stays pending, so a failed attempt can't leave a link-started login in a state that allows an emailed code.
@@ -97,7 +97,7 @@ class FortifyServiceProvider extends ServiceProvider
 
             return array_filter([
                 Limit::perMinute(5)->by($address.'|'.$request->ip()),
-                // A login that worked has signed the person in or left a login waiting for their two-factor code. The password callback clears any waiting login before it checks, so a waiting one here is this request's. A blank address or one that isn't plain has no hourly limit (the form refuses it anyway), so those attempts don't all share one count, the same as the login link and reset link limits.
+                // A login that worked has signed the person in or left a login waiting for their two-factor code. The password callback clears any waiting login before it checks, so a waiting one here is this request's. A blank address or one that isn't plain has no hourly limit (the form refuses it anyway), so those attempts don't all share one count, the same as the sign-in link and reset link limits.
                 $address === '' || ! EmailAddress::isPlain($address) ? null : Limit::perHour(20)->by('login-address|'.$address)->after(fn () => ! Auth::guard(config('fortify.guard'))->check() && ! $request->session()->has('login.id')),
             ]);
         });

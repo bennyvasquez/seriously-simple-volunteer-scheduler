@@ -77,14 +77,14 @@ class EmailChangeLogTest extends TestCase
         $this->save([
             'put_on_shift.subject' => 'You\'re on {area} now',
             'every_email.sign_off' => 'Thanks,',
-            'login_link.intro' => 'Tap the button to log in now.',
+            'login_link.intro' => 'Tap the button to sign in now.',
         ]);
 
         $this->actingAs($this->coordinator)->get(route('change-log.index'))
             ->assertOk()
             ->assertSee('Changed the &quot;Put on a shift&quot; email&#039;s subject', false)
             ->assertSee('Changed every email&#039;s sign-off', false)
-            ->assertSee('Changed the login link email&#039;s opening', false);
+            ->assertSee('Changed the sign-in link email&#039;s opening', false);
     }
 
     public function test_an_entry_for_a_line_no_email_has_any_more_still_reads(): void
@@ -95,7 +95,7 @@ class EmailChangeLogTest extends TestCase
         $this->actingAs($this->coordinator)->get(route('change-log.index'))
             ->assertOk()
             ->assertSee('Changed a line of an email')
-            ->assertSee('Changed a line of the login link email');
+            ->assertSee('Changed a line of the sign-in link email');
     }
 
     public function test_filtering_by_one_email_shows_its_whole_history(): void
@@ -104,7 +104,7 @@ class EmailChangeLogTest extends TestCase
         $this->save(['shift_reminder.intro.regular.date' => 'First try: you\'re on {area} {date}, {time} ({timezone}).']);
         $this->save(['shift_reminder.intro.regular.date' => null]);
         $this->save(['shift_reminder.intro.regular.date' => 'Second try: you\'re on {area} {date}, {time} ({timezone}).']);
-        $this->save(['login_link.intro' => 'Tap the button to log in now.']);
+        $this->save(['login_link.intro' => 'Tap the button to sign in now.']);
         // Another email whose key starts the same way, to show the filter matches the whole email key.
         ChangeLogEntry::record($this->coordinator, 'email_wording.changed', $this->coordinator, ['key' => 'shift_reminders.intro', 'email' => 'shift_reminders'], ['text' => ['old' => 'Old', 'new' => 'Lookalike']]);
         ChangeLogEntry::record($this->coordinator, 'user.invited', $this->robin, ['key' => 'shift_reminder.intro']);
@@ -114,7 +114,7 @@ class EmailChangeLogTest extends TestCase
         $response->assertSee('3 changes to the &quot;Shift reminder&quot; email', false);
         $response->assertSee('First try');
         $response->assertSee('Second try');
-        $response->assertDontSee('log in now');
+        $response->assertDontSee('sign in now');
         $response->assertDontSee('Lookalike');
         $response->assertDontSee('Invited Robin');
         $response->assertSee('<option value="shift_reminder" selected>Shift reminder</option>', false);
@@ -125,12 +125,12 @@ class EmailChangeLogTest extends TestCase
         // The cancelled email's page lists the shift_restored lines, so their edits show in its history. They also show under shift_restored's own.
         $this->save(['shift_restored.body.one' => 'Good news: your shift is back on.']);
         $this->save(['shift_cancelled.body.one' => 'Sorry: your shift was cancelled.']);
-        $this->save(['login_link.intro' => 'Tap the button to log in now.']);
+        $this->save(['login_link.intro' => 'Tap the button to sign in now.']);
 
         $cancelled = $this->actingAs($this->coordinator)->get(route('change-log.index', ['email' => 'shift_cancelled']))->assertOk();
         $cancelled->assertSee('Good news');
         $cancelled->assertSee('Sorry: your shift');
-        $cancelled->assertDontSee('log in now');
+        $cancelled->assertDontSee('sign in now');
 
         $restored = $this->actingAs($this->coordinator)->get(route('change-log.index', ['email' => 'shift_restored']))->assertOk();
         $restored->assertSee('Good news');
@@ -139,11 +139,11 @@ class EmailChangeLogTest extends TestCase
 
     public function test_a_filter_for_an_email_that_isnt_in_the_catalog_is_ignored(): void
     {
-        $this->save(['login_link.intro' => 'Tap the button to log in now.']);
+        $this->save(['login_link.intro' => 'Tap the button to sign in now.']);
 
         $this->actingAs($this->coordinator)->get(route('change-log.index', ['email' => 'nope%']))
             ->assertOk()
-            ->assertSee('log in now');
+            ->assertSee('sign in now');
     }
 
     public function test_the_email_page_links_to_its_history(): void
@@ -155,14 +155,14 @@ class EmailChangeLogTest extends TestCase
 
     public function test_the_email_filter_is_ignored_with_another_kind(): void
     {
-        $this->save(['login_link.intro' => 'Tap the button to log in now.']);
+        $this->save(['login_link.intro' => 'Tap the button to sign in now.']);
         ChangeLogEntry::record($this->coordinator, 'user.invited', $this->robin);
 
         $this->actingAs($this->coordinator)->get(route('change-log.index', ['kind' => 'invitations', 'email' => 'login_link']))
             ->assertOk()
             ->assertSee('1 change in Invitations and accounts')
-            ->assertDontSee('to the &quot;Login link&quot; email', false)
-            ->assertDontSee('log in now')
+            ->assertDontSee('to the &quot;Sign-in link&quot; email', false)
+            ->assertDontSee('sign in now')
             ->assertDontSee('name="email"', false);
     }
 }

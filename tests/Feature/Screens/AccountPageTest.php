@@ -36,7 +36,7 @@ class AccountPageTest extends TestCase
             ->assertSee('Add a password (optional)')
             ->assertSee('action="'.route('account.password.set').'"', false)
             ->assertSee('Save password')
-            ->assertDontSee('Log out to get a new link')
+            ->assertDontSee('Sign out to get a new link')
             ->assertDontSee('Make new recovery codes');
     }
 
@@ -53,7 +53,7 @@ class AccountPageTest extends TestCase
                 ->get(route('account.show'))->assertOk()
                 ->assertSee('Add a password (optional)')
                 ->assertSee('To keep your account safe, we only add a password within 15 minutes of you signing in with an emailed link.')
-                ->assertSee('Log out to get a new link')
+                ->assertSee('Sign out to get a new link')
                 ->assertDontSee('action="'.route('account.password.set').'"', false)
                 ->assertDontSee('Save password');
             $this->flushSession();
@@ -63,7 +63,7 @@ class AccountPageTest extends TestCase
     public function test_the_page_has_its_own_heading_and_links_back_home(): void
     {
         $this->actingAs(User::factory()->create())->get(route('account.show'))
-            ->assertSee('<h1>Login and security</h1>', false)
+            ->assertSee('<h1>Sign-in and security</h1>', false)
             ->assertSee('Back to home')
             ->assertDontSee('Back to Me');
     }
@@ -80,12 +80,12 @@ class AccountPageTest extends TestCase
         $volunteer = User::factory()->create();
 
         $this->actingAs($volunteer)->get(route('account.show'))
-            ->assertSee('Changing your password logs you out on your other phones and computers. You stay logged in here.');
+            ->assertSee('Changing your password signs you out on your other phones and computers. You stay signed in here.');
         $this->actingAs($volunteer)->withSession(['auth.password_confirmed_at' => time()])->get(route('account.email.edit'))
-            ->assertSee('Opening it logs you out on every phone and computer except the one you open it on.');
+            ->assertSee('Opening it signs you out on every phone and computer except the one you open it on.');
         auth()->logout();
         $this->get(route('password.reset', ['token' => 'not-a-real-token', 'email' => 'sam@example.org']))
-            ->assertSee('any phone or computer that was logged in to your account is logged out', false);
+            ->assertSee('any phone or computer that was signed in to your account is signed out', false);
     }
 
     public function test_a_lead_sees_password_and_second_step(): void
@@ -255,8 +255,8 @@ class AccountPageTest extends TestCase
         $volunteer = User::factory()->create();
         $button = '<form method="POST" action="'.route('logout').'">';
 
-        $this->actingAs($volunteer)->get(route('home'))->assertSee($button, false)->assertSee('Log out');
-        $this->actingAs($volunteer)->get(route('account.show'))->assertSee($button, false)->assertSee('Log out');
+        $this->actingAs($volunteer)->get(route('home'))->assertSee($button, false)->assertSee('Sign out');
+        $this->actingAs($volunteer)->get(route('account.show'))->assertSee($button, false)->assertSee('Sign out');
     }
 
     public function test_setting_a_first_password_twice_goes_back_to_the_account_page(): void
@@ -275,7 +275,7 @@ class AccountPageTest extends TestCase
         $lead = $this->leadWithTwoFactor();
 
         $response = $this->actingAs($lead)->withSession(['status' => 'recovery-codes-generated'])->get(route('account.show'))
-            ->assertSee('<div class="bar-name">Login and security</div>', false)->assertDontSee('Secure your account');
+            ->assertSee('<div class="bar-name">Sign-in and security</div>', false)->assertDontSee('Secure your account');
 
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
     }
