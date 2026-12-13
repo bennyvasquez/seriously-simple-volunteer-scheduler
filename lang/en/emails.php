@@ -537,8 +537,12 @@ return [
                 // The first line when it was several shifts, above the list. No variables.
                 'other' => 'Nobody has claimed these shifts yet. When someone does, we\'ll email you.',
             ],
-            // The last line. No variables. When the area has leads, a sentence from the knows lines below follows it, with a space between.
-            'reach_out' => 'If nobody claims the shift, please check with the volunteer coordinators before you come in.',
+            // The last line when it was one shift. No variables. When the area has leads, a sentence from the knows lines below follows it, with a space between.
+            'reach_out' => [
+                'one' => 'If nobody claims the shift, please check with the volunteer coordinators before you come in.',
+                // The same, when it was several shifts. No variables.
+                'other' => 'If nobody claims these shifts, please check with the volunteer coordinators before you come in.',
+            ],
             'knows' => [
                 // Added after the last line when one lead is named. {leads} is the lead's name and role, such as Alex (Shift lead).
                 'one' => '{leads} knows.',

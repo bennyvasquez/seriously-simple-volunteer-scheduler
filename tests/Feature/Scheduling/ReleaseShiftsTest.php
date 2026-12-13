@@ -690,7 +690,7 @@ class ReleaseShiftsTest extends TestCase
             return $notification->notice === ShadowSpotNotice::StillUncovered
                 && $mail->subject === 'Your shadow shifts tomorrow might be missing a leader'
                 && count($notification->shifts) === 2
-                && str_contains($this->text($mail), 'Alex L. (Shift lead) knows.');
+                && str_contains($this->text($mail), 'If nobody claims these shifts, please check with the volunteer coordinators before you come in. Alex L. (Shift lead) knows.');
         });
         Notification::assertSentToTimes($this->morgan, CoverRequestNotification::class, 1);
         Notification::assertSentTo($this->morgan, CoverRequestNotification::class, fn (CoverRequestNotification $notification) => count($notification->shifts) === 2);
@@ -983,6 +983,26 @@ class ReleaseShiftsTest extends TestCase
         Notification::assertSentTo($casey, ShadowSpotNotification::class, fn (ShadowSpotNotification $notification) => $notification->notice === ShadowSpotNotice::StillUncovered
             && str_contains($this->text($notification->toMail($casey)), 'Alex L. (Shift lead) knows.'));
         Notification::assertSentToTimes($this->morgan, ShiftsReleasedNotification::class, 1);
+    }
+
+    public function test_the_covered_email_leaves_out_a_shift_the_person_is_back_on(): void
+    {
+        $shared = $this->robinOn('2026-10-22');
+        $shared->update(['people_needed' => 2]);
+        Assignment::create(['shift_id' => $shared->id, 'user_id' => $this->sam->id, 'type' => AssignmentType::Regular]);
+        $other = $this->robinOn('2026-10-29');
+        app(ReleaseShifts::class)->one($this->sam, $shared->fresh(), null);
+        $this->travel(1)->minutes();
+        app(ReleaseShifts::class)->range($this->robin, '2026-10-22', '2026-10-29', null);
+        // Claiming it back fills the oldest request, Sam's, so Robin's own stays open.
+        app(TakeShift::class)->handle($this->robin, $shared->fresh(), TakeHow::JustThisDate);
+        $this->assertTrue(CoverRequest::query()->open()->where('shift_id', $shared->id)->where('released_by', $this->robin->id)->exists());
+        Notification::fake();
+
+        app(TakeShift::class)->handle($this->morgan, $other->fresh(), TakeHow::JustThisDate);
+
+        $text = $this->text(Notification::sent($this->robin, ShiftCoveredNotification::class)->sole()->toMail($this->robin));
+        $this->assertStringNotContainsString('Of the shifts you released', $text);
     }
 
     public function test_the_releaser_email_lists_shadow_spots_left_in_the_same_range(): void

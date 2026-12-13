@@ -136,6 +136,8 @@ class VolunteerScreensTest extends TestCase
         $response->assertSeeInOrder(['Open shifts you can claim', 'Thursday, October 22', 'Needs cover', 'Friday, October 16', 'Saturday, October 17', 'Sunday, October 18', 'Sunday, October 25', 'No regular']);
         $response->assertSee('href="'.url('/shifts/'.$coverShift->id.'/take').'"', false);
         $response->assertSee('Claim this shift');
+        // Nobody on the list is named, so nothing says who released it.
+        $response->assertDontSee('Robin');
 
         $open = app(HomeController::class)->openShifts($this->sam);
         $this->assertSame([$coverShift->id], $open->filter(fn (Shift $shift) => $shift->needs_cover)->pluck('id')->all());
@@ -564,6 +566,15 @@ class VolunteerScreensTest extends TestCase
         $response = $this->page($this->sam, route('shifts.take', $shift));
         $response->assertSeeInOrder(['<h1>Can you cover this one?</h1>', 'Thursday, October 22', 'Front desk, 6:30 to 9:30pm', 'This shift needs to be covered. You\'d claim this date only.', 'Shadowing: Jo', 'Note from Robin E.', 'The register key is in the top drawer.', 'Claim this shift', 'Not this time'], false);
         $response->assertDontSee('type="radio"', false)->assertSee('name="how" value="date"', false)->assertDontSee('Trainee');
+    }
+
+    public function test_the_claim_page_for_a_request_with_no_note_names_nobody(): void
+    {
+        $shift = $this->shift('2026-10-22');
+        $this->on($shift, $this->robin);
+        app(ReleaseShifts::class)->one($this->robin, $shift, null);
+
+        $this->page($this->sam, route('shifts.take', $shift))->assertSee('This shift needs to be covered.')->assertDontSee('Robin');
     }
 
     public function test_the_take_page_for_a_slot_with_no_regular_offers_three_choices_none_picked(): void

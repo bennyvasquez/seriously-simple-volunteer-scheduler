@@ -200,13 +200,18 @@ final class CoverFill
     }
 
     /**
-     * The shifts this person released that still need someone, soonest first: ahead, not cancelled, and with an open place their request stands for (the oldest openPlaces() requests on a shift, the ones CoverLadder::openRequestsLocked() counts).
+     * The shifts this person released that still need someone, soonest first: ahead, not cancelled, and with an open place their request stands for (the oldest openPlaces() requests on a shift, the ones CoverLadder::openRequestsLocked() counts). A shift they're back on is left out. Someone who isn't cleared gets none: a coordinator released their shifts by moving them back to shadowing, and the claim page would refuse them.
      *
      * @return Collection<int, Shift>
      */
     private static function stillWaiting(User $releaser): Collection
     {
+        if (! User::query()->whereKey($releaser->id)->whereNotNull('cleared_at')->exists()) {
+            return new Collection;
+        }
+
         return Shift::query()->active()->where('starts_at', '>', now())
+            ->whereDoesntHave('assignments', fn (Builder $assignments) => $assignments->where('user_id', $releaser->id))
             ->whereHas('coverRequests', fn (Builder $requests) => $requests->whereNull('filled_at')->where('released_by', $releaser->id))
             ->with(['area', 'assignments', 'coverRequests' => fn ($requests) => $requests->whereNull('filled_at')->orderBy('created_at')->orderBy('id')])
             ->orderBy('starts_at')->orderBy('id')->get()

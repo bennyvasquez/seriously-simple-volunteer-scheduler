@@ -7,11 +7,13 @@ use App\Actions\Accounts\MoveBackToShadowing;
 use App\Actions\Scheduling\AddRegular;
 use App\Actions\Scheduling\CreateOneTimeShift;
 use App\Actions\Scheduling\GenerateShifts;
+use App\Actions\Scheduling\TakeShift;
 use App\ChangeLog\Describe;
 use App\Cover\CoverLadder;
 use App\Cover\ShadowProgress;
 use App\Enums\AssignmentType;
 use App\Enums\Role;
+use App\Enums\TakeHow;
 use App\Models\Area;
 use App\Models\Assignment;
 use App\Models\ChangeLogEntry;
@@ -24,6 +26,7 @@ use App\Models\WeeklySlot;
 use App\Notifications\CoverRequestNotification;
 use App\Notifications\CoverUrgentNotification;
 use App\Notifications\MovedBackNotification;
+use App\Notifications\ShiftCoveredNotification;
 use App\Notifications\ShiftsReleasedNotification;
 use Carbon\CarbonImmutable;
 use DomainException;
@@ -501,5 +504,20 @@ class MoveBackTest extends TestCase
             ->assertSeeText('Morgan E. is a regular, but none of their shifts are on the calendar yet')
             ->assertSeeTextInOrder(['Keep them', 'Morgan E. stays the regular on Thursdays, Front desk.', 'Release them', 'Morgan E. stops being the regular on Thursdays, Front desk.'])
             ->assertDontSeeText('They go out as cover requests');
+    }
+
+    public function test_someone_moved_back_isnt_told_about_shifts_they_didnt_release(): void
+    {
+        $this->morgansThursdays();
+        app(MoveBackToShadowing::class)->handle($this->coordinator, $this->morgan, true, null);
+        $open = Shift::query()->whereHas('coverRequests', fn ($requests) => $requests->whereNull('filled_at'))->orderBy('starts_at')->get();
+        $this->assertGreaterThan(1, $open->count());
+        Notification::fake();
+
+        app(TakeShift::class)->handle($this->robin, $open->first(), TakeHow::JustThisDate);
+
+        $text = $this->text(Notification::sent($this->morgan, ShiftCoveredNotification::class)->sole()->toMail($this->morgan));
+        $this->assertStringNotContainsString('Of the shifts you released', $text);
+        $this->assertStringNotContainsString('/take', $text);
     }
 }

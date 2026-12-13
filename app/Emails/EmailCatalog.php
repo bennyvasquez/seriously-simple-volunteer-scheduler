@@ -472,7 +472,8 @@ final class EmailCatalog
                 'still_uncovered.subject.other' => ['Subject when nobody has claimed them', 'Shows when several shadow shifts still have nobody to shadow'],
                 'still_uncovered.intro.one' => ['Opening when nobody has claimed it', 'Shows when one shadow shift still has nobody to shadow'],
                 'still_uncovered.intro.other' => ['Opening when nobody has claimed them', 'Shows when several still have nobody, above the list'],
-                'still_uncovered.reach_out' => ['Last line when nobody has claimed it', 'Shows in both of those emails'],
+                'still_uncovered.reach_out.one' => ['Last line when nobody has claimed it', 'Shows when one shadow shift still has nobody to shadow'],
+                'still_uncovered.reach_out.other' => ['Last line when nobody has claimed them', 'Shows when several still have nobody'],
                 'still_uncovered.knows.one' => ['One lead knows', 'Added after the last line when the area has one lead'],
                 'still_uncovered.knows.other' => ['Several leads know', 'Added after the last line when the area has several leads'],
             ], ['count' => '2'], [
@@ -480,9 +481,9 @@ final class EmailCatalog
                 'On hold, several shifts' => [['on_hold.subject.other', 'on_hold.intro.other', 'on_hold.outro.other']],
                 'Back on, one shift' => [['back_on.subject.one', 'back_on.intro.one', 'back_on.action']],
                 'Back on, several shifts' => [['back_on.subject.other', 'back_on.intro.other']],
-                'Still nobody to shadow, one shift' => [['still_uncovered.subject.one', 'still_uncovered.intro.one', 'still_uncovered.reach_out']],
-                'Still nobody to shadow, one shift, with a lead' => [['still_uncovered.subject.one', 'still_uncovered.intro.one', 'still_uncovered.reach_out', 'still_uncovered.knows.one']],
-                'Still nobody to shadow, several shifts, with leads' => [['still_uncovered.subject.other', 'still_uncovered.intro.other', 'still_uncovered.reach_out', 'still_uncovered.knows.other'], ['leads' => 'Alex (Shift lead) and Jo (Shift lead)']],
+                'Still nobody to shadow, one shift' => [['still_uncovered.subject.one', 'still_uncovered.intro.one', 'still_uncovered.reach_out.one']],
+                'Still nobody to shadow, one shift, with a lead' => [['still_uncovered.subject.one', 'still_uncovered.intro.one', 'still_uncovered.reach_out.one', 'still_uncovered.knows.one']],
+                'Still nobody to shadow, several shifts, with leads' => [['still_uncovered.subject.other', 'still_uncovered.intro.other', 'still_uncovered.reach_out.other', 'still_uncovered.knows.other'], ['leads' => 'Alex (Shift lead) and Jo (Shift lead)']],
             ]),
             self::email('cleared', 'Cleared for regular shifts', self::SHADOW, 'When a coordinator clears a volunteer to claim regular shifts. It goes to that volunteer.', [
                 'subject' => ['Subject', null],
