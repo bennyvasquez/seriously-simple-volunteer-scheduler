@@ -202,7 +202,7 @@ class TakeShiftTest extends TestCase
 
             return $mail->subject === 'You\'re on Front desk, Thursday, October 22'
                 && str_contains($text, 'Hi Jordan, thanks for helping out!')
-                && str_contains($text, 'Thursday, October 22, 6:30 to 9:30pm, Front desk.')
+                && str_contains($text, 'Thursday, October 22, 6:30 to 9:30pm (Eastern Time), Front desk.')
                 && str_contains($text, 'Note from Robin E.: The key is in the drawer.')
                 && str_contains($text, 'Casey E. is shadowing.');
         });
@@ -222,7 +222,7 @@ class TakeShiftTest extends TestCase
             $mail = $notification->toMail($this->lead);
 
             return $mail->subject === 'Covered: Front desk on Thursday, October 22'
-                && str_contains($this->text($mail), 'Jordan E. is covering Robin E.\'s Front desk shift on Thursday, October 22, 6:30 to 9:30pm.')
+                && str_contains($this->text($mail), 'Jordan E. is covering Robin E.\'s Front desk shift on Thursday, October 22, 6:30 to 9:30pm (Eastern Time).')
                 && $mail->actionText === 'Open the shift'
                 && $mail->actionUrl === route('calendar.shift', $shift);
         });
@@ -291,7 +291,7 @@ class TakeShiftTest extends TestCase
 
             return str_contains($text, 'Hi Robin, you\'re back on.') && ! str_contains($text, 'Note from');
         });
-        Notification::assertSentTo($this->lead, ShiftTakenLeadNotification::class, fn (ShiftTakenLeadNotification $notification) => str_contains($this->text($notification->toMail($this->lead)), 'Robin E. claimed back their Front desk shift on Thursday, October 22, 6:30 to 9:30pm.'));
+        Notification::assertSentTo($this->lead, ShiftTakenLeadNotification::class, fn (ShiftTakenLeadNotification $notification) => str_contains($this->text($notification->toMail($this->lead)), 'Robin E. claimed back their Front desk shift on Thursday, October 22, 6:30 to 9:30pm (Eastern Time).'));
     }
 
     public function test_several_open_requests_are_filled_oldest_first(): void
@@ -335,7 +335,7 @@ class TakeShiftTest extends TestCase
             $mail = $notification->toMail($this->lead);
 
             return $mail->subject === 'Jordan E. claimed Front desk on Thursday, October 22'
-                && str_contains($this->text($mail), 'Jordan E. claimed the open Front desk shift on Thursday, October 22, 6:30 to 9:30pm.');
+                && str_contains($this->text($mail), 'Jordan E. claimed the open Front desk shift on Thursday, October 22, 6:30 to 9:30pm (Eastern Time).');
         });
         Notification::assertNothingSentTo($this->coordinator);
     }
@@ -399,7 +399,7 @@ class TakeShiftTest extends TestCase
 
             return $mail->subject === 'You\'re on Front desk, Thursday, October 22'
                 && str_contains($text, 'You\'re now the Thursday regular for Front desk, starting Thursday, October 22.')
-                && str_contains($text, 'Thursday, October 22, 6:30 to 9:30pm, Front desk.')
+                && str_contains($text, 'Thursday, October 22, 6:30 to 9:30pm (Eastern Time), Front desk.')
                 && str_contains($text, 'You\'re not on Thursday, October 29 because you\'re already on another shift then.')
                 && str_contains($text, 'You\'re not on Thursday, November 12 because they already have the people they need.');
         });
@@ -481,7 +481,7 @@ class TakeShiftTest extends TestCase
             $text = $this->text($mail);
 
             return $mail->subject === 'Covered: Front desk on Thursday, October 29'
-                && str_contains($text, 'Jordan E. is covering Sam E.\'s Front desk shift on Thursday, October 29, 6:30 to 9:30pm.')
+                && str_contains($text, 'Jordan E. is covering Sam E.\'s Front desk shift on Thursday, October 29, 6:30 to 9:30pm (Eastern Time).')
                 && str_contains($text, 'Jordan E. is now the Thursday regular from Thursday, October 29.');
         });
     }

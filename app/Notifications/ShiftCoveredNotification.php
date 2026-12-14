@@ -38,7 +38,7 @@ class ShiftCoveredNotification extends Notification
     /** @param  Collection<int, Shift>  $shifts  The releaser's other released shifts that still need someone, with their areas loaded. */
     public function stillWaiting(Collection $shifts): self
     {
-        $this->stillWaiting = $shifts->map(fn (Shift $shift) => ['text' => data_get($shift, 'area.name').', '.$shift->whenText(), 'url' => route('shifts.take', $shift)])->values()->all();
+        $this->stillWaiting = $shifts->map(fn (Shift $shift) => ['text' => data_get($shift, 'area.name').', '.TimeZoneText::afterOnly($shift->whenText(), $shifts->count()), 'url' => route('shifts.take', $shift)])->values()->all();
 
         return $this;
     }
@@ -69,6 +69,10 @@ class ShiftCoveredNotification extends Notification
 
             foreach ($this->stillWaiting as $shift) {
                 $mail->line(EmailText::line('shift_covered.shift_link', ['shift_link' => EmailText::link($shift['text'], $shift['url'])]));
+            }
+
+            if (count($this->stillWaiting) > 1) {
+                $mail->line(TimeZoneText::allTimes('shift_covered'));
             }
         }
 

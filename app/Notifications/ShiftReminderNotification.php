@@ -10,7 +10,6 @@ use App\Models\Shift;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\HtmlString;
-use IntlTimeZone;
 
 /**
  * The reminder before a shift (spec section 10). Sent once to each person on the shift who can sign in and hasn't turned reminders off. Says whether the shift is today, tomorrow or on a date, worked out from the organization's date when the email is made, and names the organization's time zone in the body. `$others` and `$shadows` are short names (people on the shift other than this person, and shadows other than this person). `$changeBatch` is the batch of this person's open time change notice for the shift, when they haven't answered it, which adds the same two buttons the change email has. "Can't make it" is offered when the person is on the shift, which is the shift panel's own condition (ShiftController::volunteerAction()), except in two cases. With an open time change notice it's left out, because "I can't make the new time" and the answer page already offer it. And a shadow on a shift with no regulars (`Shift::filledCount() === 0`, the test CoverLadder uses for "nobody to shadow") has their spot on hold (spec section 8.2), so the email says nobody is there to shadow and to stay home if nobody takes it, with no button.
@@ -52,7 +51,7 @@ class ShiftReminderNotification extends Notification
         $date = $start->format('l, F j');
         $this->subject = EmailText::line('shift_reminder.subject.'.$when, ['area' => $area, 'date' => $date, 'time' => $time]);
         $role = $assignment->type === AssignmentType::Shadow ? 'shadow' : 'regular';
-        $this->intro = EmailText::line('shift_reminder.intro.'.$role.'.'.$when, ['area' => $area, 'date' => $date, 'time' => $time, 'timezone' => self::timezoneName($timezone)]);
+        $this->intro = EmailText::line('shift_reminder.intro.'.$role.'.'.$when, ['area' => $area, 'date' => $date, 'time' => $time, 'timezone' => TimeZoneText::name($timezone)]);
 
         if ($shift->title !== null && $shift->title !== '') {
             $this->intro = EmailText::join($this->intro, "\n\n", PlainText::line($shift->title));
@@ -66,14 +65,6 @@ class ShiftReminderNotification extends Notification
         if ($changeBatch !== null) {
             $this->stillWorksUrl = route('changes.show', $changeBatch);
         }
-    }
-
-    /** "Eastern Time" for America/Detroit, or the identifier when the system has no name for it. */
-    public static function timezoneName(string $timezone): string
-    {
-        $name = IntlTimeZone::createTimeZone($timezone)?->getDisplayName(false, IntlTimeZone::DISPLAY_LONG_GENERIC, 'en_US');
-
-        return is_string($name) && $name !== '' ? $name : $timezone;
     }
 
     public function via(object $notifiable): array

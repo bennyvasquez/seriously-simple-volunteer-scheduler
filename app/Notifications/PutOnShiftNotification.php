@@ -16,7 +16,7 @@ class PutOnShiftNotification extends Notification
     public function __construct(Shift $shift)
     {
         $this->area = $shift->area->name;
-        $this->when = $shift->whenText();
+        $this->when = TimeZoneText::after($shift->whenText());
     }
 
     public function via(object $notifiable): array

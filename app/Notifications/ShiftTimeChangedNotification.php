@@ -133,6 +133,7 @@ class ShiftTimeChangedNotification extends Notification
         return (new MailMessage)->subject($this->subject)->greeting(EmailText::line('shift_time_changed.greeting', ['first_name' => $notifiable->firstName()]))->markdown('mail.change-notice', [
             'intro' => $this->intro,
             'lines' => $this->lines,
+            'allTimes' => TimeZoneText::allTimes('shift_time_changed'),
             'titleLines' => $this->titleLines,
             'question' => EmailText::line('shift_time_changed.question'),
             'stillWorksLabel' => EmailText::line('shift_time_changed.still_works'),

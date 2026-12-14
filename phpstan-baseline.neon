@@ -2725,12 +2725,6 @@ parameters:
 			path: app/Notifications/ShiftReminderNotification.php
 
 		-
-			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: app/Notifications/ShiftReminderNotification.php
-
-		-
 			message: '#^Cannot call method setTimezone\(\) on string\.$#'
 			identifier: method.nonObject
 			count: 2
@@ -2752,12 +2746,6 @@ parameters:
 			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\AssignmentType\:\:Shadow will always evaluate to false\.$#'
 			identifier: identical.alwaysFalse
 			count: 2
-			path: app/Notifications/ShiftReminderNotification.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type IntlTimeZone\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
 			path: app/Notifications/ShiftReminderNotification.php
 
 		-

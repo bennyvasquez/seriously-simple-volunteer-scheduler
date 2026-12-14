@@ -23,8 +23,9 @@ class ShiftCancelledNotification extends Notification
      */
     public function __construct(Collection $shifts, public string $reason, ?Collection $restored = null)
     {
-        $this->shifts = $shifts->map(fn (Shift $shift) => EmailText::line('shift_cancelled.shift_phrase', ['area' => $shift->area->name, 'when' => $shift->whenText()]))->values()->all();
-        $this->restored = ($restored ?? collect())->map(fn (Shift $shift) => EmailText::line('shift_restored.shift_phrase', ['area' => $shift->area->name, 'when' => $shift->whenText()]))->values()->all();
+        $times = $shifts->count() + ($restored?->count() ?? 0);
+        $this->shifts = $shifts->map(fn (Shift $shift) => EmailText::line('shift_cancelled.shift_phrase', ['area' => $shift->area->name, 'when' => TimeZoneText::afterOnly($shift->whenText(), $times)]))->values()->all();
+        $this->restored = ($restored ?? collect())->map(fn (Shift $shift) => EmailText::line('shift_restored.shift_phrase', ['area' => $shift->area->name, 'when' => TimeZoneText::afterOnly($shift->whenText(), $times)]))->values()->all();
     }
 
     public function via(object $notifiable): array
@@ -48,7 +49,7 @@ class ShiftCancelledNotification extends Notification
             }
         }
 
-        return $mail;
+        return count($this->shifts) + count($this->restored) > 1 ? $mail->line(TimeZoneText::allTimes('shift_cancelled')) : $mail;
     }
 
     /**

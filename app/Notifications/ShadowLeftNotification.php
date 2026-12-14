@@ -20,7 +20,7 @@ class ShadowLeftNotification extends Notification
     {
         $this->shifts = $shifts->map(fn (Shift $shift) => [
             'area' => $shift->area->name,
-            'when' => $shift->whenText(),
+            'when' => TimeZoneText::afterOnly($shift->whenText(), $shifts->count()),
             'url' => route('calendar.shift', $shift),
         ])->values()->all();
     }
@@ -53,6 +53,8 @@ class ShadowLeftNotification extends Notification
         foreach ($this->shifts as $shift) {
             $mail->line(EmailText::line('shadow_left.shift_link', ['shift_link' => EmailText::link($shift['area'].', '.$shift['when'], $shift['url'])]));
         }
+
+        $mail->line(TimeZoneText::allTimes('shadow_left'));
 
         return $this->withNote($mail)->line(EmailText::line('shadow_left.outro'));
     }

@@ -121,7 +121,7 @@ return [
     'put_on_shift' => [
         // The subject of the email sent to someone a coordinator or lead put on a shift. {area} is the area's name, such as Front desk.
         'subject' => 'You\'re on a {area} shift',
-        // The only line. {area} is the area's name. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm. {my_shifts_link} is a link to All my shifts. The link is built in code, so it can move but can't be left out.
+        // The only line. {area} is the area's name. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm (Eastern Time). {my_shifts_link} is a link to All my shifts. The link is built in code, so it can move but can't be left out.
         'body' => 'You\'re on the {area} shift on {when}. If you can\'t make it, go to {my_shifts_link} and press Can\'t make it, or let your coordinator know.',
     ],
 
@@ -142,15 +142,17 @@ return [
             'other' => 'You\'ve been removed from {count} shifts',
         ],
         'intro' => [
-            // The first line when it was one shift. {shift} is the shift in words, such as Front desk shift on Thursday, October 22, 6:30 to 9:30pm.
+            // The first line when it was one shift. {shift} is the shift in words, such as Front desk shift on Thursday, October 22, 6:30 to 9:30pm (Eastern Time).
             'one' => 'You\'re no longer on the {shift}.',
             // The first line when it was several shifts, above the list of them. No variables.
             'other' => 'You\'re no longer on these shifts:',
         ],
-        // The shift in words, used wherever the removed from shifts email lists a shift. {area} is the area's name. {when} is the day and time, such as Thursday, October 22, 6:30 to 9:30pm.
+        // The shift in words, used wherever the removed from shifts email lists a shift. {area} is the area's name. {when} is the day and time, such as Thursday, October 22, 6:30 to 9:30pm (Eastern Time). The time zone is left out when the email gives several times.
         'shift_phrase' => '{area} shift on {when}',
         // One line per shift in the list, when it was several shifts. {shift} is the shift in words, such as Front desk shift on Thursday, October 22, 6:30 to 9:30pm.
         'shift_item' => 'The {shift}.',
+        // Shown when the email gives several times. {timezone} is the organization's time zone, such as Eastern Time.
+        'all_times' => 'All times are {timezone}.',
         // The last line. No variables.
         'outro' => 'If you didn\'t expect this, ask your coordinator.',
     ],
@@ -160,7 +162,7 @@ return [
         'subject' => 'You\'re shadowing {area} on {date}',
         // The greeting at the top. {first_name} is the shadow's first name.
         'greeting' => 'Hi {first_name},',
-        // The first line. {area} is the area's name. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm.
+        // The first line. {area} is the area's name. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm (Eastern Time).
         'intro' => 'You\'re signed up to shadow {area} on {when}.',
         // Shown only when the shift has regulars to shadow. {names} is their names joined in code, such as Robin R. and Jo K. A full stop is added after it unless the names already end in one, so this line has none.
         'regulars' => 'You\'ll shadow {names}',
@@ -171,7 +173,7 @@ return [
     'shadow_signed_up_lead' => [
         // The subject of the email sent to an area's leads when someone signs up to shadow. {shadow} is the shadow's first name and last initial. {area} is the area's name. {date} is the day, such as Thursday, October 22.
         'subject' => '{shadow} is shadowing {area}, {date}',
-        // The first line. {shadow} is the shadow's first name and last initial. {area} is the area's name. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm.
+        // The first line. {shadow} is the shadow's first name and last initial. {area} is the area's name. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm (Eastern Time).
         'intro' => '{shadow} signed up to shadow {area} on {when}.',
         'regulars' => [
             // Shown when one regular is on the shift. {names} is that person's name.
@@ -186,7 +188,7 @@ return [
     'made_regular' => [
         // The subject of the email sent to someone made a regular on a weekly slot. {area} is the area's name.
         'subject' => 'You\'re now a regular for {area}',
-        // The first line. {area} is the area's name. {slot} describes the slot, such as Thursdays, 6:30 to 9:30pm. {how} is every_week or every_other_week below. {starting_on} is the first day, such as Thursday, October 22.
+        // The first line. {area} is the area's name. {slot} describes the slot, such as Thursdays, 6:30 to 9:30pm (Eastern Time). {how} is every_week or every_other_week below. {starting_on} is the first day, such as Thursday, October 22.
         'intro' => 'You\'re now the regular for {area} on {slot}, {how}, starting {starting_on}.',
         'how' => [
             // Goes in {how} above when the slot or the regular is weekly. No variables.
@@ -211,10 +213,12 @@ return [
         'ending' => 'Your last date as the regular for the {area} shift on {weekdays} is {last_date}.',
         // Shown above the list when they were taken off upcoming shifts. No variables.
         'shifts_intro' => 'You\'ve been removed from these shifts:',
-        // The shift in words, used wherever the regular ended email lists a shift. {area} is the area's name. {when} is the day and time, such as Thursday, October 22, 6:30 to 9:30pm.
+        // The shift in words, used wherever the regular ended email lists a shift. {area} is the area's name. {when} is the day and time, such as Thursday, October 22, 6:30 to 9:30pm (Eastern Time). The time zone is left out when the email gives several times.
         'shift_phrase' => '{area} shift on {when}',
         // One line per shift in the list. {shift} is the shift in words, such as Front desk shift on Thursday, October 22, 6:30 to 9:30pm.
         'shift_item' => 'The {shift}.',
+        // Shown when the email gives several times. {timezone} is the organization's time zone, such as Eastern Time.
+        'all_times' => 'All times are {timezone}.',
         // The last line. No variables.
         'outro' => 'If you didn\'t expect this, ask your coordinator.',
     ],
@@ -227,13 +231,15 @@ return [
             'other' => '{shadow} can\'t make {count} shadow shifts',
         ],
         'intro' => [
-            // The first line when it was one shift. {shadow} is the shadow's first name and last initial. {area} is the area's name. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm.
+            // The first line when it was one shift. {shadow} is the shadow's first name and last initial. {area} is the area's name. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm (Eastern Time).
             'one' => '{shadow} can\'t make their shadow shift on {area}, {when}. We\'ve taken them off it, and the shadow spot is open again.',
             // The first line when it was several shifts, above the list. {shadow} is the shadow's first name and last initial.
             'other' => '{shadow} can\'t make these shadow shifts. We\'ve taken them off, and the shadow spots are open again:',
         ],
         // One line per shift in the list, when it was several shifts. {shift_link} is a link to the shift, with the area's name and the date and time as its text, such as "Front desk, Thursday, October 22, 6:30 to 9:30pm". The link is built in code, so it can move but can't be left out.
         'shift_link' => '{shift_link}',
+        // Shown when the email gives several times. {timezone} is the organization's time zone, such as Eastern Time.
+        'all_times' => 'All times are {timezone}.',
         // Shown when the shadow left a note. {shadow} is the shadow's first name and last initial. {note} is what they typed.
         'note' => 'Note from {shadow}: {note}',
         // The label on the button that opens the shift, when it was one shift. No variables.
@@ -257,6 +263,8 @@ return [
         'asked_intro' => 'You\'re off these shifts, and other volunteers were asked to cover them:',
         // Shown above the shifts that still have the people they need. No variables.
         'nobody_asked_intro' => 'You\'re off these shifts, too. They still have the people they need, so nobody was asked to cover:',
+        // Shown when the email gives several times. {timezone} is the organization's time zone, such as Eastern Time.
+        'all_times' => 'All times are {timezone}.',
         // Shown when they were the regular on weekly slots. {slots} is the slots joined in code, such as Thursdays, Front desk; Fridays, Front desk.
         'no_longer_regular' => 'You\'re no longer the regular on {slots}.',
     ],
@@ -276,6 +284,8 @@ return [
         'title_now' => 'It\'s now for {title}.',
         // Added to a shift's line when its title was taken away. {was_title} is the old title.
         'title_removed' => 'It\'s no longer for {was_title}.',
+        // Shown when a shift's time changed. {timezone} is the organization's time zone, such as Eastern Time.
+        'all_times' => 'All times are {timezone}.',
         // The last line. {my_shifts_link} is a link to All my shifts. The link is built in code, so it can move but can't be left out.
         'outro' => 'If you can\'t make it, go to {my_shifts_link} and press Can\'t make it, or let your coordinator know.',
     ],
@@ -290,17 +300,19 @@ return [
         // The subject when the same email also says some shifts are back on. No variables.
         'subject_changes' => 'Changes to your shifts',
         'body' => [
-            // The line when one shift was cancelled. {shift} is the shift in words, such as Front desk shift on Thursday, October 22, 6:30 to 9:30pm. {reason} is the reason a coordinator typed, ended with a full stop if it has none.
+            // The line when one shift was cancelled. {shift} is the shift in words, such as Front desk shift on Thursday, October 22, 6:30 to 9:30pm (Eastern Time). {reason} is the reason a coordinator typed, ended with a full stop if it has none.
             'one' => 'The {shift} is cancelled: {reason} You don\'t need to do anything.',
             // The first line when several were, above the list. {reason} is the reason a coordinator typed, ended with a full stop if it has none.
             'other' => 'These shifts are cancelled: {reason}',
         ],
-        // The shift in words, used wherever the shift cancelled email lists a shift. {area} is the area's name. {when} is the day and time, such as Thursday, October 22, 6:30 to 9:30pm.
+        // The shift in words, used wherever the shift cancelled email lists a shift. {area} is the area's name. {when} is the day and time, such as Thursday, October 22, 6:30 to 9:30pm (Eastern Time). The time zone is left out when the email gives several times.
         'shift_phrase' => '{area} shift on {when}',
         // One line per shift in the list, when several were cancelled. {shift} is the shift in words.
         'shift_item' => 'The {shift}.',
         // The last line when several were cancelled. No variables.
         'outro' => 'You don\'t need to do anything.',
+        // Shown when the email gives several times. {timezone} is the organization's time zone, such as Eastern Time.
+        'all_times' => 'All times are {timezone}.',
     ],
 
     'shift_restored' => [
@@ -311,17 +323,19 @@ return [
             'other' => 'Your {area} shifts are back on',
         ],
         'body' => [
-            // The line when one shift is back on. {shift} is the shift in words, such as Front desk shift on Thursday, October 22, 6:30 to 9:30pm. {my_shifts_link} is a link to All my shifts. The link is built in code, so it can move but can't be left out.
+            // The line when one shift is back on. {shift} is the shift in words, such as Front desk shift on Thursday, October 22, 6:30 to 9:30pm (Eastern Time). {my_shifts_link} is a link to All my shifts. The link is built in code, so it can move but can't be left out.
             'one' => 'The {shift} is back on, and you\'re still on it. If you can\'t make it, go to {my_shifts_link} and press Can\'t make it, or let your coordinator know.',
             // The first line when several are, above the list. No variables.
             'other' => 'These shifts are back on, and you\'re still on them:',
         ],
-        // The shift in words, used wherever the shift restored email lists a shift. {area} is the area's name. {when} is the day and time, such as Thursday, October 22, 6:30 to 9:30pm.
+        // The shift in words, used wherever the shift restored email lists a shift. {area} is the area's name. {when} is the day and time, such as Thursday, October 22, 6:30 to 9:30pm (Eastern Time). The time zone is left out when the email gives several times.
         'shift_phrase' => '{area} shift on {when}',
         // One line per shift in the list, when several are back on. {shift} is the shift in words.
         'shift_item' => 'The {shift}.',
         // The last line when several are back on. {my_shifts_link} is a link to All my shifts. The link is built in code, so it can move but can't be left out.
         'outro' => 'If you can\'t make one, go to {my_shifts_link} and press Can\'t make it, or let your coordinator know.',
+        // Shown when the email gives several times. {timezone} is the organization's time zone, such as Eastern Time.
+        'all_times' => 'All times are {timezone}.',
     ],
 
     'shifts_released' => [
@@ -339,7 +353,7 @@ return [
             // The subject when they released several shifts. {count} is how many.
             'other' => 'You\'re off {count} shifts',
         ],
-        // The first line when it was one shift. {area} is the area's name. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm.
+        // The first line when it was one shift. {area} is the area's name. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm (Eastern Time).
         'off_shift' => 'You\'re off your {area} shift on {when}.',
         // The second line when it was one shift and nobody else was asked to cover it. {area} is the area's name.
         'nobody_asked' => '{area} still has the people it needs during this shift, so nobody else was asked to cover.',
@@ -367,6 +381,8 @@ return [
         'shift_item' => '{area}, {when}',
         // One line in the list for a shift where they only left a shadow spot. {date} is the day, such as Thursday, October 22. {area} is the area's name.
         'shadow_spot_item' => '{date}: shadow spot on {area}',
+        // Shown when the email gives several times. {timezone} is the organization's time zone, such as Eastern Time.
+        'all_times' => 'All times are {timezone}.',
         // Shown once for each shift in the list that still has the people it needs. {area} is the area's name. {date} is the day, such as Thursday, October 22.
         'nobody_asked_on_date' => '{area} still has the people it needs on {date}, so nobody else was asked to cover.',
         // Shown when it was several shifts and other volunteers were asked to cover all of the ones left. No variables.
@@ -396,7 +412,7 @@ return [
         'greeting' => 'Hi {first_name},',
         // The subject of the "Still open" email, sent 72 hours before the shift. {area} is the area's name. {date} is the day, such as Thursday, October 22.
         'subject_still_open' => 'Still open: {area} on {date}',
-        // The first line of the "Still open" email. It doesn't name who released the shift. {area} is the area's name. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm.
+        // The first line of the "Still open" email. It doesn't name who released the shift. {area} is the area's name. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm (Eastern Time).
         'still_open' => 'Nobody has claimed this {area} shift yet. It\'s {when}. Let us know if you can cover it!',
         'subject_gave_up' => [
             // The subject when someone gave up their weekly slot and one date needs covering. {area} is the area's name. {date} is the day, such as Thursday, October 22.
@@ -418,10 +434,12 @@ return [
             // The first line when it was several shifts. It doesn't name who can't make them. {area} is the area's name.
             'other' => 'These {area} shifts need to be covered. Can you claim one?',
         ],
-        // The line for the shift when it was one shift. {area} is the area's name. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm.
+        // The line for the shift when it was one shift. {area} is the area's name. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm (Eastern Time).
         'shift_item' => '{area}, {when}',
         // One line per shift when it was several shifts. {shift_link} is a link to the page to claim the shift, with the area's name and the date and time as its text, such as "Front desk, Thursday, October 22, 6:30 to 9:30pm". The link is built in code, so it can move but can't be left out.
         'shift_link' => '{shift_link}',
+        // Shown when the email gives several times. {timezone} is the organization's time zone, such as Eastern Time.
+        'all_times' => 'All times are {timezone}.',
         // Shown when the person who released the shift left a note. {releaser} is their short name (such as Sam E.). {note} is what they typed.
         'note' => 'Note from {releaser}: {note}',
         // The label on the button that opens the page to claim the shift, when it was one shift. No variables.
@@ -451,10 +469,12 @@ return [
             // The first line when it was several shifts. The 24 hours is fixed, not a variable.
             'other' => 'Nobody has claimed these shifts yet, and they start in less than 24 hours.',
         ],
-        // The second line when it was one shift. {area} is the area's name. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm. {needs} is how many more people it needs, from the needs lines below.
+        // The second line when it was one shift. {area} is the area's name. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm (Eastern Time). {needs} is how many more people it needs, from the needs lines below.
         'shift_line' => '{area}, {when}. {needs}',
         // One line per shift when it was several shifts. {shift_link} is a link to the shift, with the area's name and the date and time as its text, built in code so it can move but can't be left out. {needs} is how many more people it needs, from the needs lines below. {released} is who released it and who was emailed, from the released lines below.
         'shift_link_line' => '{shift_link}. {needs} {released}',
+        // Shown when the email gives several times. {timezone} is the organization's time zone, such as Eastern Time.
+        'all_times' => 'All times are {timezone}.',
         'needs' => [
             // How many more people a shift needs, when it's one. {count} is 1.
             'one' => 'Needs {count} more person.',
@@ -516,7 +536,7 @@ return [
                 'other' => 'Your shadow shifts on {count} dates are back on',
             ],
             'intro' => [
-                // The only line when it was one shift. {taker} is the short name of the person covering, such as Jordan P. {area} is the area's name. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm.
+                // The only line when it was one shift. {taker} is the short name of the person covering, such as Jordan P. {area} is the area's name. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm (Eastern Time).
                 'one' => '{taker} is covering, so you\'ll shadow {taker} on {area}, {when}.',
                 // The first line when it was several shifts, above the list. {taker} is the short name of the person covering, such as Jordan P.
                 'other' => '{taker} is covering, so you\'ll shadow {taker} on these shifts:',
@@ -551,6 +571,8 @@ return [
             ],
         ],
         // The list of shifts in the several-shifts emails is built in code, one line each, such as Front desk, Thursday, October 22, 6:30 to 9:30pm.
+        // Shown when the email gives several times. {timezone} is the organization's time zone, such as Eastern Time.
+        'all_times' => 'All times are {timezone}.',
     ],
 
     'shift_taken' => [
@@ -562,7 +584,7 @@ return [
         'greeting_back_on' => 'Hi {first_name}, you\'re back on.',
         // Shown when they became the regular. {how} is how often, such as Thursday or every other Thursday. {area} is the area's name. {date} is the first day, such as Thursday, October 22.
         'regular' => 'You\'re now the {how} regular for {area}, starting {date}.',
-        // The line giving the time. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm. {area} is the area's name.
+        // The line giving the time. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm (Eastern Time). {area} is the area's name.
         'when_area' => '{when}, {area}.',
         // Shown when the person who released the shift left a note. {releaser} is their short name (such as Sam E.). {note} is what they typed.
         'note' => 'Note from {releaser}: {note}',
@@ -583,7 +605,7 @@ return [
     'shift_taken_lead' => [
         // The subject when someone covered a released shift. {area} is the area's name. {date} is the day, such as Thursday, October 22.
         'subject_covered' => 'Covered: {area} on {date}',
-        // The first line when the person who released the shift claimed it back. {taker} is their first name and last initial. {area} is the area's name. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm.
+        // The first line when the person who released the shift claimed it back. {taker} is their first name and last initial. {area} is the area's name. {when} is the date and time, such as Thursday, October 22, 6:30 to 9:30pm (Eastern Time).
         'took_back' => '{taker} claimed back their {area} shift on {when}.',
         // The first line when someone covered a released shift. {taker} is the first name and last initial of the person who claimed it. {releaser} is the short name (first name and last initial, such as Sam E.) of the person who released it. {area} is the area's name. {when} is the date and time.
         'covering' => '{taker} is covering {releaser}\'s {area} shift on {when}.',
@@ -621,6 +643,8 @@ return [
         ],
         // One line for each of those shifts. {shift_link} is a link to the page to claim the shift back, with the area's name and the date and time as its text, such as "Front desk, Thursday, October 22, 6:30 to 9:30pm". The link is built in code, so it can move but can't be left out.
         'shift_link' => '{shift_link}',
+        // Shown below the links when several shifts still need someone. {timezone} is the organization's time zone, such as Eastern Time.
+        'all_times' => 'All times are {timezone}.',
     ],
 
     'shift_time_changed' => [
@@ -628,6 +652,8 @@ return [
         'greeting' => 'Hi {first_name},',
         // The shift in words, used for the cancelled and back on shifts that a closure change adds to this email. {area} is the area's name. {when} is the day and time, such as Thursday, October 22, 6:30 to 9:30pm.
         'shift_phrase' => '{area} shift on {when}',
+        // Shown below the shifts. {timezone} is the organization's time zone, such as Eastern Time.
+        'all_times' => 'All times are {timezone}.',
         'subject' => [
             // The subject when every shift moved to the same time in one area. {area} is the area's name. {time} is the new time, such as 6:30 to 9:30pm.
             'moved' => 'Your {area} shift moved to {time}',
@@ -679,6 +705,8 @@ return [
         'shift' => '{date_bold} {shift_line} {names}',
         // The area, the new time and the old time, used inside the shift lines above. {area} is the area's name. {now} is the new time, such as 6:30 to 9:30pm. {was} is the old time.
         'shift_line' => '{area}, {now} (was {was})',
+        // Shown below the shift. {timezone} is the organization's time zone, such as Eastern Time.
+        'all_times' => 'All times are {timezone}.',
         // The line after the shift. No variables. The 48 hours is fixed.
         'outro' => 'It starts in less than 48 hours. You might check with them that they know.',
         // The label on the button that opens the shift. No variables.

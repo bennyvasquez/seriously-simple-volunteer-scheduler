@@ -203,7 +203,7 @@ class CoverLadderTest extends TestCase
                 $lines = implode("\n", array_merge($mail->introLines, $mail->outroLines));
 
                 return $mail->subject === 'Still open: Front desk on Thursday, October 22'
-                    && str_contains($lines, 'Nobody has claimed this Front desk shift yet. It\'s Thursday, October 22, 6:30 to 9:30pm. Let us know if you can cover it!')
+                    && str_contains($lines, 'Nobody has claimed this Front desk shift yet. It\'s Thursday, October 22, 6:30 to 9:30pm (Eastern Time). Let us know if you can cover it!')
                     && str_contains($lines, 'Note from Robin E.: The key is in the drawer.')
                     && $mail->actionText === 'Claim this shift'
                     && $mail->actionUrl === url('/shifts/'.$shift->id.'/take');
@@ -250,7 +250,7 @@ class CoverLadderTest extends TestCase
 
             return $mail->subject === 'Needs someone soon: Front desk, Thursday, October 22'
                 && str_contains($lines, 'Nobody has claimed this shift yet, and it starts in less than 24 hours.')
-                && str_contains($lines, 'Front desk, Thursday, October 22, 6:30 to 9:30pm. Needs 1 more person.')
+                && str_contains($lines, 'Front desk, Thursday, October 22, 6:30 to 9:30pm (Eastern Time). Needs 1 more person.')
                 && str_contains($lines, 'Robin E. released it on Wednesday, October 14. We emailed 3 volunteers when it was released.')
                 && str_contains($lines, 'It\'s marked urgent on the calendar until someone claims it. From the shift, you can assign someone to it yourself.')
                 && str_contains($lines, 'You\'re getting this because you\'re a shift lead for Front desk.')

@@ -25,7 +25,7 @@ class MadeRegularNotification extends Notification
     public function __construct(WeeklySlot $slot, SlotRegular $regular, public int $shifts)
     {
         $this->area = $slot->area->name;
-        $this->slot = $slot->describe();
+        $this->slot = TimeZoneText::after($slot->describe());
         $this->how = EmailText::line($regular->frequency === SlotFrequency::EveryOtherWeek || $slot->frequency === SlotFrequency::EveryOtherWeek ? 'made_regular.how.every_other_week' : 'made_regular.how.every_week');
         $this->startingOn = ($regular->firstWorkedDate() ?? CarbonImmutable::parse($regular->starts_on->toDateString(), 'UTC'))->format('l, F j');
     }

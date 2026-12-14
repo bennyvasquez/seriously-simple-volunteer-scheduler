@@ -24,7 +24,7 @@ class CoverRequestNotification extends Notification
         $this->shifts = $shifts->map(fn (Shift $shift) => [
             'area' => $shift->area->name,
             'date' => $shift->local_date->format('l, F j'),
-            'when' => $shift->whenText(),
+            'when' => TimeZoneText::afterOnly($shift->whenText(), $shifts->count()),
             // The take page comes in a later task; this is its address.
             'url' => route('shifts.take', $shift),
         ])->values()->all();
@@ -58,6 +58,10 @@ class CoverRequestNotification extends Notification
         if (! $this->stillOpen) {
             foreach ($this->shifts as $shift) {
                 $mail->line($several ? EmailText::line('cover_request.shift_link', ['shift_link' => EmailText::link($shift['area'].', '.$shift['when'], $shift['url'])]) : EmailText::line('cover_request.shift_item', ['area' => $shift['area'], 'when' => $shift['when']]));
+            }
+
+            if ($several) {
+                $mail->line(TimeZoneText::allTimes('cover_request'));
             }
         }
 
