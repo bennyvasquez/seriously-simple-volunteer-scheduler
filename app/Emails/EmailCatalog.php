@@ -432,7 +432,7 @@ final class EmailCatalog
                 'Becoming the regular' => [['subject', 'greeting_thanks', 'regular', 'when_area', 'not_on_other_shift', 'not_on_full', 'action']],
                 'Claiming an open shift' => [['subject', 'greeting_thanks', 'when_area', 'action']],
             ]),
-            self::email('shift_covered', 'Someone is covering your shift', self::COVER, 'When someone claims a shift a volunteer released. It goes to the volunteer who released it, with one email when the person covers several of their dates at once.', [
+            self::email('shift_covered', 'Someone is covering your shift', self::COVER, 'When someone claims a shift a volunteer released, or a coordinator puts someone on it. It goes to the volunteer who released it, with one email when the person covers several of their dates at once.', [
                 'subject.one' => ['Subject', 'Shows when someone is covering one shift'],
                 'subject.other' => ['Subject', 'Shows when someone is covering several shifts'],
                 'greeting' => ['Greeting', null],

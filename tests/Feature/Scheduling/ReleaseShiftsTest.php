@@ -688,7 +688,7 @@ class ReleaseShiftsTest extends TestCase
             $mail = $notification->toMail($casey);
 
             return $notification->notice === ShadowSpotNotice::StillUncovered
-                && $mail->subject === 'Your shadow shifts tomorrow might be missing a leader'
+                && $mail->subject === '2 of your shadow shifts might be missing a leader'
                 && count($notification->shifts) === 2
                 && str_contains($this->text($mail), 'If nobody claims these shifts, please check with the volunteer coordinators before you come in. Alex L. (Shift lead) knows.');
         });

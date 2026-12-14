@@ -214,7 +214,7 @@ class TakeShiftTest extends TestCase
 
             return $mail->subject === 'Jordan E. is covering your Thursday, October 22 shift'
                 && str_contains($text, 'Hi Robin,')
-                && str_contains($text, 'Jordan E. claimed your Front desk shift on Thursday, October 22, so you\'re covered!');
+                && str_contains($text, 'Jordan E. is covering your Front desk shift on Thursday, October 22, so you\'re covered!');
         });
 
         Notification::assertSentToTimes($this->lead, ShiftTakenLeadNotification::class, 1);
@@ -459,7 +459,7 @@ class TakeShiftTest extends TestCase
 
             return $mail->subject === 'Jordan E. is covering 6 of your shifts'
                 && str_contains($text, 'Hi Sam,')
-                && str_contains($text, 'Jordan E. claimed your Front desk shifts on these dates, so you\'re covered!')
+                && str_contains($text, 'Jordan E. is covering your Front desk shifts on these dates, so you\'re covered!')
                 && str_contains($text, 'Thursday, October 29')
                 && str_contains($text, 'Thursday, December 3');
         });

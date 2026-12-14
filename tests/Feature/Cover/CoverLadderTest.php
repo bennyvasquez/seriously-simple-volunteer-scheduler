@@ -319,7 +319,7 @@ class CoverLadderTest extends TestCase
             $lines = implode("\n", $mail->introLines);
 
             return $notification->notice === ShadowSpotNotice::StillUncovered
-                && $mail->subject === 'Your shadow shift tomorrow might be missing a leader'
+                && $mail->subject === 'Your shadow shift on Thursday, October 22 might be missing a leader'
                 && str_contains($lines, 'Nobody has claimed Robin E.\'s Front desk shift on Thursday, October 22 yet. When someone does, we\'ll email you.')
                 && str_contains($lines, 'If nobody claims the shift, please check with the volunteer coordinators before you come in. Alex L. (Shift lead) knows.');
         });

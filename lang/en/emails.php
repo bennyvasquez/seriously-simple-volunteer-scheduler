@@ -526,10 +526,10 @@ return [
         ],
         'still_uncovered' => [
             'subject' => [
-                // The subject when one of their shadow shifts still has nobody to shadow. No variables.
-                'one' => 'Your shadow shift tomorrow might be missing a leader',
-                // The subject when several still have nobody. No variables.
-                'other' => 'Your shadow shifts tomorrow might be missing a leader',
+                // The subject when one of their shadow shifts still has nobody to shadow. {date} is the day, such as Thursday, October 22.
+                'one' => 'Your shadow shift on {date} might be missing a leader',
+                // The subject when several still have nobody. {count} is how many shifts.
+                'other' => '{count} of your shadow shifts might be missing a leader',
             ],
             'intro' => [
                 // The first line when it was one shift. {releaser} is the short name (first name and last initial, such as Sam E.) of the person who released it. {area} is the area's name. {date} is the day, such as Thursday, October 22.
@@ -608,9 +608,9 @@ return [
         'greeting' => 'Hi {first_name},',
         'body' => [
             // The only line when it was one shift. {taker} is the short name (such as Jordan P.) of the person covering. {area} is the area's name. {date} is the day.
-            'one' => '{taker} claimed your {area} shift on {date}, so you\'re covered!',
+            'one' => '{taker} is covering your {area} shift on {date}, so you\'re covered!',
             // The first line when it was several shifts, above the list of dates. {taker} is the short name (such as Jordan P.) of the person covering. {area} is the area's name.
-            'other' => '{taker} claimed your {area} shifts on these dates, so you\'re covered!',
+            'other' => '{taker} is covering your {area} shifts on these dates, so you\'re covered!',
         ],
         // The list of dates in the several-shifts email is built in code, one line each, such as Thursday, October 22.
         'still_waiting' => [

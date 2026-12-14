@@ -90,7 +90,7 @@ class ShadowSpotNotification extends Notification
         }
 
         $mail = (new MailMessage)
-            ->subject(EmailText::choice('shadow_spot.still_uncovered.subject', $count))
+            ->subject(EmailText::choice('shadow_spot.still_uncovered.subject', $count, $vars))
             ->line(EmailText::choice('shadow_spot.still_uncovered.intro', $count, $vars));
 
         // One shift names its lead if it has one. Several shifts name each lead once.
