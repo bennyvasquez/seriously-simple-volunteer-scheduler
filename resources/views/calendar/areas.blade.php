@@ -13,7 +13,7 @@
 @if (session('status'))
 <p role="status" class="cal-status">{{ session('status') }}</p>
 @endif
-<p class="muted">An area is a place or kind of work that needs people, such as Front desk. Every shift belongs to one area.</p>
+<p class="muted">An area is a place or kind of work that needs people, such as Front desk. Each shift belongs to one area.</p>
 
 @if ($areas->isEmpty())
 <p>There are no areas yet.</p>

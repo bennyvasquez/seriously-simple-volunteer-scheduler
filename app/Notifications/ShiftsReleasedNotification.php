@@ -73,7 +73,7 @@ class ShiftsReleasedNotification extends Notification
             }
 
             if (! $shift['nobodyAsked']) {
-                $mail->line(EmailText::choice('shifts_released.take_back', 1));
+                $mail->line(EmailText::choice('shifts_released.take_back', 1, ['schedule_link' => PageLink::schedule()]));
             }
 
             return $mail->action($action, url('/'));
@@ -117,7 +117,7 @@ class ShiftsReleasedNotification extends Notification
         }
 
         if ($asked->isNotEmpty()) {
-            $mail->line(EmailText::choice('shifts_released.take_back', count($this->shifts)));
+            $mail->line(EmailText::choice('shifts_released.take_back', count($this->shifts), ['schedule_link' => PageLink::schedule()]));
         }
 
         return $mail->action($action, url('/'));

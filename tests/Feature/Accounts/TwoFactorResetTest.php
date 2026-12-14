@@ -55,7 +55,7 @@ class TwoFactorResetTest extends TestCase
         $jordan = $this->leadWithTwoFactor(['name' => 'Jordan']);
 
         $this->actingAs($admin)->post(route('people.two-factor.reset', $jordan), ['identity_checked' => '1'])
-            ->assertSessionHas('status', 'Jordan\'s second step is reset. They\'ll set it up again next time they log in.');
+            ->assertSessionHas('status', 'Jordan\'s two-factor authentication is reset. They\'ll set it up again next time they sign in.');
 
         $jordan->refresh();
         $this->assertNull($jordan->two_factor_secret);
@@ -90,7 +90,7 @@ class TwoFactorResetTest extends TestCase
 
         $mail = (new TwoFactorResetNotification($admin))->toMail($jordan);
 
-        $this->assertStringContainsString('Morgan R., an admin at Example Makers, reset the second step for your login. Next time you log in with your password, you\'ll set up your authenticator app again. If you didn\'t ask for this, contact a coordinator right away.', implode(' ', $mail->introLines));
+        $this->assertStringContainsString('Morgan R., an admin at Example Makers, reset your two-factor authentication. That\'s the code from your authenticator app that you type after your password. Next time you sign in with your password, you\'ll set up the app again. If you didn\'t ask for this, contact a coordinator right away.', implode(' ', $mail->introLines));
         $this->assertStringNotContainsString('Rivera', implode(' ', $mail->introLines));
     }
 
@@ -155,7 +155,7 @@ class TwoFactorResetTest extends TestCase
         $this->actingAs($this->adminWithTwoFactor())->get(route('people.security', $jordan))
             ->assertOk()
             ->assertSee($jordan->email)
-            ->assertSee('Login and security')
+            ->assertSee('Sign-in and security')
             ->assertSee('Authenticator app')
             ->assertSee('Connected')
             ->assertSee('Reset Jordan\'s two-factor?', false)

@@ -16,6 +16,7 @@ use App\Notifications\ShiftTakenLeadNotification;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Collection;
 use Throwable;
 
 /**
@@ -139,7 +140,7 @@ final class CoverFill
     }
 
     /**
-     * Folds emails of the same kind to the same person into one, using the notification's merge(): the releaser's "covering" or a shadow's "back on" for several dates of a slot someone took. Kept in the order first sent.
+     * Folds emails of the same kind to the same person into one, using the notification's merge(): the releaser's "covering" or a shadow's "back on" for several dates of a slot someone claimed. Emails naming different people covering stay separate, because each names one person for all its dates. Kept in the order first sent.
      *
      * @param  list<array{0: User, 1: Notification}>  $sends
      * @return list<array{0: User, 1: Notification}>
@@ -149,7 +150,11 @@ final class CoverFill
         $merged = [];
 
         foreach ($sends as [$recipient, $notification]) {
-            $key = $recipient->id.' '.$notification::class.($notification instanceof ShadowSpotNotification ? ' '.$notification->notice->value : '');
+            $key = $recipient->id.' '.$notification::class.match (true) {
+                $notification instanceof ShadowSpotNotification => ' '.$notification->notice->value.' '.$notification->takerFirstName,
+                $notification instanceof ShiftCoveredNotification => ' '.$notification->takerFirstName,
+                default => '',
+            };
 
             if (! isset($merged[$key])) {
                 $merged[$key] = [$recipient, $notification];
@@ -175,7 +180,7 @@ final class CoverFill
     }
 
     /**
-     * Sends each email in turn. One that fails (a bad address, the mail server refusing it) is reported and doesn't stop the ones after it. Every cover email goes through here: releasing, taking, filling and the ladder.
+     * Sends each email in turn. One that fails (a bad address, the mail server refusing it) is reported and doesn't stop the ones after it. Every cover email goes through here: releasing, claiming, filling and the ladder. The releaser's "is covering" email gets the list of their other released shifts here, so it's read after the commit and counts everything this action filled.
      *
      * @param  iterable<array{0: User, 1: Notification}>  $sends
      */
@@ -183,11 +188,35 @@ final class CoverFill
     {
         foreach ($sends as [$recipient, $notification]) {
             try {
+                if ($notification instanceof ShiftCoveredNotification) {
+                    $notification->stillWaiting(self::stillWaiting($recipient));
+                }
+
                 $recipient->notify($notification);
             } catch (Throwable $exception) {
                 report($exception);
             }
         }
+    }
+
+    /**
+     * The shifts this person released that still need someone, soonest first: ahead, not cancelled, and with an open place their request stands for (the oldest openPlaces() requests on a shift, the ones CoverLadder::openRequestsLocked() counts). A shift they're back on is left out. Someone who isn't cleared gets none: a coordinator released their shifts by moving them back to shadowing, and the claim page would refuse them.
+     *
+     * @return Collection<int, Shift>
+     */
+    private static function stillWaiting(User $releaser): Collection
+    {
+        if (! User::query()->whereKey($releaser->id)->whereNotNull('cleared_at')->exists()) {
+            return new Collection;
+        }
+
+        return Shift::query()->active()->where('starts_at', '>', now())
+            ->whereDoesntHave('assignments', fn (Builder $assignments) => $assignments->where('user_id', $releaser->id))
+            ->whereHas('coverRequests', fn (Builder $requests) => $requests->whereNull('filled_at')->where('released_by', $releaser->id))
+            ->with(['area', 'assignments', 'coverRequests' => fn ($requests) => $requests->whereNull('filled_at')->orderBy('created_at')->orderBy('id')])
+            ->orderBy('starts_at')->orderBy('id')->get()
+            ->filter(fn (Shift $shift) => $shift->coverRequests->take($shift->openPlaces())->contains('released_by', $releaser->id))
+            ->values();
     }
 
     /** @return list<User> The shift's shadows, in the order they were put on. */

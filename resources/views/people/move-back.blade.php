@@ -6,7 +6,7 @@
 @section('content')
 <nav aria-label="Breadcrumb" class="muted"><a href="{{ route('people.index') }}">People</a> / <a href="{{ route('people.show', $person) }}">{{ $firstName }}</a> / Move back to shadowing</nav>
 <h1>Move {{ $firstName }} back to shadowing?</h1>
-<p class="muted">{{ $firstName }} won't be able to take regular shifts until a coordinator clears them again. They can still sign up for shadow spots.</p>
+<p class="muted">{{ $firstName }} won't be able to claim regular shifts until a coordinator clears them again. They can still sign up for shadow spots.</p>
 
 @error('move_back')<p class="field-error" id="move-back-error" role="alert">{{ $message }}</p>@enderror
 <form method="POST" action="{{ route('people.move-back.store', $person) }}">

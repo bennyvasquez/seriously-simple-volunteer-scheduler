@@ -46,7 +46,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        // Dusk adds routes such as /_dusk/login/{userId}, which log anyone in as anyone with no password, in every environment but production. composer.json keeps package discovery from loading it, so it's registered here only for the browser tests, which run with APP_ENV=testing. A real server installs without dev packages, so the class isn't there at all.
+        // Dusk adds routes such as /_dusk/login/{userId}, which sign anyone in as anyone with no password, in every environment but production. composer.json keeps package discovery from loading it, so it's registered here only for the browser tests, which run with APP_ENV=testing. A real server installs without dev packages, so the class isn't there at all.
         if ($this->app->environment('testing') && class_exists(DuskServiceProvider::class)) {
             $this->app->register(DuskServiceProvider::class);
         }
@@ -98,10 +98,10 @@ class AppServiceProvider extends ServiceProvider
                 Log::critical('APP_DEBUG was true on a production server, so it was turned off for this request. Set APP_DEBUG=false in .env.');
             }
 
-            // The log mailer writes each whole email, login links and codes included, to the log file, so a real server refuses to send through it. The event's data names the mailer actually used (Laravel's Mailer::send sets it), which covers a mailer picked by name as well as the default.
+            // The log mailer writes each whole email, sign-in links and codes included, to the log file, so a real server refuses to send through it. The event's data names the mailer actually used (Laravel's Mailer::send sets it), which covers a mailer picked by name as well as the default.
             Event::listen(MessageSending::class, function (MessageSending $event) {
                 if (($event->data['mailer'] ?? config('mail.default')) === 'log') {
-                    throw new RuntimeException('Email can\'t be sent through the log mailer on a production server, because it would write login links and codes to the log file. Set MAIL_MAILER in .env to a real mailer such as smtp.');
+                    throw new RuntimeException('Email can\'t be sent through the log mailer on a production server, because it would write sign-in links and codes to the log file. Set MAIL_MAILER in .env to a real mailer such as smtp.');
                 }
             });
         }
@@ -144,7 +144,7 @@ class AppServiceProvider extends ServiceProvider
         // Only admins change organization settings (spec section 6).
         Gate::define('manage-settings', fn (User $user) => $user->isActive() && $user->hasRole(Role::Admin));
 
-        // Three login links in 10 minutes for an address from one IP address, and ten a day for an address from anywhere. The daily limit counts requests from other people too, so reaching it answers exactly like a normal request and sends nothing: a different answer would tell the requester that someone else has been asking for that address. A blank or unusable address skips the daily limit and gets its usual validation message.
+        // Three sign-in links in 10 minutes for an address from one IP address, and ten a day for an address from anywhere. The daily limit counts requests from other people too, so reaching it answers exactly like a normal request and sends nothing: a different answer would tell the requester that someone else has been asking for that address. A blank or unusable address skips the daily limit and gets its usual validation message.
         RateLimiter::for('login-link', function (Request $request) {
             $address = self::typedAddress($request);
 

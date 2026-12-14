@@ -243,7 +243,7 @@ class ClearanceTest extends TestCase
             $mail = $notification->toMail($jamie);
 
             return $mail->subject === 'You\'re cleared for regular shifts'
-                && in_array('Chris C. cleared you to take regular shifts at Example Makerspace. You\'ll now get cover requests when someone can\'t make a shift you could take, and you can take open shifts from Home.', $mail->introLines, true);
+                && html_entity_decode((string) $mail->introLines[0], ENT_QUOTES) === 'Chris C. cleared you to claim regular shifts at Example Makerspace! You\'ll now get cover requests when someone can\'t make a shift you could claim, and you can claim open shifts from [Home]('.route('home').'). Once you\'re on a shift, you\'ll see it there too.';
         });
         Notification::assertCount(1);
     }

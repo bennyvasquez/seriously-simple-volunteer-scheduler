@@ -7,7 +7,7 @@
     $regularCount = $released['regularCount'];
     $askedCount = $released['askedCount'] ?? $regularCount;
     $nobodyAsked = array_values(array_filter($shifts, fn (array $listed) => $listed['nobodyAsked'] ?? false));
-    // The ones someone was asked to cover. Each links to its take page, which works for every role: Home lists open shifts only for volunteers and area leads.
+    // The ones someone was asked to cover. Each links to its claim page, which works for every role: Home lists open shifts only for volunteers and area leads.
     $asked = array_values(array_filter($shifts, fn (array $listed) => ! $listed['shadowSpot'] && ! ($listed['nobodyAsked'] ?? false)));
     $shadows = $released['shadows'];
     $heading = match (true) {
@@ -37,11 +37,11 @@
 @endforeach
 @endif
 @if ($askedCount === 1 && $count === 1)
-<p>We've asked other volunteers to cover your {{ $shifts[0]['area'] }} shift. We'll email you when someone takes it.</p>
+<p>We've asked other volunteers to cover your {{ $shifts[0]['area'] }} shift. We'll email you when someone claims it.</p>
 @elseif ($askedCount > 0 && $nobodyAsked !== [])
-<p>We've asked other volunteers to cover the rest. We'll email you when someone takes one.</p>
+<p>We've asked other volunteers to cover the rest. We'll email you when someone claims one.</p>
 @elseif ($askedCount > 0)
-<p>We've asked other volunteers to cover them. We'll email you when someone takes one.</p>
+<p>We've asked other volunteers to cover the shifts that need someone. We'll email you when someone claims one.</p>
 @endif
 @if ($regularCount < $count)
 <p>{{ $count === 1 ? 'You\'ve left your shadow spot.' : 'You\'ve left your shadow spots.' }} We've let the coordinators know.</p>
@@ -51,12 +51,12 @@
 @endif
 @if ($released['regularLine'])<p class="muted">{{ $released['regularLine'] }}</p>@endif
 @if (count($asked) === 1)
-<p class="muted">Changed your mind? While it's still open, you can <a href="{{ route('shifts.take', $asked[0]['id']) }}">take it back</a>.</p>
+<p class="muted">Changed your mind? While it's still open, you can <a href="{{ route('shifts.take', $asked[0]['id']) }}">claim it back</a>.</p>
 @elseif (count($asked) > 1)
-<p class="muted">Changed your mind? While they're still open, you can take them back:</p>
+<p class="muted">Changed your mind? While they're still open, you can claim them back:</p>
 <ul class="plain-list">
 @foreach ($asked as $listed)
-<li><a href="{{ route('shifts.take', $listed['id']) }}">Take back {{ $listed['date'] }}, {{ $listed['what'] }}</a></li>
+<li><a href="{{ route('shifts.take', $listed['id']) }}">Claim back {{ $listed['date'] }}, {{ $listed['what'] }}</a></li>
 @endforeach
 </ul>
 @endif

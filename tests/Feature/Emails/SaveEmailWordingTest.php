@@ -175,7 +175,7 @@ class SaveEmailWordingTest extends TestCase
         $entries = ChangeLogEntry::query()->where('action', 'email_wording.changed')->orderBy('id')->get();
         $this->assertCount(2, $entries);
         $this->assertSame(['key' => 'login_link.intro', 'email' => 'login_link'], $entries[0]->details);
-        $this->assertSame(['text' => ['old' => 'Tap the button to log in.', 'new' => 'Press the button.']], $entries[0]->changes);
+        $this->assertSame(['text' => ['old' => 'Tap the button to sign in.', 'new' => 'Press the button.']], $entries[0]->changes);
         $this->assertSame($this->coordinator->id, $entries[0]->actor_id);
         $this->assertSame('Chris Coordinator', $entries[0]->actor_name);
         $this->assertSame('login_link.outro', $entries[1]->details['key']);
@@ -186,7 +186,7 @@ class SaveEmailWordingTest extends TestCase
         $this->save(['login_link.intro' => null]);
         $reset = ChangeLogEntry::query()->where('action', 'email_wording.reset')->sole();
         $this->assertSame(['key' => 'login_link.intro', 'email' => 'login_link'], $reset->details);
-        $this->assertSame(['text' => ['old' => 'Press it.', 'new' => 'Tap the button to log in.']], $reset->changes);
+        $this->assertSame(['text' => ['old' => 'Press it.', 'new' => 'Tap the button to sign in.']], $reset->changes);
     }
 
     public function test_saving_unchanged_text_logs_nothing(): void
@@ -241,8 +241,8 @@ class SaveEmailWordingTest extends TestCase
         $sam->notifyNow(new LoginLinkNotification('https://example.org/login/example-token'));
 
         $email = app('mail.manager')->mailer()->getSymfonyTransport()->messages()->last()->getOriginalMessage();
-        $this->assertStringContainsString('Tap the button to log in.', (string) $email->getHtmlBody());
-        $this->assertStringContainsString('Tap the button to log in.', (string) $email->getTextBody());
+        $this->assertStringContainsString('Tap the button to sign in.', (string) $email->getHtmlBody());
+        $this->assertStringContainsString('Tap the button to sign in.', (string) $email->getTextBody());
         $this->assertStringNotContainsString('nonsense', (string) $email->getTextBody());
         Exceptions::assertReported(fn (RuntimeException $e) => str_contains($e->getMessage(), 'login_link.intro') && str_contains($e->getMessage(), '{nonsense}'));
     }

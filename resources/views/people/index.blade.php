@@ -63,7 +63,7 @@
 <div class="people-table-wrap">
 <table class="people-table">
 <thead>
-<tr><th scope="col">Name</th><th scope="col">Roles</th><th scope="col">Invitation</th><th scope="col">Last seen</th><th scope="col">Last login</th></tr>
+<tr><th scope="col">Name</th><th scope="col">Roles</th><th scope="col">Invitation</th><th scope="col">Last seen</th><th scope="col">Last sign-in</th></tr>
 </thead>
 <tbody>
 @foreach ($rows as $row)
@@ -90,7 +90,7 @@
 @endforeach
 </div>
 
-<p class="muted">Last seen is the last time someone opened SSVS. People who stay logged in on their phone may rarely log in, so last seen is the better sign of who's active.</p>
+<p class="muted">Last seen is the last time someone opened SSVS. People who stay signed in on their phone may rarely sign in, so last seen is the better sign of who's active.</p>
 @endif
 
 @if ($people->hasPages())

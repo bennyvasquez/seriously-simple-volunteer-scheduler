@@ -108,6 +108,6 @@ class PasswordLoginTest extends TestCase
 
     public function test_the_login_page_is_a_placeholder_for_now(): void
     {
-        $this->get('/login')->assertOk()->assertSee('Log in');
+        $this->get('/login')->assertOk()->assertSee('Sign in');
     }
 }

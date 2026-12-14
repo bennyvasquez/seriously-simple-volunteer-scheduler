@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * A volunteer takes an open shift (spec section 8.1), whether it's a cover request or any other open place (decision 15). The first person to take the last open place gets it; anyone after them gets ShiftAlreadyTaken ("Someone already took this one."). Other refusals come from CoverEligibility::refusal(), checked under the locks, so someone who just took it in another tab hears "You're already on this shift." The releaser can take their own shift back while it's open (decision 7).
+ * A volunteer takes an open shift (spec section 8.1), whether it's a cover request or any other open place (decision 15). The first person to take the last open place gets it; anyone after them gets ShiftAlreadyTaken ("Someone already claimed this one."). Other refusals come from CoverEligibility::refusal(), checked under the locks, so someone who just took it in another tab hears "You're already on this shift." The releaser can take their own shift back while it's open (decision 7).
  *
  * "Just this date" locks the area, then the shift, reads the person with a shared lock (as PutOnShift does), adds the assignment (assignment.added with `via` "take", about the person) and fills the shift's oldest open cover request through CoverFill::fillLocked(), which locks the requests last. "Every week" and "every other week" make the person the regular from that date through AddRegular's self-claim, which locks the area, the slot, its regulars and its shifts, and fill the oldest open cover request on every date they're now on, inside the same transaction. Dates AddRegular leaves out (another shift then, or already full) are listed in the person's email.
  *
@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\Gate;
  */
 class TakeShift
 {
-    public const TURNED_OFF = 'Your account has been turned off, so you can\'t take shifts.';
+    public const TURNED_OFF = 'Your account has been turned off, so you can\'t claim shifts.';
 
     public function __construct(private AddRegular $addRegular) {}
 
@@ -113,7 +113,7 @@ class TakeShift
         }
 
         if (! in_array($how, $this->choices($shift), true)) {
-            throw new DomainException('You can take this date only.');
+            throw new DomainException('You can claim this date only.');
         }
 
         $slot = $shift->weeklySlot;
@@ -133,7 +133,7 @@ class TakeShift
                     // AddRegular left the date out: it's cancelled, has started, or the person is on it or on an overlapping shift. A started shift isn't among the locked candidates; it's read without a lock, since locking it now would break the date order and this only words the refusal.
                     $again = $candidates->firstWhere('id', $shift->id) ?? Shift::query()->find($shift->id);
 
-                    throw new DomainException(($again === null ? null : CoverEligibility::refusal($person, $again)) ?? 'You can take this date only.');
+                    throw new DomainException(($again === null ? null : CoverEligibility::refusal($person, $again)) ?? 'You can claim this date only.');
                 }
 
                 // Every date the person is now on fills its oldest open request, so a slot someone gave up stops asking for cover once someone takes it every week. The leads hear once, about the date taken; the releaser and shadows get one email each listing their dates. The shifts come in date order, so the date taken is first.

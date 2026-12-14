@@ -41,7 +41,7 @@ class UpdateWeeklySlot
 
     public const KEPT_EDITED = 'Changed on its own';
 
-    public const KEPT_OFF_SCHEDULE = 'The slot doesn\'t run on this date any more';
+    public const KEPT_OFF_SCHEDULE = 'The slot doesn\'t run on this date anymore';
 
     public const KEPT_TIME_PASSED = 'The new time has already passed';
 

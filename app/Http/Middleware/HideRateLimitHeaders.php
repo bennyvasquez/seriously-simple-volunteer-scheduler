@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Takes the rate limit headers off the answers to the sign-in requests (password login, login link and reset link requests). A request stopped by a daily limit for an address answers exactly like any other, and without this the normal answers would carry a count of tries left that the stopped ones don't. It runs outside the throttle middleware (bootstrap/app.php puts it just before ThrottleRequests in the priority list), so it sees the final answer. The "Too many tries" page still says how long to wait, because it reads that from the limit itself.
+ * Takes the rate limit headers off the answers to the sign-in requests (password login, sign-in link and reset link requests). A request stopped by a daily limit for an address answers exactly like any other, and without this the normal answers would carry a count of tries left that the stopped ones don't. It runs outside the throttle middleware (bootstrap/app.php puts it just before ThrottleRequests in the priority list), so it sees the final answer. The "Too many tries" page still says how long to wait, because it reads that from the limit itself.
  */
 class HideRateLimitHeaders
 {

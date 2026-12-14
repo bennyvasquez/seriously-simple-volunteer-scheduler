@@ -122,7 +122,7 @@ class TakeShiftTest extends TestCase
 
     private function text(MailMessage $mail): string
     {
-        return implode("\n", array_merge([$mail->greeting], $mail->introLines, $mail->outroLines));
+        return html_entity_decode(implode("\n", array_merge([$mail->greeting], $mail->introLines, $mail->outroLines)), ENT_QUOTES);
     }
 
     /** @return list<string> */
@@ -184,7 +184,7 @@ class TakeShiftTest extends TestCase
         $this->assertSame($this->jordan->id, $added->actor_id);
         $this->assertSame($this->jordan->id, $added->affected_user_id);
         $this->assertSame(['assignment_id' => $assignment->id, 'type' => 'regular', 'via' => 'take'], $added->details);
-        $this->assertSame('Took the Front desk shift on Thursday, October 22, 6:30 to 9:30pm', Describe::entry($added, $this->coordinator));
+        $this->assertSame('Claimed the Front desk shift on Thursday, October 22, 6:30 to 9:30pm', Describe::entry($added, $this->coordinator));
 
         $filled = ChangeLogEntry::query()->forSubject($shift)->ofAction('cover_request.filled')->sole();
         $this->assertSame($this->jordan->id, $filled->actor_id);
@@ -201,7 +201,7 @@ class TakeShiftTest extends TestCase
             $text = $this->text($mail);
 
             return $mail->subject === 'You\'re on Front desk, Thursday, October 22'
-                && str_contains($text, 'Hi Jordan, thanks for covering!')
+                && str_contains($text, 'Hi Jordan, thanks for helping out!')
                 && str_contains($text, 'Thursday, October 22, 6:30 to 9:30pm, Front desk.')
                 && str_contains($text, 'Note from Robin E.: The key is in the drawer.')
                 && str_contains($text, 'Casey E. is shadowing.');
@@ -214,7 +214,7 @@ class TakeShiftTest extends TestCase
 
             return $mail->subject === 'Jordan E. is covering your Thursday, October 22 shift'
                 && str_contains($text, 'Hi Robin,')
-                && str_contains($text, 'Jordan E. took your Front desk shift on Thursday, October 22. You don\'t need to do anything.');
+                && str_contains($text, 'Jordan E. is covering your Front desk shift on Thursday, October 22, so you\'re covered!');
         });
 
         Notification::assertSentToTimes($this->lead, ShiftTakenLeadNotification::class, 1);
@@ -263,7 +263,7 @@ class TakeShiftTest extends TestCase
             app(TakeShift::class)->handle($this->sam, $stale, TakeHow::JustThisDate);
             $this->fail('The second person should be refused.');
         } catch (ShiftAlreadyTaken $e) {
-            $this->assertSame('Someone already took this one.', $e->getMessage());
+            $this->assertSame('Someone already claimed this one.', $e->getMessage());
         }
 
         $this->assertSame([$this->jordan->id], $shift->assignments()->pluck('user_id')->all());
@@ -291,7 +291,7 @@ class TakeShiftTest extends TestCase
 
             return str_contains($text, 'Hi Robin, you\'re back on.') && ! str_contains($text, 'Note from');
         });
-        Notification::assertSentTo($this->lead, ShiftTakenLeadNotification::class, fn (ShiftTakenLeadNotification $notification) => str_contains($this->text($notification->toMail($this->lead)), 'Robin E. took back their Front desk shift on Thursday, October 22, 6:30 to 9:30pm.'));
+        Notification::assertSentTo($this->lead, ShiftTakenLeadNotification::class, fn (ShiftTakenLeadNotification $notification) => str_contains($this->text($notification->toMail($this->lead)), 'Robin E. claimed back their Front desk shift on Thursday, October 22, 6:30 to 9:30pm.'));
     }
 
     public function test_several_open_requests_are_filled_oldest_first(): void
@@ -334,8 +334,8 @@ class TakeShiftTest extends TestCase
         Notification::assertSentTo($this->lead, ShiftTakenLeadNotification::class, function (ShiftTakenLeadNotification $notification) {
             $mail = $notification->toMail($this->lead);
 
-            return $mail->subject === 'Jordan E. took Front desk on Thursday, October 22'
-                && str_contains($this->text($mail), 'Jordan E. took the open Front desk shift on Thursday, October 22, 6:30 to 9:30pm.');
+            return $mail->subject === 'Jordan E. claimed Front desk on Thursday, October 22'
+                && str_contains($this->text($mail), 'Jordan E. claimed the open Front desk shift on Thursday, October 22, 6:30 to 9:30pm.');
         });
         Notification::assertNothingSentTo($this->coordinator);
     }
@@ -407,7 +407,7 @@ class TakeShiftTest extends TestCase
         Notification::assertSentTo($this->lead, ShiftTakenLeadNotification::class, function (ShiftTakenLeadNotification $notification) {
             $mail = $notification->toMail($this->lead);
 
-            return $mail->subject === 'Jordan E. took Front desk on Thursday, October 22'
+            return $mail->subject === 'Jordan E. claimed Front desk on Thursday, October 22'
                 && str_contains($this->text($mail), 'Jordan E. is now the Thursday regular from Thursday, October 22.');
         });
     }
@@ -459,7 +459,7 @@ class TakeShiftTest extends TestCase
 
             return $mail->subject === 'Jordan E. is covering 6 of your shifts'
                 && str_contains($text, 'Hi Sam,')
-                && str_contains($text, 'Jordan E. took your Front desk shifts on these dates. You don\'t need to do anything.')
+                && str_contains($text, 'Jordan E. is covering your Front desk shifts on these dates, so you\'re covered!')
                 && str_contains($text, 'Thursday, October 29')
                 && str_contains($text, 'Thursday, December 3');
         });
@@ -498,16 +498,16 @@ class TakeShiftTest extends TestCase
         $friday = $withRegular->shifts()->where('local_date', '2026-10-23')->sole();
         app(ReleaseShifts::class)->one($this->robin, $friday, null);
         $this->assertSame([TakeHow::JustThisDate], $take->choices($friday->fresh()));
-        $this->assertRefused('You can take this date only.', $this->jordan, $friday->fresh(), TakeHow::EveryWeek);
+        $this->assertRefused('You can claim this date only.', $this->jordan, $friday->fresh(), TakeHow::EveryWeek);
 
         $rotation = $this->thursdaySlot(['weekday' => 6, 'is_rotation' => true]);
         $saturday = $rotation->shifts()->where('local_date', '2026-10-24')->sole();
         $this->assertSame([TakeHow::JustThisDate], $take->choices($saturday));
-        $this->assertRefused('You can take this date only.', $this->jordan, $saturday, TakeHow::EveryOtherWeek);
+        $this->assertRefused('You can claim this date only.', $this->jordan, $saturday, TakeHow::EveryOtherWeek);
 
         $oneTime = $this->shift('2026-10-20');
         $this->assertSame([TakeHow::JustThisDate], $take->choices($oneTime));
-        $this->assertRefused('You can take this date only.', $this->jordan, $oneTime, TakeHow::EveryWeek);
+        $this->assertRefused('You can claim this date only.', $this->jordan, $oneTime, TakeHow::EveryWeek);
 
         $everyOther = $this->thursdaySlot(['weekday' => 1, 'frequency' => SlotFrequency::EveryOtherWeek, 'anchor_date' => '2026-10-19']);
         $this->assertSame([TakeHow::JustThisDate, TakeHow::EveryWeek], $take->choices($everyOther->shifts()->where('local_date', '2026-10-19')->sole()));
@@ -577,10 +577,10 @@ class TakeShiftTest extends TestCase
         $stale = User::query()->findOrFail($this->jordan->id);
         User::query()->whereKey($this->jordan->id)->update(['deactivated_at' => now()]);
 
-        $this->assertRefused('Your account has been turned off, so you can\'t take shifts.', $stale, $shift);
+        $this->assertRefused('Your account has been turned off, so you can\'t claim shifts.', $stale, $shift);
 
         $slot = $this->thursdaySlot();
-        $this->assertRefused('Your account has been turned off, so you can\'t take shifts.', $stale, $slot->shifts()->where('local_date', '2026-10-22')->sole(), TakeHow::EveryWeek);
+        $this->assertRefused('Your account has been turned off, so you can\'t claim shifts.', $stale, $slot->shifts()->where('local_date', '2026-10-22')->sole(), TakeHow::EveryWeek);
 
         $this->assertSame([], $this->datesFor($this->jordan));
         $this->assertNull(CoverRequest::query()->sole()->filled_at);

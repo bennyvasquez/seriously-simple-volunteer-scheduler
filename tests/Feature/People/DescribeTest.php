@@ -85,8 +85,8 @@ class DescribeTest extends TestCase
         $this->assertSame('Turned on two-factor', $say('two_factor.enabled'));
         $this->assertSame('Turned off two-factor', $say('two_factor.disabled'));
         $this->assertSame('Made new recovery codes', $say('two_factor.recovery_codes_regenerated'));
-        $this->assertSame('Used a recovery code to log in', $say('two_factor.recovery_code_used'));
-        $this->assertSame('Used an emailed code to log in', $say('two_factor.email_code_used'));
+        $this->assertSame('Used a recovery code to sign in', $say('two_factor.recovery_code_used'));
+        $this->assertSame('Used an emailed code to sign in', $say('two_factor.email_code_used'));
         $this->assertSame('Reset Robin Example\'s two-factor', $say('two_factor.reset', $this->coordinator));
     }
 

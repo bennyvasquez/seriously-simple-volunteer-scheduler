@@ -226,8 +226,8 @@ class EditStaffedShiftTest extends TestCase
         $this->assertSame([
             "Your Front desk shift on Thursday, October 22 changed. It's now 5 to 8pm; it was 6 to 9pm.",
             "Your Hosted events shift on Thursday, October 22 changed. It's now 7:30 to 10pm; it was 8 to 10pm.",
-            "If you can't make it, let your coordinator know.",
-        ], $mail->introLines);
+            'If you can\'t make it, go to [All my shifts]('.route('my-shifts').') and press Can\'t make it, or let your coordinator know.',
+        ], array_map(fn ($line) => html_entity_decode((string) $line, ENT_QUOTES), $mail->introLines));
     }
 
     public function test_a_refused_edit_shows_its_message_beside_start_time(): void

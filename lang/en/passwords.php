@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'reset' => 'Your password is changed. Log in with your new one.',
+    'reset' => 'Your password is changed. Sign in with your new one.',
     'sent' => 'We have emailed your password reset link.',
     'throttled' => 'Please wait a minute before asking again.',
     'token' => 'This reset link has expired or was already used. Ask for a new one.',

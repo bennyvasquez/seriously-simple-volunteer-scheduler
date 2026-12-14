@@ -215,7 +215,7 @@ class UpdateClosureTest extends TestCase
         Notification::assertSentTo($this->robin, ShiftCancelledNotification::class, function (ShiftCancelledNotification $notification) {
             $mail = $notification->toMail($this->robin);
             $this->assertSame('Changes to your shifts', $mail->subject);
-            $this->assertContains('The Front desk shift on Wednesday, November 25, 3:30 to 6:30pm is back on, and you\'re still on it. If you can\'t make it, let your coordinator know.', $mail->introLines);
+            $this->assertContains('The Front desk shift on Wednesday, November 25, 3:30 to 6:30pm is back on, and you\'re still on it. If you can\'t make it, go to [All my shifts]('.route('my-shifts').') and press Can\'t make it, or let your coordinator know.', array_map(fn ($line) => html_entity_decode((string) $line, ENT_QUOTES), $mail->introLines));
 
             return $notification->shifts === ['Front desk shift on Saturday, November 28, 3:30 to 6:30pm'];
         });

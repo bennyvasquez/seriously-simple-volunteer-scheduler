@@ -8,7 +8,7 @@
         }
     });
 
-    // Pressing Enter submits with the form's first button, "Email me a link". In the password box, Enter means "Log in with my password".
+    // Pressing Enter submits with the form's first button, "Email me a link". In the password box, Enter means "Sign in with my password".
     form.elements.password.addEventListener('keydown', (event) => {
         if (event.key === 'Enter' && ! event.isComposing) {
             event.preventDefault();

@@ -171,7 +171,7 @@ class ChangeNoticePageTest extends TestCase
         $this->assertNull($notice->fresh()->confirmed_at);
         $this->assertSame(0, ChangeLogEntry::query()->where('action', 'change_notice.confirmed')->count());
         $this->actingAs($this->sam)->get($this->answer($notice))->assertOk()
-            ->assertSee('You\'re not on this shift any more.')
+            ->assertSee('You\'re not on this shift anymore.')
             ->assertSee('href="'.route('home').'"', false);
     }
 
@@ -211,8 +211,8 @@ class ChangeNoticePageTest extends TestCase
 
         $this->get($this->answer($notice))->assertRedirect(route('login'));
         $this->get(route('login'))->assertOk()
-            ->assertSee('Log in to answer about your shift. Once you\'re in, we\'ll take you straight back to it.', false)
-            ->assertDontSee('Log in to take this shift');
+            ->assertSee('Sign in to answer about your shift. Once you\'re in, we\'ll take you straight back to it.', false)
+            ->assertDontSee('Sign in to claim this shift');
     }
 
     public function test_cant_make_it_links_to_release_for_the_earliest_shift(): void
@@ -268,7 +268,7 @@ class ChangeNoticePageTest extends TestCase
         $ended = $this->notice($shift, $this->sam, null, ['ended_at' => now()]);
 
         $this->actingAs($this->sam)->get($this->answer($ended))->assertOk()
-            ->assertSee('You\'re on this shift at its current time. This email\'s question doesn\'t apply any more.', false)
+            ->assertSee('You\'re on this shift at its current time, so you don\'t need to answer that email.', false)
             ->assertDontSee('Check the newest email')
             ->assertSee('Open the shift');
 
@@ -277,7 +277,7 @@ class ChangeNoticePageTest extends TestCase
         $this->actingAs($this->sam)->get($this->answer($ended))->assertOk()
             ->assertSee('This shift has changed again since that email.')
             ->assertSee('Check the newest email, or open the shift for its current time.')
-            ->assertDontSee('doesn\'t apply any more');
+            ->assertDontSee('doesn\'t apply anymore');
     }
 
     public function test_the_schedule_panel_says_which_shifts_when_the_batch_covers_more_than_this_one(): void
@@ -450,7 +450,7 @@ class ChangeNoticePageTest extends TestCase
 
         $this->actingAs($this->sam)->get($this->answer($notice))->assertOk()
             ->assertSee('This shift has changed since that email.')
-            ->assertDontSee('You\'re not on this shift any more.', false)
+            ->assertDontSee('You\'re not on this shift anymore.', false)
             ->assertSee('Open the shift');
         $this->actingAs($this->sam)->post($this->answer($notice));
         $this->assertNull($notice->fresh()->confirmed_at);

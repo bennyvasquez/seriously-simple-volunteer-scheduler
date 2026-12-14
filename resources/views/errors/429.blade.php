@@ -17,7 +17,7 @@
 @section('content')
 @if (request()->routeIs('emails.*'))
 {{-- The email editor's save, preview and reset are limited per person, so a stolen session can't hammer them. --}}
-<h1>You're going a little fast</h1>
+<h1>You're going a little fast.</h1>
 <p>{{ $wait }}, then go back and try again. Use your browser's back button so what you typed is still there.</p>
 @else
 <h1>Too many tries</h1>

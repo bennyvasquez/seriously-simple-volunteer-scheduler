@@ -81,9 +81,9 @@ class StaffHomeTest extends TestCase
             $this->on($own, $user);
 
             $this->home($user)
-                ->assertSeeTextInOrder(['Hi '.$user->firstName(), 'Needs attention', 'Open shifts', 'Fri Oct 16, 6:30 to 9:30pm', 'Front desk, 1 open', 'Your next shifts', 'Saturday, October 17', 'All my shifts', 'Manage', 'People', 'Areas', 'Organization settings', 'Emails we send', 'Change log', 'Your account', 'Emails you get', 'Login and security', 'Log out'])
+                ->assertSeeTextInOrder(['Hi '.$user->firstName(), 'Needs attention', 'Open shifts', 'Fri Oct 16, 6:30 to 9:30pm', 'Front desk, 1 open', 'Your next shifts', 'Saturday, October 17', 'All my shifts', 'Manage', 'People', 'Areas', 'Organization settings', 'Emails we send', 'Change log', 'Your account', 'Emails you get', 'Sign-in and security', 'Sign out'])
                 ->assertSee('href="'.url('/shifts/'.$own->id.'/release').'"', false)
-                ->assertDontSee('Open shifts you can take');
+                ->assertDontSee('Open shifts you can claim');
         }
     }
 
@@ -173,14 +173,14 @@ class StaffHomeTest extends TestCase
 
     public function test_a_status_message_shows(): void
     {
-        $this->actingAs($this->coordinator)->withSession(['status' => "You're not on this shift any more."])->get(route('home'))
-            ->assertOk()->assertSee('<p role="status">', false)->assertSeeText("You're not on this shift any more.");
+        $this->actingAs($this->coordinator)->withSession(['status' => "You're not on this shift anymore."])->get(route('home'))
+            ->assertOk()->assertSee('<p role="status">', false)->assertSeeText("You're not on this shift anymore.");
     }
 
     public function test_leads_and_volunteers_keep_their_home(): void
     {
         foreach ([$this->withRole('Lee Lead', Role::AreaLead, $this->frontDesk), User::factory()->cleared()->create()] as $user) {
-            $this->home($user)->assertSee('Open shifts you can take')->assertDontSee('Needs attention')->assertDontSee('Manage');
+            $this->home($user)->assertSee('Open shifts you can claim')->assertDontSee('Needs attention')->assertDontSee('Manage');
         }
     }
 
@@ -222,7 +222,7 @@ class StaffHomeTest extends TestCase
         $this->actingAs($this->coordinator)->get(route('shifts.released'))->assertOk()
             ->assertSee('Changed your mind?')
             ->assertSee('href="'.route('shifts.take', $shift).'"', false)
-            ->assertDontSee('Open shifts you can take');
+            ->assertDontSee('Open shifts you can claim');
 
         $this->actingAs($this->coordinator)->get(route('shifts.take', $shift))->assertOk()->assertSee('Can you make it after all?');
         $this->actingAs($this->coordinator)->post(route('shifts.take', $shift), ['how' => 'date'])->assertRedirect(route('shifts.taken', $shift));

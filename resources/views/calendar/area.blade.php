@@ -11,9 +11,9 @@
 @section('content')
 <nav aria-label="Breadcrumb" class="muted">@if ($fromList)<a href="{{ route('settings') }}">Settings</a> / <a href="{{ $backUrl }}">Areas</a>@else<a href="{{ $backUrl }}">Calendar</a>@endif / {{ $area ? 'Edit '.$area->name : 'Add an area' }}</nav>
 <h1>{{ $area ? 'Edit '.$area->name : 'Add an area' }}</h1>
-<p class="muted">An area is a place or kind of work that needs people, such as Front desk. Every shift belongs to one area.</p>
+<p class="muted">An area is a place or kind of work that needs people, such as Front desk. Each shift belongs to one area.</p>
 @unless ($area)
-<p class="notice"><strong>Areas can't be removed yet.</strong> You can change the name or color later.</p>
+<p class="notice"><strong>Areas can't be removed yet.</strong> For now, you can only change the name or color.</p>
 @endunless
 
 <form method="POST" action="{{ $area ? route('calendar.areas.update', $area) : route('calendar.areas.store') }}" class="panel slot-fields">

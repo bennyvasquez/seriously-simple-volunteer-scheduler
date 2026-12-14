@@ -57,14 +57,14 @@ class ProductionSettingsTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('MAIL_MAILER');
 
-        Mail::mailer('log')->raw('Example login link', fn ($message) => $message->to('someone@example.org')->subject('Example'));
+        Mail::mailer('log')->raw('Example sign-in link', fn ($message) => $message->to('someone@example.org')->subject('Example'));
     }
 
     public function test_other_mailers_still_send_in_production(): void
     {
         $this->bootAs('production');
 
-        Mail::mailer('array')->raw('Example login link', fn ($message) => $message->to('someone@example.org')->subject('Example'));
+        Mail::mailer('array')->raw('Example sign-in link', fn ($message) => $message->to('someone@example.org')->subject('Example'));
 
         $this->assertCount(1, Mail::mailer('array')->getSymfonyTransport()->messages());
     }
@@ -87,7 +87,7 @@ class ProductionSettingsTest extends TestCase
     {
         $this->assertSame('array', config('mail.default'));
 
-        Mail::raw('Example login link', fn ($message) => $message->to('someone@example.org')->subject('Example'));
+        Mail::raw('Example sign-in link', fn ($message) => $message->to('someone@example.org')->subject('Example'));
 
         $this->assertCount(1, Mail::mailer('array')->getSymfonyTransport()->messages());
     }

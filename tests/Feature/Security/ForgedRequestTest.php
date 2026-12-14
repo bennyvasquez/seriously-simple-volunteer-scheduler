@@ -16,7 +16,7 @@ use Tests\Concerns\InteractsWithTwoFactor;
 use Tests\TestCase;
 
 /**
- * Every route that changes something refuses a form sent from another site. The test kernel skips Laravel's forgery check, so this test puts back one that doesn't. The check runs before the records in the address are looked up, so the addresses use a made-up record number that isn't any seeded record's, and the requests carry no form fields. Two routes also check that a forged request changed nothing: log out and changing your password.
+ * Every route that changes something refuses a form sent from another site. The test kernel skips Laravel's forgery check, so this test puts back one that doesn't. The check runs before the records in the address are looked up, so the addresses use a made-up record number that isn't any seeded record's, and the requests carry no form fields. Two routes also check that a forged request changed nothing: sign out and changing your password.
  */
 class ForgedRequestTest extends TestCase
 {

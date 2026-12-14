@@ -8,7 +8,7 @@ use Illuminate\Notifications\Notification;
 use Illuminate\Support\Arr;
 
 /**
- * Sent to a volunteer who took an open shift (wireframe 45). Names the release note's writer and the note when it fills a cover request, and who is shadowing. When they became the regular, `$regularHow` is how often ("Thursday" or "every other Thursday") and the email covers the slot and its first date in one, with `$skippedDates` ("Thursday, October 29") left out because they're on another shift then and `$fullDates` left out because they already have the people they need. `$tookBack` is someone taking back their own released shift (decision 7).
+ * Sent to a volunteer who claimed an open shift (wireframe 45). Names the release note's writer and the note when it fills a cover request, and who is shadowing. When they became the regular, `$regularHow` is how often ("Thursday" or "every other Thursday") and the email covers the slot and its first date in one, with `$skippedDates` ("Thursday, October 29") left out because they're on another shift then and `$fullDates` left out because they already have the people they need. `$tookBack` is someone claiming back their own released shift (decision 7).
  */
 class ShiftTakenNotification extends Notification
 {
@@ -17,6 +17,8 @@ class ShiftTakenNotification extends Notification
     public string $date;
 
     public string $when;
+
+    public string $url;
 
     /**
      * @param  list<string>  $shadowFirstNames
@@ -28,6 +30,7 @@ class ShiftTakenNotification extends Notification
         $this->area = $shift->area->name;
         $this->date = $shift->local_date->format('l, F j');
         $this->when = $shift->whenText();
+        $this->url = route('calendar.shift', $shift);
     }
 
     public function via(object $notifiable): array
@@ -63,6 +66,6 @@ class ShiftTakenNotification extends Notification
             $mail->line(EmailText::line('shift_taken.not_on_full', ['dates' => Arr::join($this->fullDates, ', ', ' or ')]));
         }
 
-        return $mail;
+        return $mail->action(EmailText::line('shift_taken.action'), $this->url);
     }
 }

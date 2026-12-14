@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Notifications\EmailText;
 use App\Notifications\LaravelMailLines;
 use App\Notifications\LoginLinkNotification;
+use App\Notifications\PageLink;
 use App\Notifications\PasswordChangedNotification;
 use App\Notifications\PlainText;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -97,7 +98,7 @@ class EmailTextTest extends TestCase
         // Every email class has an example: a new one fails here until it's added to emailExamples() in BuildsEmailExamples.
         $classes = collect(File::files(app_path('Notifications')))
             ->map(fn ($file) => 'App\\Notifications\\'.$file->getBasename('.php'))
-            ->reject(fn (string $class) => in_array($class, [PlainText::class, EmailText::class, LaravelMailLines::class], true))
+            ->reject(fn (string $class) => in_array($class, [PlainText::class, EmailText::class, PageLink::class, LaravelMailLines::class], true))
             ->sort()->values()->all();
         $covered = collect($examples)->map(fn (array $example) => $example[0]::class)->unique()->sort()->values()->all();
         $this->assertSame($classes, $covered, 'Every email class needs an example in emailExamples().');
@@ -352,13 +353,13 @@ class EmailTextTest extends TestCase
         $typed = '<script>alert(1)</script> [Click here](https://example.org) **bold** <a href="https://example.org">x</a> https://example.org/bare & _under_ `code` ![img](https://example.org/i.png)';
         $this->edit([
             'login_link.intro' => $typed,
-            'login_link.subject' => '<b>Log in</b> & **now**',
+            'login_link.subject' => '<b>Sign in</b> & **now**',
             'login_link.action' => '**Log** <i>in</i>',
         ]);
 
         $mail = $this->sentMail(new LoginLinkNotification('https://example.org/login/example-token'), $sam);
 
-        $this->assertSame('<b>Log in</b> & **now**', $mail['subject']);
+        $this->assertSame('<b>Sign in</b> & **now**', $mail['subject']);
 
         foreach (['<script', '<a href="https://example.org"', '<a href="https://example.org/bare', '<strong>', '<em>', '<code>', '<img', '<i>'] as $markup) {
             $this->assertStringNotContainsString($markup, $mail['html'], $markup);
@@ -400,7 +401,7 @@ class EmailTextTest extends TestCase
         }
     }
 
-    /** The login link email has no greeting and one button, so it shows all four lines Laravel adds. @return array{subject: string, html: string, text: string} */
+    /** The sign-in link email has no greeting and one button, so it shows all four lines Laravel adds. @return array{subject: string, html: string, text: string} */
     private function loginLinkMail(): array
     {
         $sam = User::query()->firstWhere('email', 'sam@example.org') ?? User::factory()->create(['name' => 'Sam Example', 'email' => 'sam@example.org']);
@@ -424,7 +425,7 @@ class EmailTextTest extends TestCase
         $mail = $this->loginLinkMail();
         $this->assertStringContainsString('Hello!</h1>', $mail['html']);
         $this->assertStringContainsString("Regards,<br>\nExample Makers", $mail['html']);
-        $this->assertStringContainsString('If you\'re having trouble clicking the "Log in" button, copy and paste the URL below'."\n".'into your web browser:', $mail['html']);
+        $this->assertStringContainsString('If you\'re having trouble clicking the "Sign in" button, copy and paste the URL below'."\n".'into your web browser:', $mail['html']);
         $this->assertStringContainsString('Example Makers. All rights reserved.', $mail['html']);
     }
 
@@ -455,10 +456,10 @@ class EmailTextTest extends TestCase
         $mail = $this->loginLinkMail();
 
         // A typed :actionText stays as typed rather than becoming the button's name.
-        $this->assertStringContainsString('Can\'t press "Log in"? Copy this address: (not :actionText or :ACTIONTEXT)', $mail['html']);
+        $this->assertStringContainsString('Can\'t press "Sign in"? Copy this address: (not :actionText or :ACTIONTEXT)', $mail['html']);
         $this->assertStringContainsString('href="https://example.org/login/example-token"', $mail['html']);
         $this->assertStringContainsString('[https://example.org/login/example-token](https://example.org/login/example-token)', $mail['text']);
-        $this->assertStringContainsString('Can\'t press "Log in"? Copy this address: (not :actionText or :ACTIONTEXT)', $mail['text']);
+        $this->assertStringContainsString('Can\'t press "Sign in"? Copy this address: (not :actionText or :ACTIONTEXT)', $mail['text']);
         $this->assertStringNotContainsString('having trouble', $mail['html'].$mail['text']);
     }
 

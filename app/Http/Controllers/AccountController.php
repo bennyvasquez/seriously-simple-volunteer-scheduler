@@ -44,7 +44,7 @@ class AccountController extends Controller
         return $setupKey === null ? $view : response($view)->header('Cache-Control', 'no-store');
     }
 
-    /** Where anyone manages how they log in. */
+    /** Where anyone manages how they sign in. */
     public function show(Request $request): View|Response
     {
         $user = $request->user();
@@ -52,7 +52,7 @@ class AccountController extends Controller
 
         // Fortify flashes this status once, right after it makes new codes. That is the only time they are shown.
         if ($status === 'recovery-codes-generated' && $user->hasEnabledTwoFactorAuthentication()) {
-            return $this->recoveryCodesView($user, "Here are your new recovery codes. The old ones don't work anymore.", 'Login and security');
+            return $this->recoveryCodesView($user, "Here are your new recovery codes. The old ones don't work anymore.", 'Sign-in and security');
         }
 
         return view('account.show', [

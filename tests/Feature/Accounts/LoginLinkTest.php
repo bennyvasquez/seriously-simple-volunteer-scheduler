@@ -85,7 +85,7 @@ class LoginLinkTest extends TestCase
         $user = User::factory()->create();
         $token = $this->tokenFor($user);
 
-        // Email security scanners open links with GET; that must not log anyone in or burn the link.
+        // Email security scanners open links with GET; that must not sign anyone in or burn the link.
         $this->get(route('login-link.show', $token))->assertOk();
         $this->assertGuest();
 
@@ -251,12 +251,12 @@ class LoginLinkTest extends TestCase
         $this->withSession(['url.intended' => url('/shifts/5/take')])
             ->get('/login')
             ->assertOk()
-            ->assertSee('Log in to take this shift. Once you\'re in, we\'ll take you straight back to it.', false);
+            ->assertSee('Sign in to claim this shift. Once you\'re in, we\'ll take you straight back to it.', false);
 
         $this->withSession(['url.intended' => url('/account')])
             ->get('/login')
             ->assertOk()
-            ->assertDontSee('Log in to take this shift.', false);
+            ->assertDontSee('Sign in to claim this shift.', false);
     }
 
     public function test_a_two_factor_login_keeps_the_destination(): void

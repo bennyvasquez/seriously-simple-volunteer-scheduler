@@ -46,7 +46,7 @@
 @if ($words !== [])
 <section class="panel">
 <h2>Words you can use in this email</h2>
-<p class="muted">Each line can use the words in braces its default has. These examples are what the preview fills in.</p>
+<p class="muted">The words in braces are variables, and each line can use the ones its default has. These examples are what the preview fills in.</p>
 <dl class="email-words">
 @foreach ($words as $name => $value)
 <div><dt><code class="var">{{ '{'.$name.'}' }}</code></dt><dd class="muted">{{ $value }}</dd></div>

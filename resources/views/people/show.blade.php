@@ -1,4 +1,4 @@
-{{-- Screen 27: one person. Area leads see Roles, Login and Shadowing and clearance (screen 9) only; coordinators and admins also get the controls (including turning off and removing) and the changes about the person. --}}
+{{-- Screen 27: one person. Area leads see Roles, Sign-in and Shadowing and clearance (screen 9) only; coordinators and admins also get the controls (including turning off and removing) and the changes about the person. --}}
 @extends('layouts.app')
 
 @section('title', $person->name)
@@ -47,18 +47,18 @@
 </select></label>
 <button type="submit" class="btn">Add</button>
 </form>
-<p class="muted">Area leads and up need a password and an authenticator app. {{ $firstName }} will be asked to set them up the next time they log in.</p>
+<p class="muted">Area leads and up need a password and an authenticator app. {{ $firstName }} will be asked to set them up the next time they sign in.</p>
 @endif
 </section>
 
 <section class="panel" aria-labelledby="login-heading">
-<h2 id="login-heading">Login</h2>
+<h2 id="login-heading">Sign-in</h2>
 <div class="row"><span>Invitation</span><span class="muted">{{ $status->label() }}@if ($joined) {{ $joined }}@endif</span></div>
-<div class="row"><span>Last login</span><span class="muted">{{ $lastLogin }}</span></div>
+<div class="row"><span>Last sign-in</span><span class="muted">{{ $lastLogin }}</span></div>
 <div class="row"><span>Last seen</span><span class="muted">{{ $lastSeen }}</span></div>
-<div class="row"><span>Logs in with</span><span class="muted">{{ $logsInWith }}</span></div>
+<div class="row"><span>Signs in with</span><span class="muted">{{ $logsInWith }}</span></div>
 @if ($isAdminViewer)
-<a href="{{ route('people.security', $person) }}" class="muted">Login and security</a>
+<a href="{{ route('people.security', $person) }}" class="muted">Sign-in and security</a>
 @endif
 @if ($canManage && $person->isActive() && $status !== \App\Enums\InvitationStatus::Accepted)
 <form method="POST" action="{{ route('people.invite.send', $person) }}">
@@ -82,7 +82,7 @@
 $shiftWords = $releases['shifts'].' future '.($releases['shifts'] === 1 ? 'shift' : 'shifts');
 $slotWords = $releases['regulars'].' '.($releases['regulars'] === 1 ? 'slot' : 'slots');
 @endphp
-<p class="muted">{{ $firstName }} is logged out everywhere and can't log in. Their history stays.@if ($releases['shifts'] > 0 && $releases['regulars'] > 0) This removes them from {{ $shiftWords }} and ends their time as a regular on {{ $slotWords }}.@elseif ($releases['shifts'] > 0) This removes them from {{ $shiftWords }}.@elseif ($releases['regulars'] > 0) This ends their time as a regular on {{ $slotWords }}.@endif</p>
+<p class="muted">{{ $firstName }} is signed out everywhere and can't sign in. Their history stays.@if ($releases['shifts'] > 0 && $releases['regulars'] > 0) This removes them from {{ $shiftWords }} and ends their time as a regular on {{ $slotWords }}.@elseif ($releases['shifts'] > 0) This removes them from {{ $shiftWords }}.@elseif ($releases['regulars'] > 0) This ends their time as a regular on {{ $slotWords }}.@endif</p>
 <form method="POST" action="{{ route('people.turn-off', $person) }}">
 @csrf
 <button type="submit" class="btn">Turn off {{ $firstName }}'s account</button>

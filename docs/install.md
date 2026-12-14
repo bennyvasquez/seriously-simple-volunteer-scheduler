@@ -16,7 +16,7 @@ You need:
 
 - **A server with at least 2 GB of memory** running AlmaLinux 10, from any hosting company. One small virtual server is plenty for one organization.
 - **A domain name pointed at the server.** Make a DNS (Domain Name System) record for your site's name (an A record for the server's IPv4 address, and an AAAA record if it has an IPv6 address) and wait until `ping ssvs.example.org` from your own computer answers from the server's address. The free HTTPS certificate in step 6 can't be issued until it does.
-- **An SMTP (Simple Mail Transfer Protocol) account** with an email provider, so SSVS can send login links, cover requests and reminders. You need its server name, port, username and password, and an address to send from on a domain your organization controls. Follow your provider's instructions for SPF (Sender Policy Framework), DKIM (DomainKeys Identified Mail) and DMARC (Domain-based Message Authentication, Reporting and Conformance) on that domain, or a lot of the mail will land in spam folders.
+- **An SMTP (Simple Mail Transfer Protocol) account** with an email provider, so SSVS can send sign-in links, cover requests and reminders. You need its server name, port, username and password, and an address to send from on a domain your organization controls. Follow your provider's instructions for SPF (Sender Policy Framework), DKIM (DomainKeys Identified Mail) and DMARC (Domain-based Message Authentication, Reporting and Conformance) on that domain, or a lot of the mail will land in spam folders.
 - **Your hosting company's snapshot backups turned on.** Most hosts offer a nightly copy of the whole server for a small fee. Until SSVS can send its own backups somewhere else (step 8), that snapshot is the copy that survives if the server is lost.
 - **A computer of your own with GnuPG (the GNU Privacy Guard) on it**, for the backup key in step 8. On a Mac that's GPG Suite or `brew install gnupg`, on Windows it's Gpg4win, and on Linux it's usually installed already.
 
@@ -172,7 +172,7 @@ The app runs as its own user, `ssvs`, and lives in `/var/www/ssvs`.
 
    The `sha384sum` line has to print `composer-setup.php: OK`. If it prints anything else, stop and try again later.
 
-4. Install the app's PHP packages. `--no-dev` leaves out the development tools, including Laravel Dusk, whose test helpers would let anyone log in as anyone, so they must never be on a real server.
+4. Install the app's PHP packages. `--no-dev` leaves out the development tools, including Laravel Dusk, whose test helpers would let anyone sign in as anyone, so they must never be on a real server.
 
    ```
    cd /var/www/ssvs
@@ -457,7 +457,7 @@ The backups are encrypted with a GnuPG key whose private half stays on your own 
 
 ### Keep a copy of `.env` off the server
 
-Copy `/var/www/ssvs/.env` to the same safe place as the private key. It holds `APP_KEY`, which encrypts every coordinator's and admin's two-factor secrets and recovery codes. A backup restored under a different key loads fine, but every two-factor login in it stops working. Keep this copy up to date whenever you change `.env`.
+Copy `/var/www/ssvs/.env` to the same safe place as the private key. It holds `APP_KEY`, which encrypts every coordinator's and admin's two-factor secrets and recovery codes. A backup restored under a different key loads fine, but every two-factor sign-in in it stops working. Keep this copy up to date whenever you change `.env`.
 
 ### Off the server
 
@@ -510,7 +510,7 @@ The backup has to be decrypted on the server, so the private key has to be there
    gpg --batch --yes --delete-secret-keys FINGERPRINT
    ```
 
-The `.env` on the server has to have the same `APP_KEY` the backup was made under, or two-factor logins stop working (step 8).
+The `.env` on the server has to have the same `APP_KEY` the backup was made under, or two-factor sign-ins stop working (step 8).
 
 ### Test a restore before launch
 

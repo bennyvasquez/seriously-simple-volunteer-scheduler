@@ -20,7 +20,7 @@ enum LoginLinkPurpose: string
         };
     }
 
-    /** The kinds of link the login link page accepts. The others only work on their own pages. */
+    /** The kinds of link the sign-in link page accepts. The others only work on their own pages. */
     public static function forLoggingIn(): array
     {
         return [self::Invitation, self::SignIn];

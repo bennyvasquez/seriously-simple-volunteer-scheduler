@@ -6,7 +6,7 @@ Volunteers see their shifts, take open ones, and release the ones they can't mak
 
 ## Status
 
-Built so far: the foundation and shift generation, accounts and sign-in with their screens (roles, invitations, email-link and password login, two-factor), the coordinator calendar, the Schedule tab (the same calendar for volunteers, read-only, with people named by first name and last initial), the people pages and change log, the volunteer screens (Home, releasing a shift, taking one, and the Emails setting), and clearance and shadowing (shadow spots and progress for new volunteers, Ready for review, clearing and moving back). To run it locally, see [DEVELOPMENT.md](DEVELOPMENT.md). The spec is in [docs/spec.md](docs/spec.md), and what each role can do is in its [section 6](docs/spec.md#6-roles-and-permissions). Why it exists and what else we considered: [docs/background.md](docs/background.md).
+Built so far: the foundation and shift generation, accounts and sign-in with their screens (roles, invitations, signing in with an emailed link or a password, two-factor authentication), the coordinator calendar, the Schedule tab (the same calendar for volunteers, read-only, with people named by first name and last initial), the people pages and change log, the volunteer screens (Home, releasing a shift, claiming one, and the Emails setting), and clearance and shadowing (shadow spots and progress for new volunteers, Ready for review, clearing and moving back). To run it locally, see [DEVELOPMENT.md](DEVELOPMENT.md). The spec is in [docs/spec.md](docs/spec.md), and what each role can do is in its [section 6](docs/spec.md#6-roles-and-permissions). Why it exists and what else we considered: [docs/background.md](docs/background.md).
 
 ## Installing
 
@@ -16,7 +16,7 @@ To install SSVS on your own AlmaLinux 10 server, follow [docs/install.md](docs/i
 
 - Invite-only accounts, with roles for coordinators, area leads, event organizers, and volunteers.
 - Weekly standing shifts (every week or every other week) and one-time shifts, side by side.
-- "I can't make it" in one step, with an automatic cover request email and a "Take this shift" link (taking it needs a login).
+- "I can't make it" in one step, with an automatic cover request email and a "Claim this shift" link (claiming it means signing in first).
 - Escalation when a shift is still open close to its start time.
 - Shadow shifts for new volunteers, and a "cleared for regular shifts" sign-off.
 - Notifications by email, chat webhook, and text message, each person choosing their own.

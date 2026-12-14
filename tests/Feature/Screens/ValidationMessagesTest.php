@@ -6,7 +6,9 @@ use App\Actions\Accounts\GrantRole;
 use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
 use Tests\TestCase;
 
 /** Field errors are plain language that says what to do next, like the rest of the sign-in screens. */
@@ -28,6 +30,19 @@ class ValidationMessagesTest extends TestCase
     public function test_an_empty_password_says_to_enter_it(): void
     {
         $this->post('/login', ['email' => 'sam@example.org', 'password' => ''])->assertSessionHasErrors(['password' => 'Enter your password.']);
+    }
+
+    public function test_a_new_password_left_empty_says_to_choose_one(): void
+    {
+        $empty = ['password' => '', 'password_confirmation' => ''];
+        $message = ['password' => 'Choose a password.'];
+
+        $this->post(route('password.update'), $empty + ['token' => Password::createToken($person = User::factory()->create()), 'email' => $person->email])
+            ->assertSessionHasErrors($message);
+        $this->actingAs($this->coordinatorWithoutPassword())->post(route('account.password.set'), $empty)->assertSessionHasErrors($message);
+        $this->actingAs(User::factory()->create(['password' => Hash::make('a long enough password')]))
+            ->put(route('user-password.update'), $empty + ['current_password' => 'a long enough password'])
+            ->assertSessionHasErrors($message, errorBag: 'updatePassword');
     }
 
     public function test_a_short_password_says_how_long(): void

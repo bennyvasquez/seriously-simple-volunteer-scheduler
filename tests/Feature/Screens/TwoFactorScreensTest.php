@@ -44,6 +44,14 @@ class TwoFactorScreensTest extends TestCase
         $this->get(route('two-factor.login'))->assertOk()->assertSee('Enter your code')->assertSee('Email me a code instead');
     }
 
+    public function test_the_code_screen_explains_two_factor_authentication(): void
+    {
+        $lead = $this->leadWithTwoFactor();
+        $this->post('/login', ['email' => $lead->email, 'password' => 'correct horse battery']);
+
+        $this->get(route('two-factor.login'))->assertSee('This is two-factor authentication: a second check after your password or emailed link.');
+    }
+
     public function test_the_email_option_is_hidden_after_a_link_login(): void
     {
         $lead = $this->leadWithTwoFactor();
@@ -74,7 +82,7 @@ class TwoFactorScreensTest extends TestCase
         $this->post(route('login-link.consume', $this->signInTokenFor($lead)));
 
         $this->post(route('two-factor.email.send'))->assertRedirect(route('two-factor.login'))->assertSessionHasErrors('email_code');
-        $this->followingRedirects()->post(route('two-factor.email.send'))->assertSee('can\'t be used after logging in with an email link');
+        $this->followingRedirects()->post(route('two-factor.email.send'))->assertSee('can\'t be used after signing in with an email link');
     }
 
     public function test_asking_for_an_emailed_code_shows_the_email_screen(): void

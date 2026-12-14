@@ -66,7 +66,7 @@ class TwoFactorEmailCodeTest extends TestCase
 
         $this->post(route('two-factor.email.send'))
             ->assertRedirect(route('two-factor.login'))
-            ->assertSessionHasErrors(['email_code' => 'An emailed code can\'t be used after logging in with an email link. Use your authenticator app or a recovery code, or log in with your password instead.']);
+            ->assertSessionHasErrors(['email_code' => 'An emailed code can\'t be used after signing in with an email link. Use your authenticator app or a recovery code, or sign in with your password instead.']);
 
         Notification::assertNotSentTo($this->user, TwoFactorCodeNotification::class);
         $this->assertGuest();
@@ -153,7 +153,7 @@ class TwoFactorEmailCodeTest extends TestCase
 
     public function test_without_a_pending_login_you_are_sent_to_log_in(): void
     {
-        $this->post(route('two-factor.email.send'))->assertRedirect(route('login'))->assertSessionHasErrors(['email' => 'Log in again to get a code.']);
-        $this->post(route('two-factor.email.verify'), ['code' => '123456'])->assertRedirect(route('login'))->assertSessionHasErrors(['email' => 'Log in again to get a code.']);
+        $this->post(route('two-factor.email.send'))->assertRedirect(route('login'))->assertSessionHasErrors(['email' => 'Sign in again to get a code.']);
+        $this->post(route('two-factor.email.verify'), ['code' => '123456'])->assertRedirect(route('login'))->assertSessionHasErrors(['email' => 'Sign in again to get a code.']);
     }
 }

@@ -44,6 +44,6 @@ class ShadowSignedUpNotification extends Notification
             $mail->line(str_ends_with((string) $regulars, '.') ? $regulars : EmailText::join($regulars, '.'));
         }
 
-        return $mail->line(EmailText::line('shadow_signed_up.outro'));
+        return $mail->line(EmailText::line('shadow_signed_up.outro', ['my_shifts_link' => PageLink::myShifts()]));
     }
 }

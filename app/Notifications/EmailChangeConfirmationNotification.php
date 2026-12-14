@@ -6,7 +6,7 @@ use App\Models\Organization;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-/** Sent to a new address someone wants to log in with. The change happens only when this link is opened. */
+/** Sent to a new address someone wants to sign in with. The change happens only when this link is opened. */
 class EmailChangeConfirmationNotification extends Notification
 {
     public function __construct(public string $url) {}

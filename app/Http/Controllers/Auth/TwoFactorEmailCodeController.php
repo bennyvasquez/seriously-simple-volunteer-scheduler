@@ -81,11 +81,11 @@ class TwoFactorEmailCodeController extends Controller
         $user = $id === null ? null : User::query()->find($id);
 
         if ($user === null || ! $user->isActive()) {
-            throw new HttpResponseException(redirect()->route('login')->withErrors(['email' => 'Log in again to get a code.']));
+            throw new HttpResponseException(redirect()->route('login')->withErrors(['email' => 'Sign in again to get a code.']));
         }
 
         if ($request->session()->get('login.via') !== 'password') {
-            $this->refuse('An emailed code can\'t be used after logging in with an email link. Use your authenticator app or a recovery code, or log in with your password instead.');
+            $this->refuse('An emailed code can\'t be used after signing in with an email link. Use your authenticator app or a recovery code, or sign in with your password instead.');
         }
 
         // A reset by email used only the inbox, so the inbox can't be the second factor too until the next app or recovery code login.

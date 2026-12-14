@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A single-use login link sent by email. Only a hash of the token is stored, so a database leak doesn't leak working links.
+ * A single-use sign-in link sent by email. Only a hash of the token is stored, so a database leak doesn't leak working links.
  */
 class LoginLink extends Model
 {
@@ -27,7 +27,7 @@ class LoginLink extends Model
         return $this->belongsTo(User::class);
     }
 
-    /** The path and query of a URL on this app's own host, or null for anything else (another host, a protocol-relative `//` address, a path that doesn't start with a single `/`, or more than 500 characters). Used so a login link can only ever lead somewhere on this site. */
+    /** The path and query of a URL on this app's own host, or null for anything else (another host, a protocol-relative `//` address, a path that doesn't start with a single `/`, or more than 500 characters). Used so a sign-in link can only ever lead somewhere on this site. */
     public static function safeDestination(?string $url): ?string
     {
         if ($url === null || $url === '' || strlen($url) > 500) {

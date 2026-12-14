@@ -7,11 +7,13 @@ use App\Actions\Accounts\MoveBackToShadowing;
 use App\Actions\Scheduling\AddRegular;
 use App\Actions\Scheduling\CreateOneTimeShift;
 use App\Actions\Scheduling\GenerateShifts;
+use App\Actions\Scheduling\TakeShift;
 use App\ChangeLog\Describe;
 use App\Cover\CoverLadder;
 use App\Cover\ShadowProgress;
 use App\Enums\AssignmentType;
 use App\Enums\Role;
+use App\Enums\TakeHow;
 use App\Models\Area;
 use App\Models\Assignment;
 use App\Models\ChangeLogEntry;
@@ -24,6 +26,7 @@ use App\Models\WeeklySlot;
 use App\Notifications\CoverRequestNotification;
 use App\Notifications\CoverUrgentNotification;
 use App\Notifications\MovedBackNotification;
+use App\Notifications\ShiftCoveredNotification;
 use App\Notifications\ShiftsReleasedNotification;
 use Carbon\CarbonImmutable;
 use DomainException;
@@ -106,7 +109,7 @@ class MoveBackTest extends TestCase
 
     private function text(MailMessage $mail): string
     {
-        return implode("\n", array_merge([$mail->greeting], $mail->introLines, $mail->outroLines));
+        return html_entity_decode(implode("\n", array_merge([$mail->greeting], $mail->introLines, $mail->outroLines)), ENT_QUOTES);
     }
 
     public function test_keep_leaves_their_shifts_and_regulars(): void
@@ -187,7 +190,7 @@ class MoveBackTest extends TestCase
             Notification::assertSentTo($person, CoverRequestNotification::class, function (CoverRequestNotification $notification) use ($person) {
                 $text = $this->text($notification->toMail($person));
 
-                return count($notification->shifts) === 3 && str_contains($text, 'Morgan E. can\'t make their Front desk shifts.');
+                return count($notification->shifts) === 3 && str_contains($text, 'These Front desk shifts need to be covered.');
             });
         }
         Notification::assertNotSentTo($this->morgan, CoverRequestNotification::class);
@@ -368,7 +371,7 @@ class MoveBackTest extends TestCase
 
             return $mail->subject === 'You\'ve been moved back to shadowing'
                 && str_contains($text, 'Hi Morgan,')
-                && str_contains($text, 'Chris C. moved you back to shadowing at Example Makerspace. You can sign up for shadow spots from Home, and a coordinator will review you again once you\'ve done 2 shadow shifts.')
+                && str_contains($text, 'Chris C. moved you back to shadowing at Example Makerspace. You can sign up for shadow spots from [Home](http://localhost:8000), and a coordinator will review you again once you\'ve done 2 shadow shifts.')
                 && str_contains($text, 'You\'re off these shifts, and other volunteers were asked to cover them:')
                 && ! str_contains($text, 'nobody was asked')
                 && str_contains($text, 'Front desk, Thursday, October 15, 6:30 to 9:30pm')
@@ -410,7 +413,7 @@ class MoveBackTest extends TestCase
         Notification::assertSentTo($this->morgan, MovedBackNotification::class, function (MovedBackNotification $notification) {
             $text = $this->text($notification->toMail($this->morgan));
             $asked = strpos($text, 'You\'re off these shifts, and other volunteers were asked to cover them:');
-            $nobody = strpos($text, 'You\'re off these shifts too. They still have the people they need, so nobody was asked:');
+            $nobody = strpos($text, 'You\'re off these shifts, too. They still have the people they need, so nobody was asked to cover:');
 
             return $asked !== false && $nobody !== false
                 && strpos($text, 'Front desk, Thursday, October 15, 6:30 to 9:30pm') > $asked
@@ -431,7 +434,7 @@ class MoveBackTest extends TestCase
         Notification::assertSentTo($this->morgan, MovedBackNotification::class, function (MovedBackNotification $notification) {
             $text = $this->text($notification->toMail($this->morgan));
 
-            return str_contains($text, 'You\'re off these shifts too. They still have the people they need, so nobody was asked:')
+            return str_contains($text, 'You\'re off these shifts, too. They still have the people they need, so nobody was asked to cover:')
                 && str_contains($text, 'Hosted events, Saturday, October 17, 10am to 2pm')
                 && ! str_contains($text, 'other volunteers were asked');
         });
@@ -450,7 +453,7 @@ class MoveBackTest extends TestCase
         $this->actingAs($this->coordinator)->get(route('people.move-back', $this->morgan))
             ->assertOk()
             ->assertSeeText('Move Morgan E. back to shadowing?')
-            ->assertSeeText('Morgan E. won\'t be able to take regular shifts until a coordinator clears them again. They can still sign up for shadow spots.')
+            ->assertSeeText('Morgan E. won\'t be able to claim regular shifts until a coordinator clears them again. They can still sign up for shadow spots.')
             ->assertSeeText('Morgan E. has 3 upcoming regular shifts')
             ->assertSeeTextInOrder(['Keep them', 'Morgan E. stays on Thu Oct 15, Sat Oct 17 and Thu Oct 22.', 'Release them', 'They go out as cover requests right away, with the usual reminders.', 'Morgan E. stops being the regular on Thursdays, Front desk.'])
             ->assertSee('name="existing" value="keep"', false)
@@ -501,5 +504,20 @@ class MoveBackTest extends TestCase
             ->assertSeeText('Morgan E. is a regular, but none of their shifts are on the calendar yet')
             ->assertSeeTextInOrder(['Keep them', 'Morgan E. stays the regular on Thursdays, Front desk.', 'Release them', 'Morgan E. stops being the regular on Thursdays, Front desk.'])
             ->assertDontSeeText('They go out as cover requests');
+    }
+
+    public function test_someone_moved_back_isnt_told_about_shifts_they_didnt_release(): void
+    {
+        $this->morgansThursdays();
+        app(MoveBackToShadowing::class)->handle($this->coordinator, $this->morgan, true, null);
+        $open = Shift::query()->whereHas('coverRequests', fn ($requests) => $requests->whereNull('filled_at'))->orderBy('starts_at')->get();
+        $this->assertGreaterThan(1, $open->count());
+        Notification::fake();
+
+        app(TakeShift::class)->handle($this->robin, $open->first(), TakeHow::JustThisDate);
+
+        $text = $this->text(Notification::sent($this->morgan, ShiftCoveredNotification::class)->sole()->toMail($this->morgan));
+        $this->assertStringNotContainsString('Of the shifts you released', $text);
+        $this->assertStringNotContainsString('/take', $text);
     }
 }

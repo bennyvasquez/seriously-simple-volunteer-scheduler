@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 /**
- * Signing up for a shadow spot ("Shadow this shift", spec section 9). The page shows the shift and who's on it with one button, and lands on Home with "You're shadowing {Area} on {date}." When the person can't sign up, the page says why and, for someone not cleared yet, lists other open shadow spots, the way "Someone already took this one" lists other open shifts. A form posted after the spot went comes back to that explanation, and pressing it twice lands on Home as if once.
+ * Signing up for a shadow spot ("Shadow this shift", spec section 9). The page shows the shift and who's on it with one button, and lands on Home with "You're shadowing {Area} on {date}." When the person can't sign up, the page says why and, for someone not cleared yet, lists other open shadow spots, the way "Someone already claimed this one" lists other open shifts. A form posted after the spot went comes back to that explanation, and pressing it twice lands on Home as if once.
  */
 class ShadowController extends Controller
 {

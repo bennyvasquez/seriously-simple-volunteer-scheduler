@@ -52,7 +52,7 @@ class MalformedInputTest extends TestCase
         $failures = [];
 
         foreach (['admin', 'guest'] as $visitor) {
-            // A guest sent away to log in never reads the values, so only rows a guest can reach are sent as one.
+            // A guest sent away to sign in never reads the values, so only rows a guest can reach are sent as one.
             if ($visitor === 'guest' && $row['expect']['guest'] !== 'ok') {
                 continue;
             }

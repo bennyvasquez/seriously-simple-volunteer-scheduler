@@ -193,7 +193,7 @@ class RemoveFromShiftTest extends TestCase
         $assignment = $this->assignmentOn($shift);
         app(RemoveFromShift::class)->one($this->coordinator(), $shift, $assignment);
 
-        $this->expectExceptionMessage('Robin E. isn\'t on this shift any more.');
+        $this->expectExceptionMessage('Robin E. isn\'t on this shift anymore.');
         app(RemoveFromShift::class)->one($this->coordinator(), $shift, $assignment);
     }
 

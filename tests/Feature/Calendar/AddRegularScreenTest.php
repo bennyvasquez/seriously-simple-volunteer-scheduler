@@ -156,7 +156,7 @@ class AddRegularScreenTest extends TestCase
 
         $mail = (new MadeRegularNotification($slot->load('area'), SlotRegular::query()->sole(), 3))->toMail($avery);
         $this->assertSame("You're now the regular for Front desk on Fridays, 3:30 to 6:30pm, every week, starting Friday, October 23.", $mail->introLines[0]);
-        $this->assertSame("We've put you on 3 shifts already on the schedule.", $mail->introLines[1]);
+        $this->assertSame("We've put you on 3 shifts already on the schedule. You can see them under [All my shifts](".route('my-shifts').').', html_entity_decode((string) $mail->introLines[1], ENT_QUOTES));
     }
 
     public function test_an_every_other_week_choice_becomes_the_anchor_date(): void

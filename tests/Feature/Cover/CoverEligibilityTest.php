@@ -178,7 +178,7 @@ class CoverEligibilityTest extends TestCase
         $trainee = User::factory()->create(['name' => 'Riley Trainee']);
 
         $this->assertSame(CoverEligibility::NOT_CLEARED, CoverEligibility::refusal($trainee, $shift));
-        $this->assertSame('You\'ll be able to take shifts once a coordinator clears you.', CoverEligibility::NOT_CLEARED);
+        $this->assertSame('You\'ll be able to claim shifts once a coordinator clears you.', CoverEligibility::NOT_CLEARED);
 
         // The same answer worked out in memory, the way a screen checking many shifts asks.
         $this->assertSame(CoverEligibility::NOT_CLEARED, CoverEligibility::refusal($trainee, $shift, new Collection));

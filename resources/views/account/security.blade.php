@@ -10,7 +10,8 @@
 </div>
 @if ($step === 1)
 <h1>Choose a password</h1>
-<p>{{ $roleSentence }}, you can see volunteers' email addresses and phone numbers. To keep those safe, your account needs a password and a second step when you log in. This takes about two minutes, and you only do it once.</p>
+<p>{{ $roleSentence }}, you can see volunteers' email addresses and phone numbers. To keep those safe, your account needs a password and two-factor authentication. This takes about two minutes, and you only do it once.</p>
+<p class="muted">Two-factor authentication means you sign in with two things: your password, and a code from an app on your phone. If someone learns your password, they still can't get in with it alone.</p>
 <form method="POST" action="{{ route('account.password.set') }}">
 @csrf
 <x-field name="password" type="password" label="New password" autocomplete="new-password" hint="At least 10 characters. A few unrelated words, like a short phrase, are easy to remember and hard to guess." />
@@ -19,19 +20,19 @@
 </form>
 <p class="muted">You'll see this until both steps are done. Your shifts and the schedule are waiting for you after that.</p>
 @else
+<h1>Connect an authenticator app</h1>
 @if ($status)
 <p role="status">{{ $status }}</p>
 @endif
-<h1>Connect an authenticator app</h1>
 @if ($setupKey === null)
-<p>An authenticator app on your phone shows a new 6-digit code every 30 seconds. You'll type that code after your password when you log in.</p>
+<p>An authenticator app on your phone shows a new 6-digit code every 30 seconds. You'll type that code after your password when you sign in.</p>
 <form method="POST" action="{{ route('two-factor.enable') }}">
 @csrf
 <button type="submit" class="btn btn-primary">Set up the app</button>
 </form>
 @else
 @php $codeError = $errors->confirmTwoFactorAuthentication->first('code'); @endphp
-<p>An authenticator app on your phone shows a new 6-digit code every 30 seconds. You'll type that code after your password when you log in.</p>
+<p>An authenticator app on your phone shows a new 6-digit code every 30 seconds. You'll type that code after your password when you sign in.</p>
 <ol class="steps-list">
 <li>Open an authenticator app, such as Google Authenticator, Microsoft Authenticator or 1Password. Any of them works.</li>
 <li>Add a new account in the app and scan this code.</li>

@@ -94,7 +94,7 @@ class ShadowScreensTest extends TestCase
         $response->assertSeeInOrder([
             'Hi Avery',
             'Shadow shifts done: 1 of 2',
-            'After 2, a coordinator reviews and clears you to take regular shifts.',
+            'After 2, a coordinator reviews and clears you to claim regular shifts.',
             'Your next shadow shift',
             'Thursday, October 15',
             'Shadowing',
@@ -105,13 +105,13 @@ class ShadowScreensTest extends TestCase
             'Front desk, 10am to 12pm',
             'With Jordan',
             'Shadow this shift',
-            'You\'ll be able to take shifts once a coordinator clears you.',
+            'You\'ll be able to claim shifts once a coordinator clears you.',
         ], false);
         $response->assertSee('href="'.route('shifts.shadow', $open).'"', false);
         $response->assertSee('href="'.route('shifts.release', $next).'"', false);
         $response->assertDontSee('href="'.route('shifts.shadow', $nobody).'"', false);
-        $response->assertDontSee('Open shifts you can take');
-        $response->assertDontSee('Take this shift');
+        $response->assertDontSee('Open shifts you can claim');
+        $response->assertDontSee('Claim this shift');
     }
 
     public function test_the_required_number_comes_from_the_settings(): void
@@ -120,7 +120,7 @@ class ShadowScreensTest extends TestCase
 
         $this->actingAs($this->avery)->get('/')->assertOk()
             ->assertSee('Shadow shifts done: 0 of 3')
-            ->assertSee('After 3, a coordinator reviews and clears you to take regular shifts.')
+            ->assertSee('After 3, a coordinator reviews and clears you to claim regular shifts.')
             ->assertSee('No shadow shifts in the next two weeks.', false)
             ->assertSee('No shadow spots open in the next two weeks.');
     }
@@ -133,8 +133,8 @@ class ShadowScreensTest extends TestCase
         $response = $this->actingAs($this->sam)->get('/')->assertOk();
 
         $response->assertSee('Your next shifts');
-        $response->assertSee('Open shifts you can take');
-        $response->assertSee('Take this shift');
+        $response->assertSee('Open shifts you can claim');
+        $response->assertSee('Claim this shift');
         $response->assertDontSee('Shadow shifts done');
         $response->assertDontSee('Shadow spots open');
         $response->assertDontSee('Shadow this shift');
@@ -186,7 +186,7 @@ class ShadowScreensTest extends TestCase
 
         $page = $this->actingAs($this->jordan)->get(route('shifts.shadow', $shift))->assertOk();
 
-        $page->assertSee('Shadow spots are for people who aren&#039;t cleared yet. You can take shifts instead.', false);
+        $page->assertSee('Shadow spots are for people who aren&#039;t cleared yet. You can claim shifts instead.', false);
         $page->assertDontSee('Other shadow spots open');
     }
 

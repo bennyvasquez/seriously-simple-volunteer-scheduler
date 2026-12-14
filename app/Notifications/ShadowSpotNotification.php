@@ -22,6 +22,9 @@ class ShadowSpotNotification extends Notification
     /** @var list<string> "Front desk, Thursday, October 22, 6:30 to 9:30pm" for each shift, the first one included. */
     public array $shifts;
 
+    /** @var list<string> The address of each shift, in the same order. */
+    public array $urls;
+
     /** @var list<string> The lead texts of every shift, without repeats. */
     public array $leadTexts;
 
@@ -31,6 +34,7 @@ class ShadowSpotNotification extends Notification
         $this->date = $shift->local_date->format('l, F j');
         $this->when = $shift->whenText();
         $this->shifts = [$this->area.', '.$this->when];
+        $this->urls = [route('calendar.shift', $shift)];
         $this->leadTexts = $leadText === null ? [] : [$leadText];
     }
 
@@ -38,6 +42,7 @@ class ShadowSpotNotification extends Notification
     public function merge(self $other): self
     {
         $this->shifts = array_merge($this->shifts, $other->shifts);
+        $this->urls = array_merge($this->urls, $other->urls);
         $this->leadTexts = array_values(array_unique(array_merge($this->leadTexts, $other->leadTexts)));
 
         return $this;
@@ -73,17 +78,19 @@ class ShadowSpotNotification extends Notification
                 ->subject(EmailText::choice('shadow_spot.back_on.subject', $count, $vars))
                 ->line(EmailText::choice('shadow_spot.back_on.intro', $count, $vars));
 
-            if ($count > 1) {
-                foreach ($this->shifts as $shift) {
-                    $mail->line(PlainText::line($shift));
-                }
+            if ($count === 1) {
+                return $mail->action(EmailText::line('shadow_spot.back_on.action'), $this->urls[0]);
+            }
+
+            foreach ($this->shifts as $i => $shift) {
+                $mail->line(EmailText::link($shift, $this->urls[$i]));
             }
 
             return $mail;
         }
 
         $mail = (new MailMessage)
-            ->subject(EmailText::choice('shadow_spot.still_uncovered.subject', $count))
+            ->subject(EmailText::choice('shadow_spot.still_uncovered.subject', $count, $vars))
             ->line(EmailText::choice('shadow_spot.still_uncovered.intro', $count, $vars));
 
         // One shift names its lead if it has one. Several shifts name each lead once.
@@ -95,7 +102,7 @@ class ShadowSpotNotification extends Notification
             }
         }
 
-        $reachOut = EmailText::line('shadow_spot.still_uncovered.reach_out');
+        $reachOut = EmailText::choice('shadow_spot.still_uncovered.reach_out', $count);
 
         return $mail->line($leads === [] ? $reachOut : EmailText::join($reachOut, ' ', EmailText::choice('shadow_spot.still_uncovered.knows', count($leads), ['leads' => Arr::join($leads, ', ', ' and ')])));
     }

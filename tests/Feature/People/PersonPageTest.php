@@ -80,14 +80,14 @@ class PersonPageTest extends TestCase
             ->assertSee('robin@example.org')
             ->assertSee('Joined')
             ->assertSee('Accepted')
-            ->assertSee('Logs in with')
+            ->assertSee('Signs in with')
             ->assertSee('Password')
             ->assertSee('Turn off this account')
-            ->assertSee("Robin E. is logged out everywhere and can't log in. Their history stays.", false)
+            ->assertSee("Robin E. is signed out everywhere and can't sign in. Their history stays.", false)
             ->assertSee('This removes them from 1 future shift.')
-            ->assertDontSee('Login and security');
+            ->assertDontSee('Sign-in and security');
 
-        $this->actingAs($this->admin)->get(route('people.show', $this->frontDeskRegular))->assertOk()->assertSee('Login and security');
+        $this->actingAs($this->admin)->get(route('people.show', $this->frontDeskRegular))->assertOk()->assertSee('Sign-in and security');
     }
 
     public function test_logs_in_with_email_links_when_there_is_no_password(): void
@@ -110,9 +110,9 @@ class PersonPageTest extends TestCase
         $this->actingAs($this->frontDeskLead)->get(route('people.show', $this->frontDeskRegular))
             ->assertOk()
             ->assertSee('Roles')
-            ->assertSee('Logs in with')
+            ->assertSee('Signs in with')
             ->assertDontSee('Add a role')
-            ->assertDontSee('Login and security')
+            ->assertDontSee('Sign-in and security')
             ->assertDontSee('Changes about')
             ->assertDontSee('Turn off this account');
     }
@@ -295,7 +295,7 @@ class PersonPageTest extends TestCase
 
         $this->actingAs($this->coordinator)->get($page)
             ->assertOk()
-            ->assertSee("Robin E. is logged out everywhere and can't log in. Their history stays.", false)
+            ->assertSee("Robin E. is signed out everywhere and can't sign in. Their history stays.", false)
             ->assertSee('This removes them from 2 future shifts and ends their time as a regular on 1 slot.')
             ->assertDontSee('Turning off doesn');
 

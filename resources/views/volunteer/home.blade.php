@@ -27,7 +27,7 @@
 <a class="btn" href="{{ route('people.index') }}">People</a>
 @endcan
 <a class="btn" href="{{ route('account.emails') }}">Emails</a>
-<a class="btn" href="{{ route('account.show') }}">Login and security</a>
+<a class="btn" href="{{ route('account.show') }}">Sign-in and security</a>
 <x-log-out />
 </section>
 @endsection

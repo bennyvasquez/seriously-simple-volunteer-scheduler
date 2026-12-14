@@ -55,13 +55,13 @@ class ShiftRestoredNotification extends Notification
     public static function backOnLines(array $shifts): array
     {
         if (count($shifts) === 1) {
-            return [EmailText::choice('shift_restored.body', 1, ['shift' => $shifts[0]])];
+            return [EmailText::choice('shift_restored.body', 1, ['shift' => $shifts[0], 'my_shifts_link' => PageLink::myShifts()])];
         }
 
         return [
             EmailText::choice('shift_restored.body', count($shifts)),
             ...array_map(fn (string|HtmlString $shift) => EmailText::line('shift_restored.shift_item', ['shift' => $shift]), $shifts),
-            EmailText::line('shift_restored.outro'),
+            EmailText::line('shift_restored.outro', ['my_shifts_link' => PageLink::myShifts()]),
         ];
     }
 }

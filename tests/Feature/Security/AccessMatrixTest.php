@@ -35,7 +35,7 @@ class AccessMatrixTest extends TestCase
     /** Every kind of visitor, in the order the failure messages list them. */
     public const VISITORS = ['guest', 'not_invited', 'turned_off', 'volunteer', 'cleared', 'lead_own', 'lead_other', 'coordinator', 'admin', 'in_setup'];
 
-    /** Someone not invited yet, or turned off, can't sign in and gets none of this (section 6), so a session that somehow exists is ended and sent to log in. Someone with a role must finish their password and two-factor before anything else. */
+    /** Someone not invited yet, or turned off, can't sign in and gets none of this (section 6), so a session that somehow exists is ended and sent to sign in. Someone with a role must finish their password and two-factor before anything else. */
     private const SIGNED_OUT = ['guest' => 'login', 'not_invited' => 'login', 'turned_off' => 'login', 'in_setup' => 'setup'];
 
     /** Anyone who can sign in: their own shifts, the calendar's read-only views, their account. */
@@ -59,16 +59,16 @@ class AccessMatrixTest extends TestCase
 
     private const MANAGE_PERSON = [...self::PERSON_PAGE, 'lead_own' => 'forbidden'];
 
-    /** Logging in and getting back in: for guests. Someone signed in is sent on to Home. */
+    /** Signing in and getting back in: for guests. Someone signed in is sent on to Home. */
     private const GUESTS = [...self::EVERYONE, 'guest' => 'ok'];
 
-    /** A guest who isn't partway through a password login has nothing to answer here, so goes to log in. */
+    /** A guest who isn't partway through a password login has nothing to answer here, so goes to sign in. */
     private const PENDING_LOGIN = [...self::GUESTS, 'guest' => 'login'];
 
     /** Something only for the people on the shift, asked about a shift nobody here is on. */
     private const NOT_THEIRS = [...self::EVERYONE, 'volunteer' => 'refused', 'cleared' => 'refused', 'lead_own' => 'refused', 'lead_other' => 'refused', 'coordinator' => 'refused', 'admin' => 'refused'];
 
-    /** Emailed links for changing an address work whether or not this device is logged in (section 13). */
+    /** Emailed links for changing an address work whether or not this device is signed in (section 13). */
     private const EMAILED_LINK = [...self::EVERYONE, 'guest' => 'ok'];
 
     /**
@@ -83,7 +83,7 @@ class AccessMatrixTest extends TestCase
         // own_shift has every visitor on it.
         'GET shifts.release' => ['params' => ['shift' => '@own_shift'], 'expect' => self::EVERYONE],
         'POST shifts.release' => ['params' => ['shift' => '@own_shift'], 'data' => ['scope' => 'one'], 'expect' => self::EVERYONE],
-        // Their own shifts only: nobody but regular_a is on shift_a, so everyone else is turned away with "You're not on this shift any more." and the shift keeps its people.
+        // Their own shifts only: nobody but regular_a is on shift_a, so everyone else is turned away with "You're not on this shift anymore." and the shift keeps its people.
         'GET shifts.release #someone else\'s shift' => ['params' => ['shift' => '@shift_a'], 'expect' => self::NOT_THEIRS],
         'POST shifts.release #someone else\'s shift' => ['params' => ['shift' => '@shift_a'], 'data' => ['scope' => 'one'], 'expect' => self::NOT_THEIRS],
         'GET shifts.released' => ['expect' => self::EVERYONE],
@@ -108,7 +108,7 @@ class AccessMatrixTest extends TestCase
         // Confirming by an emailed link is for people with no password; everyone else confirms with their password. Only volunteer has no password.
         'POST account.email.identity.send' => ['expect' => [...self::EVERYONE, 'cleared' => 'forbidden', 'lead_own' => 'forbidden', 'lead_other' => 'forbidden', 'coordinator' => 'forbidden', 'admin' => 'forbidden']],
         'POST account.forgot-password' => ['expect' => self::EVERYONE_AND_SETUP],
-        // Signing out everywhere lands on log in, so this row can't tell it from being refused; SessionsAndDeactivationTest covers it.
+        // Signing out everywhere lands on sign in, so this row can't tell it from being refused; SessionsAndDeactivationTest covers it.
         'POST account.sign-out-everywhere' => ['expect' => ['guest' => 'login', 'not_invited' => 'login', 'turned_off' => 'login', 'volunteer' => 'login', 'cleared' => 'login', 'lead_own' => 'login', 'lead_other' => 'login', 'coordinator' => 'login', 'admin' => 'login', 'in_setup' => 'login']],
         'GET account.email.identity' => ['params' => ['token' => 'not-a-real-token'], 'expect' => self::EMAILED_LINK],
         'POST account.email.identity' => ['params' => ['token' => 'not-a-real-token'], 'expect' => self::EMAILED_LINK],
@@ -127,24 +127,24 @@ class AccessMatrixTest extends TestCase
         'GET two-factor.secret-key' => ['expect' => self::EVERYONE_AND_SETUP],
         'GET two-factor.recovery-codes' => ['expect' => self::EVERYONE_AND_SETUP],
         'POST two-factor.regenerate-recovery-codes' => ['expect' => self::EVERYONE_AND_SETUP],
-        // Login and security's "Make new recovery codes" (#16). Everyone signed in gets an answer (someone without two-factor is sent back to Login and security); someone with a role still in setup can't reach Login and security, so is sent to finish setting up.
+        // Sign-in and security's "Make new recovery codes" (#16). Everyone signed in gets an answer (someone without two-factor is sent back to Sign-in and security); someone with a role still in setup can't reach Sign-in and security, so is sent to finish setting up.
         'POST account.recovery-codes.store' => ['expect' => self::EVERYONE],
         'GET account.recovery-codes.finish' => ['expect' => self::EVERYONE],
         'POST logout' => ['expect' => self::EVERYONE_AND_SETUP],
 
-        // Logging in (section 13): for guests.
+        // Signing in (section 13): for guests.
         'GET login' => ['expect' => self::GUESTS],
         'POST login.store' => ['expect' => self::GUESTS],
         'POST login-link.request' => ['expect' => self::GUESTS],
         'GET login-link.show' => ['params' => ['token' => 'not-a-real-token'], 'expect' => self::GUESTS],
-        // A link that doesn't work sends the guest back to log in, with a message, to ask for a new one.
+        // A link that doesn't work sends the guest back to sign in, with a message, to ask for a new one.
         'POST login-link.consume' => ['params' => ['token' => 'not-a-real-token'], 'expect' => self::PENDING_LOGIN],
         'GET password.request' => ['expect' => self::GUESTS],
         'POST password.email' => ['expect' => self::GUESTS],
         'GET password.reset' => ['params' => ['token' => 'not-a-real-token'], 'expect' => self::GUESTS],
         'POST password.update' => ['expect' => self::GUESTS],
         'GET two-factor.login' => ['expect' => self::PENDING_LOGIN],
-        // A wrong code goes back to the code form (FailedTwoFactorLoginResponse), which sends a guest with no pending login on to log in.
+        // A wrong code goes back to the code form (FailedTwoFactorLoginResponse), which sends a guest with no pending login on to sign in.
         'POST two-factor.login.store' => ['data' => ['code' => '000000'], 'expect' => self::GUESTS],
         'POST two-factor.email.send' => ['expect' => self::PENDING_LOGIN],
         'POST two-factor.email.verify' => ['data' => ['code' => '000000'], 'expect' => self::PENDING_LOGIN],
@@ -228,7 +228,7 @@ class AccessMatrixTest extends TestCase
 
     /** Routes with no row, each for a reason. */
     private const IGNORED = [
-        // Dusk's routes log anyone in as anyone. They're registered only under APP_ENV=testing for the browser tests (DuskRoutesTest), never on a real server.
+        // Dusk's routes sign anyone in as anyone. They're registered only under APP_ENV=testing for the browser tests (DuskRoutesTest), never on a real server.
         'dusk.login', 'dusk.logout', 'dusk.user',
     ];
 

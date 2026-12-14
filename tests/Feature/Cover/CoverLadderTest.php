@@ -113,7 +113,7 @@ class CoverLadderTest extends TestCase
         $this->assertNull($newer->fresh()->escalated_at);
     }
 
-    public function test_home_names_only_the_releasers_of_the_open_places(): void
+    public function test_home_marks_a_shift_with_an_open_place_someone_released_as_needing_cover(): void
     {
         $shift = $this->released(2);
         $this->travel(1)->minutes();
@@ -124,7 +124,7 @@ class CoverLadderTest extends TestCase
 
         $open = app(HomeController::class)->openShifts($jo);
 
-        $this->assertSame(['Robin E.'], $open->firstWhere('id', $shift->id)->cover_names);
+        $this->assertTrue($open->firstWhere('id', $shift->id)->needs_cover);
     }
 
     public function test_one_failed_email_doesnt_stop_the_others_on_the_ladder(): void
@@ -148,13 +148,13 @@ class CoverLadderTest extends TestCase
         $this->assertContains([$this->coordinator->id, CoverUrgentNotification::class], $sent->getArrayCopy());
     }
 
-    public function test_a_removed_releaser_is_someone_in_the_ladders_emails_and_on_home(): void
+    public function test_a_removed_releaser_is_someone_in_the_ladders_emails(): void
     {
         $this->withRole('Alex Lead', Role::AreaLead, $this->frontDesk);
         $shift = app(CreateOneTimeShift::class)->handle($this->coordinator, $this->frontDesk, '2026-10-22', '18:30', '21:30', 1, 1, null);
         CoverRequest::create(['shift_id' => $shift->id, 'released_by' => User::removedPerson()->id, 'note' => null, 'notified_count' => 3]);
 
-        $this->assertSame(['Someone'], app(HomeController::class)->openShifts($this->morgan)->firstWhere('id', $shift->id)->cover_names);
+        $this->assertTrue(app(HomeController::class)->openShifts($this->morgan)->firstWhere('id', $shift->id)->needs_cover);
 
         Notification::fake();
         $this->at('2026-10-19 18:30');
@@ -203,9 +203,9 @@ class CoverLadderTest extends TestCase
                 $lines = implode("\n", array_merge($mail->introLines, $mail->outroLines));
 
                 return $mail->subject === 'Still open: Front desk on Thursday, October 22'
-                    && str_contains($lines, 'Nobody has taken Robin E.\'s Front desk shift yet. It\'s Thursday, October 22, 6:30 to 9:30pm.')
+                    && str_contains($lines, 'Nobody has claimed this Front desk shift yet. It\'s Thursday, October 22, 6:30 to 9:30pm. Let us know if you can cover it!')
                     && str_contains($lines, 'Note from Robin E.: The key is in the drawer.')
-                    && $mail->actionText === 'Take this shift'
+                    && $mail->actionText === 'Claim this shift'
                     && $mail->actionUrl === url('/shifts/'.$shift->id.'/take');
             });
         }
@@ -248,11 +248,11 @@ class CoverLadderTest extends TestCase
             $mail = $notification->toMail($lead);
             $lines = implode("\n", array_merge($mail->introLines, $mail->outroLines));
 
-            return $mail->subject === 'Needs someone tomorrow: Front desk, Thursday, October 22'
-                && str_contains($lines, 'Nobody has taken this shift yet, and it starts in less than 24 hours.')
+            return $mail->subject === 'Needs someone soon: Front desk, Thursday, October 22'
+                && str_contains($lines, 'Nobody has claimed this shift yet, and it starts in less than 24 hours.')
                 && str_contains($lines, 'Front desk, Thursday, October 22, 6:30 to 9:30pm. Needs 1 more person.')
                 && str_contains($lines, 'Robin E. released it on Wednesday, October 14. We emailed 3 volunteers when it was released.')
-                && str_contains($lines, 'It\'s marked urgent on the calendar until someone takes it. From the shift you can put someone on it yourself.')
+                && str_contains($lines, 'It\'s marked urgent on the calendar until someone claims it. From the shift, you can assign someone to it yourself.')
                 && str_contains($lines, 'You\'re getting this because you\'re a shift lead for Front desk.')
                 && $mail->actionText === 'Open the shift'
                 && $mail->actionUrl === route('calendar.shift', $shift);
@@ -319,9 +319,9 @@ class CoverLadderTest extends TestCase
             $lines = implode("\n", $mail->introLines);
 
             return $notification->notice === ShadowSpotNotice::StillUncovered
-                && $mail->subject === 'Your shadow shift tomorrow still has nobody to shadow'
-                && str_contains($lines, 'Nobody has taken Robin E.\'s Front desk shift on Thursday, October 22 yet. If someone does, we\'ll email you.')
-                && str_contains($lines, 'If nobody does, there\'s nobody to shadow, so please reach out to the volunteer coordinators to confirm next steps. Alex L. (Shift lead) knows.');
+                && $mail->subject === 'Your shadow shift on Thursday, October 22 might be missing a leader'
+                && str_contains($lines, 'Nobody has claimed Robin E.\'s Front desk shift on Thursday, October 22 yet. When someone does, we\'ll email you.')
+                && str_contains($lines, 'If nobody claims the shift, please check with the volunteer coordinators before you come in. Alex L. (Shift lead) knows.');
         });
     }
 
@@ -423,7 +423,7 @@ class CoverLadderTest extends TestCase
         $this->assertSame(['resent' => 1, 'escalated' => 0], app(CoverLadder::class)->run());
 
         Notification::assertSentToTimes($this->morgan, CoverRequestNotification::class, 1);
-        Notification::assertSentTo($this->morgan, CoverRequestNotification::class, fn (CoverRequestNotification $notification) => str_contains(implode("\n", $notification->toMail($this->morgan)->introLines), 'Nobody has taken Robin E.\'s Front desk shift yet.'));
+        Notification::assertSentTo($this->morgan, CoverRequestNotification::class, fn (CoverRequestNotification $notification) => str_contains(implode("\n", $notification->toMail($this->morgan)->introLines), 'Nobody has claimed this Front desk shift yet.'));
         $this->assertSame(2, ChangeLogEntry::query()->forSubject($shift)->ofAction('cover_request.resent')->count());
         $this->assertSame(0, CoverRequest::query()->whereNull('resent_at')->count());
     }

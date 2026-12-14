@@ -611,7 +611,7 @@ class AddRegularTest extends TestCase
             app(AddRegular::class)->handle($robin, $this->slot, $robin, '2026-10-22', selfClaim: true);
             $this->fail('A slot with a regular should be refused.');
         } catch (DomainException $e) {
-            $this->assertSame('You can take this date only.', $e->getMessage());
+            $this->assertSame('You can claim this date only.', $e->getMessage());
         }
 
         $this->assertSame([], $this->datesFor($robin));

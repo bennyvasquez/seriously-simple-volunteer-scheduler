@@ -104,7 +104,7 @@ trait BuildsEmailExamples
         $url = 'https://example.org/login/example-token';
 
         $examples = [
-            'login link' => [new LoginLinkNotification($url), $sam],
+            'sign-in link' => [new LoginLinkNotification($url), $sam],
             'two factor code' => [new TwoFactorCodeNotification('123456'), $sam],
             'confirm its you' => [new ConfirmItsYouNotification($url), $sam],
             'email change confirmation' => [new EmailChangeConfirmationNotification($url), $sam],

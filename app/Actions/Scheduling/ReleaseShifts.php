@@ -51,7 +51,7 @@ class ReleaseShifts
             $assignment = Assignment::query()->with('user')->where('shift_id', $locked->id)->where('user_id', $person->id)->lockForUpdate()->first();
 
             if ($assignment === null) {
-                throw new DomainException('You\'re not on this shift any more.');
+                throw new DomainException('You\'re not on this shift anymore.');
             }
 
             if ($locked->cancelled_at !== null) {

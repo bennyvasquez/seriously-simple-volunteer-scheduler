@@ -52,6 +52,18 @@ class SecuritySetupTest extends TestCase
         $this->actingAs($lead)->get(route('account.security'))->assertOk()->assertSee('Step 1 of 2')->assertSee('As an area lead');
     }
 
+    public function test_step_one_explains_two_factor_authentication(): void
+    {
+        $this->actingAs($this->withRole(Role::Coordinator, password: null))->get(route('account.security'))
+            ->assertSee('Two-factor authentication means you sign in with two things: your password, and a code from an app on your phone.');
+    }
+
+    public function test_the_status_line_comes_after_the_heading(): void
+    {
+        $this->actingAs($this->leadWithUnconfirmedTwoFactor())->withSession(['status' => 'Your password is saved.'])->get(route('account.security'))
+            ->assertSeeInOrder(['<h1>Connect an authenticator app</h1>', '<p role="status">Your password is saved.</p>'], false);
+    }
+
     public function test_the_step_one_sentence_names_the_highest_role(): void
     {
         $coordinator = $this->withRole(Role::Coordinator, password: null);

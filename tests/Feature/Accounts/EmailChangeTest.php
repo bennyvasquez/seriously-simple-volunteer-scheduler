@@ -413,11 +413,11 @@ class EmailChangeTest extends TestCase
         $robin = User::factory()->create(['email' => 'robin@example.org']);
         $token = $this->emailChangeTokenFor($sam, 'sam.new@example.org');
 
-        // Sam opens the link on a shared computer where Robin is logged in. The page mustn't send Sam to Robin's login and security page.
+        // Sam opens the link on a shared computer where Robin is signed in. The page mustn't send Sam to Robin's sign-in and security page.
         $this->actingAs($robin)->post(route('account.email.confirm', $token))->assertOk()
             ->assertSee('Your email address is now sam.new@example.org')
-            ->assertDontSee('Back to login and security')
-            ->assertSee('Someone else is logged in on this device. Use the new address next time you log in on yours.');
+            ->assertDontSee('Back to sign-in and security')
+            ->assertSee('Someone else is signed in on this device. Use the new address next time you sign in on yours.');
     }
 
     public function test_confirming_on_your_own_device_links_back_to_login_and_security(): void
@@ -427,7 +427,7 @@ class EmailChangeTest extends TestCase
         $token = $this->emailChangeTokenFor($sam, 'sam.new@example.org');
 
         $this->actingAs($sam)->post(route('account.email.confirm', $token))->assertOk()
-            ->assertSee('href="'.route('account.show').'"', false)->assertSee('Back to login and security');
+            ->assertSee('href="'.route('account.show').'"', false)->assertSee('Back to sign-in and security');
     }
 
     public function test_a_remembered_device_stays_remembered_after_confirming_and_other_cookies_stop_working(): void

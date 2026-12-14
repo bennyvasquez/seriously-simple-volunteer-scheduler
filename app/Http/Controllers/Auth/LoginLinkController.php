@@ -45,7 +45,7 @@ class LoginLinkController extends Controller
             && $login['at'] >= now()->subMinutes(self::RECENT_MINUTES)->getTimestamp();
     }
 
-    /** Emails a login link. The answer is the same whether or not the address has an account. */
+    /** Emails a sign-in link. The answer is the same whether or not the address has an account. */
     public function request(Request $request, IssueLoginLink $issueLoginLink): RedirectResponse
     {
         $request->validate(['email' => ['required', 'email']]);
@@ -66,13 +66,13 @@ class LoginLinkController extends Controller
     /** The answer to asking for a link, the same for every address. The daily limit for an address gives this answer too, without sending anything. */
     public static function sentResponse(Request $request): RedirectResponse
     {
-        // login_link_sent tells the login screen to show "Check your email". Other flows also flash a plain status to that screen.
+        // login_link_sent tells the sign-in screen to show "Check your email". Other flows also flash a plain status to that screen.
         return back()->withInput(EmailAddress::normalizeInput($request))
             ->with('status', 'If that address has an account, we\'ve emailed a link. It works for 15 minutes.')
             ->with('login_link_sent', true);
     }
 
-    /** The page an emailed link opens. It never logs anyone in: email security scanners open links too. */
+    /** The page an emailed link opens. It never signs anyone in: email security scanners open links too. */
     public function show(string $token): View
     {
         $link = LoginLink::findUsable($token, ...LoginLinkPurpose::forLoggingIn());

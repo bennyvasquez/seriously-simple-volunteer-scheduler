@@ -28,6 +28,6 @@ class PutOnShiftNotification extends Notification
     {
         return (new MailMessage)
             ->subject(EmailText::line('put_on_shift.subject', ['area' => $this->area]))
-            ->line(EmailText::line('put_on_shift.body', ['area' => $this->area, 'when' => $this->when]));
+            ->line(EmailText::line('put_on_shift.body', ['area' => $this->area, 'when' => $this->when, 'my_shifts_link' => PageLink::myShifts()]));
     }
 }

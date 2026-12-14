@@ -197,7 +197,7 @@ class ShiftController extends Controller
         ]);
     }
 
-    /** @return array{label: string, url: string}|null The first of Can't make it, Take this shift and Shadow this shift that the take and shadow pages would allow. */
+    /** @return array{label: string, url: string}|null The first of Can't make it, Claim this shift and Shadow this shift that the take and shadow pages would allow. */
     private function volunteerAction(User $user, Shift $shift): ?array
     {
         if ($shift->assignments->contains('user_id', $user->id)) {
@@ -206,7 +206,7 @@ class ShiftController extends Controller
 
         if ($user->isCleared()) {
             return $shift->openPlaces() > 0 && CoverEligibility::refusal($user, $shift) === null
-                ? ['label' => 'Take this shift', 'url' => route('shifts.take', $shift)]
+                ? ['label' => 'Claim this shift', 'url' => route('shifts.take', $shift)]
                 : null;
         }
 
@@ -302,7 +302,7 @@ class ShiftController extends Controller
         $assignment = $shift->assignments()->with('user')->whereKey((int) $request->input('assignment'))->first();
 
         if ($assignment === null) {
-            return redirect()->route('calendar.shift', [$shift] + $areaQuery)->withErrors(['shift' => 'That person isn\'t on this shift any more.']);
+            return redirect()->route('calendar.shift', [$shift] + $areaQuery)->withErrors(['shift' => 'That person isn\'t on this shift anymore.']);
         }
 
         $person = $assignment->user;

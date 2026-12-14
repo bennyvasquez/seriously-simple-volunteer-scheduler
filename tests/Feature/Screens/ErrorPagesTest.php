@@ -20,7 +20,7 @@ class ErrorPagesTest extends TestCase
 
         $this->post('/test-expired-form')->assertStatus(419)
             ->assertSee('This page was open too long')
-            ->assertSee('Go back and try again.')
+            ->assertSee('Please go back and try again.')
             ->assertSee('href="'.route('login').'"', false)
             ->assertSee('<link rel="stylesheet" href="/css/app.css">', false);
     }

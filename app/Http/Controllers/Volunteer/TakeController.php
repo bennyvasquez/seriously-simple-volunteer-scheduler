@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 /**
- * Taking an open shift (wireframes 3, 44 to 46). A cover request that can only be taken for its date asks no question ("Can you cover this one?"); a weekly slot date with no regular asks "How long do you want it?" with nothing picked (UX principle 2); any other open place is taken for its date. A shift with no open place says "Someone already took this one" and lists other open shifts, and so does a form posted after someone else took the last place. A guest is sent to log in and comes straight back (decision 2).
+ * Taking an open shift (wireframes 3, 44 to 46). A cover request that can only be taken for its date asks no question ("Can you cover this one?"); a weekly slot date with no regular asks "How long do you want it?" with nothing picked (UX principle 2); any other open place is taken for its date. A shift with no open place says "Someone already claimed this one" and lists other open shifts, and so does a form posted after someone else took the last place. A guest is sent to sign in and comes straight back (decision 2).
  */
 class TakeController extends Controller
 {
