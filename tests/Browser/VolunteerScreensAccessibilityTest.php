@@ -11,7 +11,7 @@ use App\Models\WeeklySlot;
 use Database\Seeders\ExampleOrganizationSeeder;
 use Illuminate\Support\Str;
 use Laravel\Dusk\Browser;
-use Tests\Browser\Concerns\ChecksAccessibility;
+use Tests\Browser\Concerns\ChecksScreens;
 use Tests\DuskTestCase;
 
 /**
@@ -19,7 +19,7 @@ use Tests\DuskTestCase;
  */
 class VolunteerScreensAccessibilityTest extends DuskTestCase
 {
-    use ChecksAccessibility;
+    use ChecksScreens;
 
     public function test_home(): void
     {
@@ -120,7 +120,7 @@ class VolunteerScreensAccessibilityTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) use ($volunteer, $shift, $first) {
             $browser->loginAs($volunteer)->visit(route('changes.show', $first->batch))->assertSee('Does the new time still work for you?');
-            $this->assertAccessible($browser);
+            $this->assertScreenPasses($browser);
 
             $browser->press('Still works for me')->waitForText('Thanks. You\'re still on at the new time.');
             $this->assertAccessible($browser);
@@ -217,7 +217,11 @@ class VolunteerScreensAccessibilityTest extends DuskTestCase
 
             // The dates start on the shift's own date, so the check lists just it.
             $browser->radio('scope', 'range')->press('Release this shift')->waitForText('You\'d be off this shift')->assertSee('Change the dates');
-            $this->assertAccessible($browser);
+            $this->assertScreenPasses($browser);
+
+            // Confirming lands on the released page.
+            $browser->press('Release this shift')->waitForText('You\'re off');
+            $this->assertScreenPasses($browser);
         });
     }
 
@@ -242,7 +246,7 @@ class VolunteerScreensAccessibilityTest extends DuskTestCase
             $this->assertAccessible($browser);
 
             $browser->press('Claim this shift')->waitForText('It\'s yours. Thanks, Şebnem!');
-            $this->assertAccessible($browser);
+            $this->assertScreenPasses($browser);
         });
     }
 

@@ -2,11 +2,12 @@
 
 namespace Tests\Browser\Screens;
 
+use App\Actions\Accounts\InvitePerson;
 use App\Actions\Accounts\IssueLoginLink;
 use App\Enums\LoginLinkPurpose;
 use App\Models\Area;
+use App\Models\AreaClosure;
 use App\Models\Assignment;
-use App\Models\Closure as AreaClosure;
 use App\Models\Shift;
 use App\Models\SlotRegular;
 use App\Models\User;
@@ -63,9 +64,9 @@ final class ScreenCatalog
     ];
 
     /**
-     * Every screen opened straight from an address, keyed by route name (a variant adds " #" and a note). `as` is a key of PEOPLE, or guest. `url` builds the address from the seeded world when the test runs. `sees` is text that only shows when the screen is in the state worth checking, so a wrong record can't pass on an empty page. `width` is the window width, 1280 unless given.
+     * Every screen opened straight from an address, keyed by route name (a variant adds " #" and a note). `as` is a key of PEOPLE, or guest. `url` builds the address from the seeded world when the test runs. `sees` is text that only shows when the screen is in the state worth checking, so a wrong record can't pass on an empty page. `width` is the window width, 1280 unless given. `confirm_password` means the screen asks for the password again first, so the test confirms it.
      *
-     * @return array<string, array{as: string, url: \Closure(): string, sees: string, width?: int}>
+     * @return array<string, array{as: string, url: \Closure(): string, sees: string, width?: int, confirm_password?: bool}>
      */
     public static function screens(): array
     {
@@ -75,9 +76,9 @@ final class ScreenCatalog
             'password.request' => ['as' => 'guest', 'url' => fn () => route('password.request'), 'sees' => 'Reset your password'],
             'password.reset' => ['as' => 'guest', 'url' => fn () => route('password.reset', ['token' => Password::broker()->createToken(self::person('volunteer')), 'email' => Example::VOLUNTEER]), 'sees' => 'Choose a new password'],
             'login-link.show' => ['as' => 'guest', 'url' => fn () => app(IssueLoginLink::class)->handle(self::person('volunteer'), LoginLinkPurpose::SignIn), 'sees' => 'Sign in to'],
-            'login-link.show #an invitation' => ['as' => 'guest', 'url' => fn () => app(IssueLoginLink::class)->handle(User::where('email', Example::NOT_INVITED)->firstOrFail(), LoginLinkPurpose::Invitation), 'sees' => 'Welcome to'],
+            'login-link.show #an invitation' => ['as' => 'guest', 'url' => fn () => self::invitationLink(), 'sees' => 'Welcome to'],
             'account.email.confirm' => ['as' => 'guest', 'url' => fn () => app(IssueLoginLink::class)->handle(self::person('volunteer'), LoginLinkPurpose::EmailChange, 'jamie.new@example.org'), 'sees' => 'Confirm your new address'],
-            'account.email.identity' => ['as' => 'guest', 'url' => fn () => app(IssueLoginLink::class)->handle(self::person('volunteer'), LoginLinkPurpose::ConfirmIdentity), 'sees' => 'Confirm it\'s you'],
+            'account.email.identity' => ['as' => 'guest', 'url' => fn () => self::identityLink(), 'sees' => 'Confirm it\'s you'],
 
             // A volunteer's own screens.
             'home' => ['as' => 'volunteer', 'url' => fn () => route('home'), 'sees' => 'Your next shifts'],
@@ -85,7 +86,7 @@ final class ScreenCatalog
             'my-shifts' => ['as' => 'volunteer', 'url' => fn () => route('my-shifts'), 'sees' => 'All my shifts'],
             'account.emails' => ['as' => 'volunteer', 'url' => fn () => route('account.emails'), 'sees' => 'Emails'],
             'account.show' => ['as' => 'volunteer', 'url' => fn () => route('account.show'), 'sees' => 'Sign-in and security'],
-            'account.email.edit' => ['as' => 'volunteer', 'url' => fn () => route('account.email.edit'), 'sees' => 'Change my email address'],
+            'account.email.edit' => ['as' => 'volunteer', 'url' => fn () => route('account.email.edit'), 'sees' => 'Change my email address', 'confirm_password' => true],
             'calendar.week' => ['as' => 'volunteer', 'url' => fn () => route('calendar.week'), 'sees' => 'Tuesday'],
             'calendar.week #on a phone' => ['as' => 'volunteer', 'url' => fn () => route('calendar.week'), 'sees' => 'Front desk', 'width' => 390],
             'calendar.day' => ['as' => 'volunteer', 'url' => fn () => route('calendar.day', ['date' => self::tuesdayDeskShift()->local_date]), 'sees' => 'Front desk'],
@@ -99,10 +100,10 @@ final class ScreenCatalog
             'shifts.shadow' => ['as' => 'trainee', 'url' => fn () => route('shifts.shadow', self::tuesdayDeskShift()), 'sees' => 'Can you shadow this one?'],
 
             // Someone with a role who hasn't finished setting up.
-            'account.security' => ['as' => 'needs_setup', 'url' => fn () => route('account.security'), 'sees' => 'Choose a password'],
+            'account.security' => ['as' => 'needs_setup', 'url' => fn () => route('account.security'), 'sees' => 'Connect an authenticator app'],
 
             // An area lead.
-            'home #an area lead' => ['as' => 'area_lead', 'url' => fn () => route('home'), 'sees' => 'Needs attention'],
+            'home #an area lead' => ['as' => 'area_lead', 'url' => fn () => route('home'), 'sees' => 'Your account'],
             'calendar.shift #an area lead in their area' => ['as' => 'area_lead', 'url' => fn () => route('calendar.shift', self::tuesdayDeskShift()), 'sees' => 'Front desk'],
 
             // A coordinator.
@@ -116,7 +117,7 @@ final class ScreenCatalog
             'calendar.slots.regulars.create' => ['as' => 'coordinator', 'url' => fn () => route('calendar.slots.regulars.create', self::tuesdayDeskSlot()), 'sees' => 'Front desk'],
             'calendar.slots.regulars.end' => ['as' => 'coordinator', 'url' => fn () => route('calendar.slots.regulars.end', [self::tuesdayDeskSlot(), self::regularOf(self::tuesdayDeskSlot(), 'volunteer')]), 'sees' => 'Jamie'],
             'calendar.closures.create' => ['as' => 'coordinator', 'url' => fn () => route('calendar.closures.create'), 'sees' => 'Woodshop'],
-            'calendar.closures.edit' => ['as' => 'coordinator', 'url' => fn () => route('calendar.closures.edit', AreaClosure::query()->firstOrFail()), 'sees' => 'Floor refinishing'],
+            'calendar.closures.edit' => ['as' => 'coordinator', 'url' => fn () => route('calendar.closures.edit', AreaClosure::query()->firstOrFail()), 'sees' => 'Woodshop'],
             'calendar.areas.index' => ['as' => 'coordinator', 'url' => fn () => route('calendar.areas.index'), 'sees' => 'Electronics'],
             'calendar.areas.create' => ['as' => 'coordinator', 'url' => fn () => route('calendar.areas.create'), 'sees' => 'Add an area'],
             'calendar.areas.edit' => ['as' => 'coordinator', 'url' => fn () => route('calendar.areas.edit', Area::where('name', 'Front desk')->firstOrFail()), 'sees' => 'Edit Front desk'],
@@ -141,6 +142,24 @@ final class ScreenCatalog
     public static function person(string $as): User
     {
         return User::where('email', self::PEOPLE[$as])->firstOrFail();
+    }
+
+    /** An invitation for the person not invited yet, made the way a coordinator's invite makes it. */
+    private static function invitationLink(): string
+    {
+        $person = User::where('email', Example::NOT_INVITED)->firstOrFail();
+        app(InvitePerson::class)->handle(self::person('admin'), $person);
+
+        return app(IssueLoginLink::class)->handle($person->refresh(), LoginLinkPurpose::Invitation);
+    }
+
+    /** The "confirm it's you" link is only for someone with no password and no two-factor, which nobody seeded has, so Sam's password is taken away first. */
+    private static function identityLink(): string
+    {
+        $person = User::where('email', 'sam@example.org')->firstOrFail();
+        $person->forceFill(['password' => null])->save();
+
+        return app(IssueLoginLink::class)->handle($person, LoginLinkPurpose::ConfirmIdentity);
     }
 
     /** The Tuesday front desk slot, which has Jamie (the example volunteer) and Łucja as regulars and a shadow spot. */

@@ -46,6 +46,16 @@ class ScreenCatalogTest extends TestCase
         }
     }
 
+    public function test_covered_by_methods_run_every_check(): void
+    {
+        foreach (ScreenCatalog::COVERED_BY as $name => $test) {
+            $method = new \ReflectionMethod($test);
+            $source = implode('', array_slice(file((string) $method->getFileName()) ?: [], $method->getStartLine() - 1, $method->getEndLine() - $method->getStartLine() + 1));
+
+            $this->assertStringContainsString('$this->assertScreenPasses(', $source, "{$test} covers {$name}, so it has to call assertScreenPasses() on that screen.");
+        }
+    }
+
     public function test_exemptions_give_a_reason(): void
     {
         foreach (ScreenCatalog::EXEMPT as $name => $reason) {

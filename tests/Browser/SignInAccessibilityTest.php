@@ -7,7 +7,7 @@ use App\Enums\LoginLinkPurpose;
 use App\Models\User;
 use Database\Seeders\ExampleOrganizationSeeder;
 use Laravel\Dusk\Browser;
-use Tests\Browser\Concerns\ChecksAccessibility;
+use Tests\Browser\Concerns\ChecksScreens;
 use Tests\Browser\Concerns\OpensRecoveryCodes;
 use Tests\DuskTestCase;
 
@@ -16,7 +16,7 @@ use Tests\DuskTestCase;
  */
 class SignInAccessibilityTest extends DuskTestCase
 {
-    use ChecksAccessibility;
+    use ChecksScreens;
     use OpensRecoveryCodes;
 
     public function test_log_in(): void
@@ -72,7 +72,7 @@ class SignInAccessibilityTest extends DuskTestCase
                 ->press('Sign in with my password')
                 ->waitForLocation('/two-factor-challenge');
 
-            $this->assertAccessible($browser);
+            $this->assertScreenPasses($browser);
         });
     }
 
