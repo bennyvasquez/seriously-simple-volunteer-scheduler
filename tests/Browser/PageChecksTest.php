@@ -3,6 +3,7 @@
 namespace Tests\Browser;
 
 use Laravel\Dusk\Browser;
+use Tests\Browser\Concerns\ChecksKeyboard;
 use Tests\Browser\Concerns\ChecksLayout;
 use Tests\DuskTestCase;
 
@@ -11,7 +12,7 @@ use Tests\DuskTestCase;
  */
 class PageChecksTest extends DuskTestCase
 {
-    use ChecksLayout;
+    use ChecksKeyboard, ChecksLayout;
 
     /** These pages are built in the test, so the example organization isn't needed. */
     protected bool $seed = false;
@@ -79,6 +80,42 @@ class PageChecksTest extends DuskTestCase
 
             $this->assertSame([], $this->reflowProblems($browser));
             $this->assertContains('with wider text spacing, clipped: Front deskWoodshop', $this->textSpacingProblems($browser));
+        });
+    }
+
+    public function test_every_control_reached_with_a_ring(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->open($browser, '<a href="#top">Home</a> <button type="button">Claim this shift</button> <label for="note">Note</label><input id="note"> <details><summary>More</summary><button type="button">Inside</button></details>');
+
+            $this->assertSame([], $this->keyboardProblems($browser));
+        });
+    }
+
+    public function test_a_control_left_out_of_the_tab_order(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->open($browser, '<button type="button">Claim this shift</button> <button type="button" tabindex="-1">Hidden button</button>');
+
+            $this->assertContains("can't reach with Tab: Hidden button", $this->keyboardProblems($browser));
+        });
+    }
+
+    public function test_a_control_without_a_focus_ring(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->open($browser, '<button type="button">Claim this shift</button> <button type="button" style="outline:none">No ring</button>');
+
+            $this->assertSame(['no focus ring: No ring'], $this->keyboardProblems($browser));
+        });
+    }
+
+    public function test_controls_hidden_on_purpose_are_skipped(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->open($browser, '<button type="button">Claim this shift</button> <button type="button" style="display:none">Gone</button> <button type="button" style="visibility:hidden">Invisible</button> <button type="button" disabled>Disabled</button>');
+
+            $this->assertSame([], $this->keyboardProblems($browser));
         });
     }
 
