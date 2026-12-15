@@ -82,6 +82,15 @@ class PageChecksTest extends DuskTestCase
         });
     }
 
+    public function test_calendar_shift_blocks_may_cut_off_their_text(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->open($browser, '<div class="cal-grid"><a class="ev" href="#top" style="display:block;width:40px;height:20px;overflow:hidden">5 to 8pm, Front desk, Jamie L., Łucja N.</a></div><div style="width:40px;overflow:hidden;white-space:nowrap">Front desk volunteers</div>');
+
+            $this->assertSame(['at 320 pixels wide, clipped: Front desk volunteers'], $this->reflowProblems($browser));
+        });
+    }
+
     public function test_text_spacing_finds_a_fixed_height_box(): void
     {
         $this->browse(function (Browser $browser) {

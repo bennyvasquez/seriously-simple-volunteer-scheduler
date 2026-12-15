@@ -11,7 +11,7 @@ use Laravel\Dusk\Browser;
 trait ChecksLayout
 {
     /**
-     * "scrolls sideways" when the page is wider than the window, and "clipped: <text>" for each box whose content is cut off by `overflow:hidden` (or `clip`). A box that scrolls on its own (`overflow:auto` or `scroll`) is allowed, as WCAG allows for wide tables, and so are form fields, which scroll their own text, and text hidden on purpose for screen readers (a box 1 pixel or less).
+     * "scrolls sideways" when the page is wider than the window, and "clipped: <text>" for each box whose content is cut off by `overflow:hidden` (or `clip`). A box that scrolls on its own (`overflow:auto` or `scroll`) is allowed, as WCAG allows for wide tables, and so are form fields, which scroll their own text, text hidden on purpose for screen readers (a box 1 pixel or less), and the calendar grid's shift blocks (see the comment in the script).
      *
      * @return list<string>
      */
@@ -30,6 +30,8 @@ trait ChecksLayout
             for (const box of document.body.querySelectorAll('*')) {
                 // Form fields scroll their own text, so a long value in a narrow field isn't lost.
                 if (box.getClientRects().length === 0 || (box.clientWidth <= 1 && box.clientHeight <= 1) || box.matches('input, textarea, select')) continue;
+                // Calendar shift blocks on the week and day grids are as tall as their shift, so a short shift or a narrow lane cuts off the end of its text. benny accepted that on 2026-12-14: each block is a link whose spoken name holds the whole shift, its panel shows everything, and large text switches the calendar to the list layout, which is checked like any other screen.
+                if (box.closest('.cal-grid .ev')) continue;
                 const style = getComputedStyle(box);
                 const cuts = (value) => value === 'hidden' || value === 'clip';
                 const cutSideways = cuts(style.overflowX) && box.scrollWidth > box.clientWidth + 1;
