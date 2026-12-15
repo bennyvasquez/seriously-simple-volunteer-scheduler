@@ -23,6 +23,13 @@ class StylesheetUnitsTest extends TestCase
         $this->assertSame([], $matches[0], 'These font shorthands give a size in pixels; use rem.');
     }
 
+    public function test_line_heights_have_no_pixels(): void
+    {
+        preg_match_all('/line-height:\s*[0-9.]+px/', $this->stylesheet(), $matches);
+
+        $this->assertSame([], $matches[0], 'These line heights are in pixels, so bigger text draws its lines on top of each other; use a number with no unit (pixels divided by the font size).');
+    }
+
     public function test_breakpoints_use_em(): void
     {
         preg_match_all('/@media[^{]*[0-9.]+px[^{]*/', $this->stylesheet(), $matches);

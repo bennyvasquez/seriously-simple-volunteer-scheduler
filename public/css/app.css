@@ -25,7 +25,7 @@ a{color:#1a1a1a}a:hover{color:#000}
 .field input[aria-invalid="true"]{border-color:#b00020}
 .field-hint{color:#555;font-size:.875rem}
 .field-error{color:#b00020;font-size:.875rem;font-weight:700}
-.check{display:flex;gap:10px;align-items:flex-start;font-size:.9375rem;line-height:22px;padding:11px 0}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:.9375rem;line-height:1.4667;padding:11px 0}
 .check input{width:22px;height:22px;margin:0;flex-shrink:0}
 .row{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #eee;padding:6px 0;font-size:.9375rem}
 .step{font-size:.875rem;font-weight:700;color:#444}
@@ -84,7 +84,7 @@ a{color:#1a1a1a}a:hover{color:#000}
 .cal-grid.days-1{grid-template-columns:56px minmax(220px,1fr);min-width:0}
 .dh{text-align:center;padding:6px 0;border-left:1px solid #e3e3e3;display:flex;flex-direction:column;align-items:center}
 .dh b{display:block;font-size:1.375rem}
-.dh.today b{background:#1a1a1a;color:#fff;border-radius:50%;width:36px;height:36px;line-height:36px}
+.dh.today b{background:#1a1a1a;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;min-width:1.6364em;min-height:1.6364em;line-height:1}
 .add{font-size:.75rem;text-decoration:underline}
 .hours div{height:48px;font-size:.75rem;color:#555;text-align:right;padding-right:6px;box-sizing:border-box;transform:translateY(-7px)}
 .hours div:first-child{transform:none}
@@ -261,7 +261,7 @@ a{color:#1a1a1a}a:hover{color:#000}
 .options{gap:10px;min-width:0}
 .options legend{margin-bottom:10px;font-size:1rem}
 .options legend h1{font-size:1.375rem}
-.opt{border:1px solid #b5b5b5;border-radius:8px;padding:14px;display:flex;gap:12px;align-items:flex-start;background:#fff;font-size:.9375rem;line-height:22px;cursor:pointer}
+.opt{border:1px solid #b5b5b5;border-radius:8px;padding:14px;display:flex;gap:12px;align-items:flex-start;background:#fff;font-size:.9375rem;line-height:1.4667;cursor:pointer}
 .opt input[type=radio]{width:22px;height:22px;margin:0;flex-shrink:0}
 .opt-group{display:flex;flex-direction:column;gap:8px}
 .opt-fields{display:flex;flex-wrap:wrap;gap:10px;padding-left:48px}
