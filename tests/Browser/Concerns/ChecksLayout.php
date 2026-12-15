@@ -53,6 +53,31 @@ trait ChecksLayout
     }
 
     /**
+     * The page with the browser's default font size set to 32 pixels instead of 16, the way someone who needs large text sets it in their browser's settings. Text in rem grows; anything that can't make room for it shows up as clipped. The usual size comes back afterwards.
+     *
+     * @return list<string>
+     */
+    protected function largeTextProblems(Browser $browser): array
+    {
+        $this->setDefaultFontSize($browser, 32);
+
+        try {
+            return array_map(fn (string $problem) => "with large text, {$problem}", $this->layoutProblems($browser));
+        } finally {
+            $this->setDefaultFontSize($browser, 16);
+        }
+    }
+
+    /** Chromium's own setting, through the Chrome DevTools Protocol, which the Selenium container passes on. */
+    private function setDefaultFontSize(Browser $browser, int $pixels): void
+    {
+        $browser->driver->executeCustomCommand('/session/:sessionId/goog/cdp/execute', 'POST', [
+            'cmd' => 'Page.setFontSizes',
+            'params' => ['fontSizes' => ['standard' => $pixels, 'fixed' => (int) round($pixels * 13 / 16)]],
+        ]);
+    }
+
+    /**
      * The page with the extra spacing WCAG 1.4.12 says text must cope with: line height 1.5, paragraphs 2em apart, letters 0.12em and words 0.16em. The spacing is added by the test through WebDriver, which the page's Content-Security-Policy doesn't block, and taken away afterwards.
      *
      * @return list<string>

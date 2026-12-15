@@ -83,6 +83,20 @@ class PageChecksTest extends DuskTestCase
         });
     }
 
+    public function test_large_text_scales_rem_text(): void
+    {
+        $this->browse(function (Browser $browser) {
+            // Two lines of 1rem text fit in 40 pixels at the usual 16px, and don't at 32px.
+            $this->open($browser, '<div style="width:280px;height:40px;overflow:hidden;font-size:1rem;line-height:1.2">Front desk<br>Woodshop</div>');
+
+            $this->assertSame([], $this->reflowProblems($browser));
+            $this->assertContains('with large text, clipped: Front deskWoodshop', $this->largeTextProblems($browser));
+
+            // The usual size is back afterwards.
+            $this->assertSame([], $this->reflowProblems($browser));
+        });
+    }
+
     public function test_every_control_reached_with_a_ring(): void
     {
         $this->browse(function (Browser $browser) {
