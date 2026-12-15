@@ -257,6 +257,21 @@ class AreasAndSettingsTest extends TestCase
         }
     }
 
+    public function test_only_the_first_field_with_an_error_gets_the_focus(): void
+    {
+        $admin = $this->withRole(Role::Admin);
+
+        $page = $this->actingAs($admin)->from(route('settings'))->followingRedirects()
+            ->put(route('settings'), ['name' => 'Example Makerspace', 'timezone' => 'Mars/Olympus', 'weeks_ahead' => 0])
+            ->assertOk()->getContent();
+
+        // The time zone comes before the weeks on the page, and both have errors.
+        $this->assertSame(1, substr_count((string) $page, ' autofocus'));
+        $this->assertMatchesRegularExpression('/<select name="timezone"[^>]* autofocus/', (string) $page);
+
+        $this->actingAs($admin)->get(route('settings'))->assertOk()->assertDontSee(' autofocus', false);
+    }
+
     public function test_settings_are_admin_only_and_validated(): void
     {
         $this->actingAs($this->withRole(Role::Coordinator))->put(route('settings'), ['name' => 'X', 'timezone' => 'America/Detroit', 'weeks_ahead' => 4])->assertForbidden();

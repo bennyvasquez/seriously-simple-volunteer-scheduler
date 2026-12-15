@@ -13,7 +13,7 @@
 <x-field name="email" type="email" label="Their email address" :value="old('email')" autocomplete="off" required />
 <div class="field">
 <label for="starts_as">They start as</label>
-<select name="starts_as" id="starts_as" @error('starts_as') aria-invalid="true" aria-describedby="starts_as-error" @enderror>
+<select name="starts_as" id="starts_as" @error('starts_as') aria-invalid="true" @errorFocus aria-describedby="starts_as-error" @enderror>
 @foreach ($options as $value => $label)
 <option value="{{ $value }}" @selected(old('starts_as', 'volunteer') === $value)>{{ $label }}</option>
 @endforeach

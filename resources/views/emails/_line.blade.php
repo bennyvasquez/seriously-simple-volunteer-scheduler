@@ -8,9 +8,9 @@ $describedBy = trim(($line['when'] ? $line['id'].'-when ' : '').($line['edited']
 <label for="{{ $line['id'] }}">{{ $line['label'] }}</label>
 @if ($line['when'])<span class="field-hint" id="{{ $line['id'] }}-when">{{ $line['when'] }}</span>@endif
 @if ($line['long'])
-<textarea id="{{ $line['id'] }}" name="lines[{{ $line['key'] }}]" rows="{{ min(6, max(3, (int) ceil(mb_strlen($line['value']) / 35))) }}"@if ($describedBy) aria-describedby="{{ $describedBy }}"@endif @if ($error) aria-invalid="true"@endif>{{ $line['value'] }}</textarea>
+<textarea id="{{ $line['id'] }}" name="lines[{{ $line['key'] }}]" rows="{{ min(6, max(3, (int) ceil(mb_strlen($line['value']) / 35))) }}"@if ($describedBy) aria-describedby="{{ $describedBy }}"@endif @if ($error) aria-invalid="true" @errorFocus @endif>{{ $line['value'] }}</textarea>
 @else
-<input type="text" id="{{ $line['id'] }}" name="lines[{{ $line['key'] }}]" value="{{ $line['value'] }}"@if ($describedBy) aria-describedby="{{ $describedBy }}"@endif @if ($error) aria-invalid="true"@endif>
+<input type="text" id="{{ $line['id'] }}" name="lines[{{ $line['key'] }}]" value="{{ $line['value'] }}"@if ($describedBy) aria-describedby="{{ $describedBy }}"@endif @if ($error) aria-invalid="true" @errorFocus @endif>
 @endif
 @if ($error)<span class="field-error" id="{{ $line['id'] }}-error">{{ $error }}</span>@endif
 @if ($line['edited'])<span class="field-hint" id="{{ $line['id'] }}-default">Default: “{{ $line['default'] }}”</span>@endif

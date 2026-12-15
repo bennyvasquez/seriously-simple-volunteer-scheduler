@@ -43,7 +43,7 @@
 @csrf
 <div class="field">
 <label for="code">3. Type the 6-digit code the app shows</label>
-<input type="text" name="code" id="code" inputmode="numeric" autocomplete="one-time-code" placeholder="123456"@if ($codeError) aria-describedby="code-error" aria-invalid="true"@endif>
+<input type="text" name="code" id="code" inputmode="numeric" autocomplete="one-time-code" placeholder="123456"@if ($codeError) aria-describedby="code-error" aria-invalid="true" @errorFocus @endif>
 @if ($codeError)<span class="field-error" id="code-error">{{ $codeError }}</span>@endif
 </div>
 <button type="submit" class="btn btn-primary">Connect the app</button>

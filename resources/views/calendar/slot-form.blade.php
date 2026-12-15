@@ -51,12 +51,12 @@
 @else
 <div class="field">
 <label for="area">Area</label>
-<select name="area" id="area" data-refreshes-form @error('area') aria-invalid="true" @enderror>
+<select name="area" id="area" data-refreshes-form @error('area') aria-invalid="true" aria-describedby="area-error" @errorFocus @enderror>
 @foreach ($manageable as $area)
 <option value="{{ $area->id }}" @selected((int) $values['area'] === $area->id)>{{ $area->name }}</option>
 @endforeach
 </select>
-@error('area')<span class="field-error">{{ $message }}</span>@enderror
+@error('area')<span class="field-error" id="area-error">{{ $message }}</span>@enderror
 </div>
 @endif
 <x-field name="title" label="What it's for (optional)" :value="$values['title']" maxlength="80" />

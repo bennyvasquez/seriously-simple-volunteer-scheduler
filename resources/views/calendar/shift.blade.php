@@ -90,7 +90,7 @@
 @endforeach
 <div class="field">
 <label for="q">Find a person by name{{ $byEmail ? ' or email' : '' }}</label>
-<input type="search" name="q" id="q" value="{{ $search['query'] }}" minlength="2" autocomplete="off" @if ($search['tooShort']) aria-invalid="true" aria-describedby="q-error" @endif>
+<input type="search" name="q" id="q" value="{{ $search['query'] }}" minlength="2" autocomplete="off" @if ($search['tooShort']) aria-invalid="true" @errorFocus aria-describedby="q-error" @endif>
 @if ($search['tooShort'])<span class="field-error" id="q-error">Type at least 2 letters.</span>@endif
 </div>
 <div class="add-actions">

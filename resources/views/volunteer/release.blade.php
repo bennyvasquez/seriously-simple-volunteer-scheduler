@@ -31,8 +31,8 @@
 <div class="opt-group">
 <label class="opt"><input type="radio" name="scope" value="range" @checked($values['scope'] === 'range') aria-describedby="range-hint"><span><strong>Several dates (I'm away)</strong><br><span class="muted" id="range-hint">Pick the first and last day you're gone.</span></span></label>
 <div class="opt-fields">
-<div class="field"><label for="from">From</label><input type="date" name="from" id="from" value="{{ $values['from'] }}" @error('dates') aria-invalid="true" aria-describedby="dates-error" @enderror></div>
-<div class="field"><label for="to">To</label><input type="date" name="to" id="to" value="{{ $values['to'] }}" @error('dates') aria-invalid="true" aria-describedby="dates-error" @enderror></div>
+<div class="field"><label for="from">From</label><input type="date" name="from" id="from" value="{{ $values['from'] }}" @error('dates') aria-invalid="true" @errorFocus aria-describedby="dates-error" @enderror></div>
+<div class="field"><label for="to">To</label><input type="date" name="to" id="to" value="{{ $values['to'] }}" @error('dates') aria-invalid="true" @errorFocus aria-describedby="dates-error" @enderror></div>
 </div>
 @error('dates')<span class="field-error" id="dates-error" role="alert">{{ $message }}</span>@enderror
 </div>
@@ -40,7 +40,7 @@
 <div class="opt-group">
 <label class="opt"><input type="radio" name="scope" value="slot" @checked($values['scope'] === 'slot') aria-describedby="slot-hint"><span><strong>Give up my weekly {{ $regular->weeklySlot->weekdayName() }} slot</strong><br><span class="muted" id="slot-hint">Someone else can take it over.</span></span></label>
 <div class="opt-fields">
-<div class="field"><label for="starting">Starting</label><input type="date" name="starting" id="starting" value="{{ $values['starting'] }}" @error('starting') aria-invalid="true" aria-describedby="starting-error" @enderror></div>
+<div class="field"><label for="starting">Starting</label><input type="date" name="starting" id="starting" value="{{ $values['starting'] }}" @error('starting') aria-invalid="true" @errorFocus aria-describedby="starting-error" @enderror></div>
 </div>
 @error('starting')<span class="field-error" id="starting-error" role="alert">{{ $message }}</span>@enderror
 </div>
@@ -50,7 +50,7 @@
 
 <div class="field">
 <label for="note">Note for whoever covers (optional)</label>
-<textarea name="note" id="note" rows="2" maxlength="500" aria-describedby="note-hint{{ $noteError ? ' note-error' : '' }}" @if ($noteError) aria-invalid="true" @endif>{{ $values['note'] }}</textarea>
+<textarea name="note" id="note" rows="2" maxlength="500" aria-describedby="note-hint{{ $noteError ? ' note-error' : '' }}" @if ($noteError) aria-invalid="true" @errorFocus @endif>{{ $values['note'] }}</textarea>
 <span class="field-hint" id="note-hint">Anything they should know. Up to 500 characters.</span>
 @if ($noteError)<span class="field-error" id="note-error" role="alert">{{ $noteError }}</span>@endif
 </div>
