@@ -67,17 +67,18 @@ class EveryScreenAccessibilityTest extends DuskTestCase
 
             $browser->logout();
 
+            // Each page's heading, so a page that failed to be written in can't pass as the login page underneath.
             $rendered = [
-                '419' => view('errors.419')->render(),
-                '429' => view('errors.429', ['exception' => new TooManyRequestsHttpException(300)])->render(),
-                '500' => view('errors.500')->render(),
-                '503' => view('errors.503')->render(),
+                '419' => [view('errors.419')->render(), 'This page was open too long'],
+                '429' => [view('errors.429', ['exception' => new TooManyRequestsHttpException(300)])->render(), 'Too many tries'],
+                '500' => [view('errors.500')->render(), 'Something went wrong'],
+                '503' => [view('errors.503')->render(), 'We\'re being updated'],
             ];
 
-            foreach ($rendered as $status => $html) {
+            foreach ($rendered as $status => [$html, $heading]) {
                 $browser->visit(route('login'));
                 $browser->driver->executeScript('document.open(); document.write(arguments[0]); document.close();', [$html]);
-                $problems = [...$problems, ...$this->checkPage($browser, $status, null)];
+                $problems = [...$problems, ...$this->checkPage($browser, $status, $heading)];
             }
 
             $this->assertSame([], $problems, "Accessibility problems on the error pages:\n".implode("\n", $problems));

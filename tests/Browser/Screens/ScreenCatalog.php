@@ -4,6 +4,7 @@ namespace Tests\Browser\Screens;
 
 use App\Actions\Accounts\InvitePerson;
 use App\Actions\Accounts\IssueLoginLink;
+use App\Emails\EmailCatalog;
 use App\Enums\LoginLinkPurpose;
 use App\Models\Area;
 use App\Models\AreaClosure;
@@ -84,16 +85,16 @@ final class ScreenCatalog
             'home' => ['as' => 'volunteer', 'url' => fn () => route('home'), 'sees' => 'Your next shifts'],
             'home #on a phone' => ['as' => 'volunteer', 'url' => fn () => route('home'), 'sees' => 'Your next shifts', 'width' => 390],
             'my-shifts' => ['as' => 'volunteer', 'url' => fn () => route('my-shifts'), 'sees' => 'All my shifts'],
-            'account.emails' => ['as' => 'volunteer', 'url' => fn () => route('account.emails'), 'sees' => 'Emails'],
+            'account.emails' => ['as' => 'volunteer', 'url' => fn () => route('account.emails'), 'sees' => 'Remind me before my shifts'],
             'account.show' => ['as' => 'volunteer', 'url' => fn () => route('account.show'), 'sees' => 'Sign-in and security'],
             'account.email.edit' => ['as' => 'volunteer', 'url' => fn () => route('account.email.edit'), 'sees' => 'Change my email address', 'confirm_password' => true],
-            'calendar.week' => ['as' => 'volunteer', 'url' => fn () => route('calendar.week'), 'sees' => 'Tuesday'],
-            'calendar.week #on a phone' => ['as' => 'volunteer', 'url' => fn () => route('calendar.week'), 'sees' => 'Front desk', 'width' => 390],
-            'calendar.day' => ['as' => 'volunteer', 'url' => fn () => route('calendar.day', ['date' => self::tuesdayDeskShift()->local_date]), 'sees' => 'Front desk'],
+            'calendar.week' => ['as' => 'volunteer', 'url' => fn () => route('calendar.week', ['date' => self::tuesdayDeskShift()->local_date->toDateString()]), 'sees' => 'You, Łucja N.'],
+            'calendar.week #on a phone' => ['as' => 'volunteer', 'url' => fn () => route('calendar.week', ['date' => self::tuesdayDeskShift()->local_date->toDateString()]), 'sees' => 'You, Łucja N.', 'width' => 390],
+            'calendar.day' => ['as' => 'volunteer', 'url' => fn () => route('calendar.day', ['date' => self::tuesdayDeskShift()->local_date->toDateString()]), 'sees' => 'You, Łucja N.'],
             'calendar.month' => ['as' => 'volunteer', 'url' => fn () => route('calendar.month'), 'sees' => 'Front desk'],
             'calendar.shift' => ['as' => 'volunteer', 'url' => fn () => route('calendar.shift', Example::releasableShiftOf(self::person('volunteer'))), 'sees' => 'Can\'t make it'],
             'shifts.release' => ['as' => 'volunteer', 'url' => fn () => route('shifts.release', Example::releasableShiftOf(self::person('volunteer'))), 'sees' => 'Can\'t make it'],
-            'shifts.take' => ['as' => 'volunteer', 'url' => fn () => route('shifts.take', self::sundayDeskShift()), 'sees' => 'Front desk'],
+            'shifts.take' => ['as' => 'volunteer', 'url' => fn () => route('shifts.take', self::sundayDeskShift()), 'sees' => 'Claim this shift'],
 
             // Someone not cleared yet.
             'home #not cleared yet' => ['as' => 'trainee', 'url' => fn () => route('home'), 'sees' => 'Shadow spots open'],
@@ -103,13 +104,13 @@ final class ScreenCatalog
             'account.security' => ['as' => 'needs_setup', 'url' => fn () => route('account.security'), 'sees' => 'Connect an authenticator app'],
 
             // An area lead.
-            'home #an area lead' => ['as' => 'area_lead', 'url' => fn () => route('home'), 'sees' => 'Your account'],
-            'calendar.shift #an area lead in their area' => ['as' => 'area_lead', 'url' => fn () => route('calendar.shift', self::tuesdayDeskShift()), 'sees' => 'Front desk'],
+            'home #an area lead' => ['as' => 'area_lead', 'url' => fn () => route('home'), 'sees' => 'Open shifts you can claim'],
+            'calendar.shift #an area lead in their area' => ['as' => 'area_lead', 'url' => fn () => route('calendar.shift', self::tuesdayDeskShift()), 'sees' => 'Remove from shift'],
 
             // A coordinator.
             'home #a coordinator' => ['as' => 'coordinator', 'url' => fn () => route('home'), 'sees' => 'Needs attention'],
-            'calendar.week #a coordinator' => ['as' => 'coordinator', 'url' => fn () => route('calendar.week'), 'sees' => 'Woodshop'],
-            'calendar.shift #a coordinator' => ['as' => 'coordinator', 'url' => fn () => route('calendar.shift', self::tuesdayDeskShift()), 'sees' => 'Front desk'],
+            'calendar.week #a coordinator' => ['as' => 'coordinator', 'url' => fn () => route('calendar.week', ['date' => self::tuesdayDeskShift()->local_date->toDateString()]), 'sees' => 'Add a closure'],
+            'calendar.shift #a coordinator' => ['as' => 'coordinator', 'url' => fn () => route('calendar.shift', self::tuesdayDeskShift()), 'sees' => 'Remove from shift'],
             'calendar.shift.remove-person' => ['as' => 'coordinator', 'url' => fn () => route('calendar.shift.remove-person', [self::tuesdayDeskShift(), 'assignment' => self::assignmentOf(self::tuesdayDeskShift(), 'volunteer')->id]), 'sees' => 'Jamie'],
             'calendar.add' => ['as' => 'coordinator', 'url' => fn () => route('calendar.add'), 'sees' => 'People needed'],
             'calendar.slots.create' => ['as' => 'coordinator', 'url' => fn () => route('calendar.slots.create', self::tuesdayDeskSlot()), 'sees' => 'Front desk'],
@@ -129,7 +130,7 @@ final class ScreenCatalog
             'people.remove' => ['as' => 'coordinator', 'url' => fn () => route('people.remove', User::where('email', 'sam@example.org')->firstOrFail()), 'sees' => 'Remove Sam Whitfield'],
             'change-log.index' => ['as' => 'coordinator', 'url' => fn () => route('change-log.index'), 'sees' => 'Change log'],
             'emails.index' => ['as' => 'coordinator', 'url' => fn () => route('emails.index'), 'sees' => 'Emails we send'],
-            'emails.edit' => ['as' => 'coordinator', 'url' => fn () => route('emails.edit', 'cover_request'), 'sees' => 'Save'],
+            'emails.edit' => ['as' => 'coordinator', 'url' => fn () => route('emails.edit', 'cover_request'), 'sees' => (string) EmailCatalog::find('cover_request')?->title],
 
             // An admin.
             'home #an admin' => ['as' => 'admin', 'url' => fn () => route('home'), 'sees' => 'Needs attention'],
