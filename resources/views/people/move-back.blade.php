@@ -15,7 +15,7 @@
 <fieldset class="choices options" @error('existing') aria-describedby="existing-error" @enderror>
 <legend>{{ $legend }}</legend>
 @error('existing')<span class="field-error" id="existing-error" role="alert">{{ $message }}</span>@enderror
-<label class="opt"><input type="radio" name="existing" value="keep" @checked(old('existing') === 'keep')><span><strong>Keep them</strong><br><span class="muted">{{ $keepText }}</span></span></label>
+<label class="opt"><input type="radio" name="existing" value="keep" @error('existing') @errorFocus @enderror @checked(old('existing') === 'keep')><span><strong>Keep them</strong><br><span class="muted">{{ $keepText }}</span></span></label>
 <label class="opt"><input type="radio" name="existing" value="release" @checked(old('existing') === 'release')><span><strong>Release them</strong>@if ($releasesShifts)<br><span class="muted">They go out as cover requests right away, with the usual reminders.</span>@endif @if ($releaseRegularText)<br><span class="muted">{{ $releaseRegularText }}</span>@endif</span></label>
 </fieldset>
 @endif

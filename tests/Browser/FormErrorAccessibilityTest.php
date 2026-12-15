@@ -9,7 +9,7 @@ use Tests\Browser\Screens\ScreenCatalog;
 use Tests\DuskTestCase;
 
 /**
- * A form sent back with errors: axe still passes, every field with an error says so (`aria-invalid`) and is tied to its message (`aria-describedby`), and the focus is on the first field with an error, so someone using a keyboard or a screen reader lands on it and hears what's wrong. The browser's own checks (`required`, `min`) are turned off first, so the server's answer is what's tested.
+ * A form sent back with errors: axe still passes, every field with an error says so (`aria-invalid`, or for a group of radios or checkboxes, its fieldset) and is tied to its message (`aria-describedby`), and the focus is on the first field with an error, so someone using a keyboard or a screen reader lands on it and hears what's wrong. The browser's own checks (`required`, `min`) are turned off first, so the server's answer is what's tested.
  */
 class FormErrorAccessibilityTest extends DuskTestCase
 {
@@ -62,6 +62,26 @@ class FormErrorAccessibilityTest extends DuskTestCase
         });
     }
 
+    public function test_a_closure_with_no_area_and_no_dates(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $browser->loginAs(ScreenCatalog::person('coordinator'))->visit(route('calendar.closures.create'))->clear('from')->clear('to');
+            $this->submit($browser, 'Add the closure');
+            $this->assertErrorsAreAccessible($browser);
+        });
+    }
+
+    public function test_releasing_without_picking_which_shifts(): void
+    {
+        $volunteer = ScreenCatalog::person('volunteer');
+
+        $this->browse(function (Browser $browser) use ($volunteer) {
+            $browser->loginAs($volunteer)->visit(route('shifts.release', Example::releasableShiftOf($volunteer)));
+            $this->submit($browser, 'Release this shift');
+            $this->assertErrorsAreAccessible($browser);
+        });
+    }
+
     public function test_releasing_several_dates_with_none_picked(): void
     {
         $volunteer = ScreenCatalog::person('volunteer');
@@ -104,13 +124,19 @@ class FormErrorAccessibilityTest extends DuskTestCase
     {
         $this->assertSame([], $this->accessibilityProblems($browser));
 
+        // A field with an error is one marked aria-invalid, or the first choice in a group of radios or checkboxes whose fieldset is tied to an error message. Listed in the order the page shows them.
         $fields = $browser->driver->executeScript(<<<'JS'
-            return [...document.querySelectorAll('[aria-invalid="true"]')].map((field) => ({
-                name: field.name || field.id,
-                message: (field.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean)
-                    .map((id) => document.getElementById(id)).filter((el) => el && el.checkVisibility())
-                    .map((el) => el.textContent.trim()).join(' '),
-            }));
+            const message = (el) => (el.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean)
+                .map((id) => document.getElementById(id)).filter((found) => found && found.checkVisibility())
+                .map((found) => found.textContent.trim()).join(' ');
+            const groups = [...document.querySelectorAll('fieldset[aria-describedby]')]
+                .filter((set) => set.getAttribute('aria-describedby').split(/\s+/).some((id) => document.getElementById(id)?.classList.contains('field-error')))
+                .map((set) => ({ field: set.querySelector('input:not([type=hidden])'), message: message(set) }));
+            const single = [...document.querySelectorAll('[aria-invalid="true"]')].map((field) => ({ field, message: message(field) }));
+            const all = [...single, ...groups].filter((one) => one.field)
+                .sort((a, b) => a.field.compareDocumentPosition(b.field) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
+            window.__firstError = all[0]?.field;
+            return all.map((one) => ({ name: one.field.name || one.field.id, message: one.message }));
             JS);
 
         $this->assertNotEmpty($fields, 'The page came back with no field marked as having an error.');
@@ -119,7 +145,7 @@ class FormErrorAccessibilityTest extends DuskTestCase
             $this->assertNotSame('', $field['message'], "The field {$field['name']} has an error, but no visible message is tied to it with aria-describedby.");
         }
 
-        $focused = $browser->driver->executeScript('return document.activeElement === document.querySelector(\'[aria-invalid="true"]\') ? null : (document.activeElement.name || document.activeElement.id || document.activeElement.tagName);');
+        $focused = $browser->driver->executeScript('return document.activeElement === window.__firstError ? null : (document.activeElement.name || document.activeElement.id || document.activeElement.tagName);');
         $this->assertNull($focused, "The focus is on {$focused}, not on the first field with an error ({$fields[0]['name']}).");
     }
 }
