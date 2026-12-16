@@ -143,7 +143,7 @@ class ReleaseShiftsTest extends TestCase
 
             return $mail->subject === 'You\'re off Thursday, October 22'
                 && str_contains($text, 'Hi Robin,')
-                && str_contains($text, 'You\'re off your Front desk shift on Thursday, October 22, 6:30 to 9:30pm.')
+                && str_contains($text, 'You\'re off your Front desk shift on Thursday, October 22, 6:30 to 9:30pm (Eastern Time).')
                 && str_contains($text, 'We\'ve asked other volunteers to cover it, and we\'ll email you when someone does.')
                 && str_contains($text, 'If you can make it after all, you can claim it back from the [Schedule]('.route('calendar.week').') while it\'s still open.')
                 && ! str_contains($text, 'shadow')
@@ -366,7 +366,7 @@ class ReleaseShiftsTest extends TestCase
             $text = $this->text($mail);
 
             return $mail->subject === 'You\'re off Thursday, December 3'
-                && str_contains($text, 'You\'re off your Front desk shift on Thursday, December 3, 6:30 to 9:30pm.')
+                && str_contains($text, 'You\'re off your Front desk shift on Thursday, December 3, 6:30 to 9:30pm (Eastern Time).')
                 && str_contains($text, 'You\'ve released your Thursday slot, starting Thursday, December 3.')
                 && ! str_contains($text, 'You stay');
         });
@@ -734,7 +734,7 @@ class ReleaseShiftsTest extends TestCase
         Notification::assertSentTo($this->robin, ShiftsReleasedNotification::class, function (ShiftsReleasedNotification $notification) {
             $text = $this->text($notification->toMail($this->robin));
 
-            return str_contains($text, 'You\'re off your Front desk shift on Thursday, October 22, 6:30 to 9:30pm.')
+            return str_contains($text, 'You\'re off your Front desk shift on Thursday, October 22, 6:30 to 9:30pm (Eastern Time).')
                 && str_contains($text, 'Front desk still has the people it needs during this shift, so nobody else was asked to cover.')
                 && ! str_contains($text, 'We\'ve asked')
                 && ! str_contains($text, 'claim it back');

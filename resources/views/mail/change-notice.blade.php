@@ -7,6 +7,8 @@
 {{ $line }}
 
 @endforeach
+{{ $allTimes }}
+
 {{ $question }}
 
 <x-mail::button :url="$stillWorksUrl">

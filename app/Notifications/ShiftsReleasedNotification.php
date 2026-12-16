@@ -26,11 +26,13 @@ class ShiftsReleasedNotification extends Notification
      */
     public function __construct(Collection $shifts, array $shadowsTold = [], array $stillRegularOn = [], array $shadowSpots = [], public ?array $gaveUpSlot = null, array $nobodyAsked = [])
     {
+        // A shadow spot is listed with its date and no time.
+        $times = $shifts->count() === 1 ? 1 : $shifts->reject(fn (Shift $shift) => in_array($shift->id, $shadowSpots, true))->count();
         $this->shifts = $shifts->map(fn (Shift $shift) => [
             'area' => $shift->area->name,
             'date' => $shift->local_date->format('l, F j'),
             'weekday' => $shift->local_date->format('l'),
-            'when' => $shift->whenText(),
+            'when' => TimeZoneText::afterOnly($shift->whenText(), $times),
             'shadows' => $shadowsTold[$shift->id] ?? [],
             'regular' => in_array($shift->id, $stillRegularOn, true),
             'shadowSpot' => in_array($shift->id, $shadowSpots, true),
@@ -84,6 +86,10 @@ class ShiftsReleasedNotification extends Notification
 
         foreach ($this->shifts as $shift) {
             $mail->line($shift['shadowSpot'] ? EmailText::line('shifts_released.shadow_spot_item', ['date' => $shift['date'], 'area' => $shift['area']]) : EmailText::line('shifts_released.shift_item', ['area' => $shift['area'], 'when' => $shift['when']]));
+        }
+
+        if (collect($this->shifts)->where('shadowSpot', false)->count() > 1) {
+            $mail->line(TimeZoneText::allTimes('shifts_released'));
         }
 
         $nobodyAsked = collect($this->shifts)->where('nobodyAsked', true);

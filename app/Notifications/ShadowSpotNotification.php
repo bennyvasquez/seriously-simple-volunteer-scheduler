@@ -56,7 +56,7 @@ class ShadowSpotNotification extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         $count = count($this->shifts);
-        $vars = ['count' => $count, 'date' => $this->date, 'area' => $this->area, 'when' => $this->when, 'releaser' => $this->releaserFirstName];
+        $vars = ['count' => $count, 'date' => $this->date, 'area' => $this->area, 'when' => TimeZoneText::after($this->when), 'releaser' => $this->releaserFirstName];
 
         if ($this->notice === ShadowSpotNotice::OnHold) {
             $mail = (new MailMessage)
@@ -67,6 +67,8 @@ class ShadowSpotNotification extends Notification
                 foreach ($this->shifts as $shift) {
                     $mail->line(PlainText::line($shift));
                 }
+
+                $mail->line(TimeZoneText::allTimes('shadow_spot'));
             }
 
             return $mail->line(EmailText::choice('shadow_spot.on_hold.outro', $count));
@@ -86,7 +88,7 @@ class ShadowSpotNotification extends Notification
                 $mail->line(EmailText::link($shift, $this->urls[$i]));
             }
 
-            return $mail;
+            return $mail->line(TimeZoneText::allTimes('shadow_spot'));
         }
 
         $mail = (new MailMessage)
@@ -100,6 +102,8 @@ class ShadowSpotNotification extends Notification
             foreach ($this->shifts as $shift) {
                 $mail->line(PlainText::line($shift));
             }
+
+            $mail->line(TimeZoneText::allTimes('shadow_spot'));
         }
 
         $reachOut = EmailText::choice('shadow_spot.still_uncovered.reach_out', $count);

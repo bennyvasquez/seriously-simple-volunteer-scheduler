@@ -120,7 +120,7 @@ class RemoveFromShiftTest extends TestCase
         $mail = (new RemovedFromShiftsNotification(collect([$shift])))->toMail($this->robin);
 
         $this->assertSame('You\'ve been removed from a Front desk shift', $mail->subject);
-        $this->assertSame(['You\'re no longer on the Front desk shift on Thursday, October 22, 6:30 to 9:30pm.', 'If you didn\'t expect this, ask your coordinator.'], $mail->introLines);
+        $this->assertSame(['You\'re no longer on the Front desk shift on Thursday, October 22, 6:30 to 9:30pm (Eastern Time).', 'If you didn\'t expect this, ask your coordinator.'], $mail->introLines);
     }
 
     public function test_an_area_lead_range_leaves_out_other_areas(): void

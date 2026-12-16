@@ -106,7 +106,7 @@ class RestoreShiftTest extends TestCase
         Notification::assertSentTo($this->robin, ShiftRestoredNotification::class, function (ShiftRestoredNotification $notification) {
             $mail = $notification->toMail($this->robin);
             $this->assertSame('Your Front desk shift is back on', $mail->subject);
-            $this->assertSame('The Front desk shift on Thursday, October 22, 6:30 to 9:30pm is back on, and you\'re still on it. If you can\'t make it, go to [All my shifts]('.route('my-shifts').') and press Can\'t make it, or let your coordinator know.', html_entity_decode((string) $mail->introLines[0], ENT_QUOTES));
+            $this->assertSame('The Front desk shift on Thursday, October 22, 6:30 to 9:30pm (Eastern Time) is back on, and you\'re still on it. If you can\'t make it, go to [All my shifts]('.route('my-shifts').') and press Can\'t make it, or let your coordinator know.', html_entity_decode((string) $mail->introLines[0], ENT_QUOTES));
 
             return true;
         });

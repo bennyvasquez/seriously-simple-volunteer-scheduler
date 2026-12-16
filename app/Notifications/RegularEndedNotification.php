@@ -33,7 +33,7 @@ class RegularEndedNotification extends Notification
         $day = CarbonImmutable::parse($lastDate, 'UTC');
         $this->lastDate = $day->format('l, F j');
         $this->datePassed = $beforeStart || $lastDate < Organization::current()->today()->toDateString();
-        $this->shifts = $futureShifts->map(fn (Shift $shift) => EmailText::line('regular_ended.shift_phrase', ['area' => $this->area, 'when' => $shift->whenText()]))->values()->all();
+        $this->shifts = $futureShifts->map(fn (Shift $shift) => EmailText::line('regular_ended.shift_phrase', ['area' => $this->area, 'when' => TimeZoneText::afterOnly($shift->whenText(), $futureShifts->count())]))->values()->all();
     }
 
     public function via(object $notifiable): array
@@ -54,6 +54,10 @@ class RegularEndedNotification extends Notification
 
             foreach ($this->shifts as $shift) {
                 $mail->line(EmailText::line('regular_ended.shift_item', ['shift' => $shift]));
+            }
+
+            if (count($this->shifts) > 1) {
+                $mail->line(TimeZoneText::allTimes('regular_ended'));
             }
         }
 

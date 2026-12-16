@@ -640,6 +640,7 @@ class UpdateClosureTest extends TestCase
         $text = html_entity_decode((string) $sent->toMail($this->robin)->render(), ENT_QUOTES);
         $this->assertStringContainsString('is back on, at a new time.', $text);
         $this->assertStringContainsString('is cancelled: Holiday. You don\'t need to do anything.', $text);
+        $this->assertSame(1, substr_count($text, 'Eastern Time'));
         $this->assertStringContainsString('Thursday, December 3', $text);
     }
 
