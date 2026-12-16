@@ -2,8 +2,12 @@
 
 namespace Tests\Feature\Screens;
 
+use Carbon\CarbonImmutable;
+use Database\Seeders\ExampleOrganizationSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Route;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Browser\Screens\ScreenCatalog;
 use Tests\TestCase;
 
@@ -12,6 +16,8 @@ use Tests\TestCase;
  */
 class ScreenCatalogTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_every_page_route_is_catalogued(): void
     {
         $listed = [...$this->screenNames(), ...array_keys(ScreenCatalog::COVERED_BY), ...array_keys(ScreenCatalog::EXEMPT)];
@@ -60,6 +66,48 @@ class ScreenCatalogTest extends TestCase
     {
         foreach (ScreenCatalog::EXEMPT as $name => $reason) {
             $this->assertNotSame('', trim($reason), "{$name} is exempt with no reason.");
+        }
+    }
+
+    /**
+     * The example organization is dated from the day it's seeded, so a screen can show what it should on a Monday and not on a Wednesday. The browser tests only run on today's date, so this opens every screen on each day of the week, in the afternoon and after the evening shifts start.
+     */
+    #[DataProvider('timesOfTheWeek')]
+    public function test_every_screen_shows_what_it_should_whenever_the_tests_run(string $time): void
+    {
+        $this->travelTo(CarbonImmutable::parse($time, 'America/Detroit'));
+        $this->seed(ExampleOrganizationSeeder::class);
+
+        $wrong = [];
+
+        // Guests go last, because making their links changes the people the other screens show.
+        foreach (collect(ScreenCatalog::screens())->sortBy(fn (array $screen) => $screen['as'] === 'guest') as $name => $screen) {
+            if ($screen['as'] === 'guest') {
+                auth()->logout();
+            } else {
+                $this->actingAs(ScreenCatalog::person($screen['as']));
+            }
+
+            // time() rather than now(), because Laravel's password check reads the real clock.
+            $response = $this->withSession(['auth.password_confirmed_at' => time()])->get($screen['url']());
+            $text = (string) preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags((string) $response->getContent()), ENT_QUOTES | ENT_HTML5));
+
+            if (! str_contains($text, $screen['sees'])) {
+                $wrong[] = "{$name}: doesn't show \"{$screen['sees']}\" (status {$response->getStatusCode()})";
+            }
+        }
+
+        $this->assertSame([], $wrong, "Seeded at {$time}:\n".implode("\n", $wrong));
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function timesOfTheWeek(): iterable
+    {
+        foreach (range(13, 19) as $day) {
+            foreach (['12:00', '18:30'] as $time) {
+                $at = "2026-12-{$day} {$time}";
+                yield date('l', (int) strtotime($at))." {$time}" => [$at];
+            }
         }
     }
 

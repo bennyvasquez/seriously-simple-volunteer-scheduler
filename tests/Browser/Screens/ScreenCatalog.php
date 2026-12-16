@@ -169,10 +169,10 @@ final class ScreenCatalog
         return WeeklySlot::query()->whereRelation('area', 'name', 'Front desk')->where('weekday', 2)->firstOrFail();
     }
 
-    /** The next Tuesday front desk shift that hasn't started. */
+    /** The next Tuesday front desk shift more than a day away that nobody has released, so both regulars are on it and its shadow spot is open. The seeded cover request is on one of the first two Tuesdays, and which one depends on the day the tests run. */
     private static function tuesdayDeskShift(): Shift
     {
-        return self::tuesdayDeskSlot()->shifts()->whereNull('cancelled_at')->where('starts_at', '>', now())->orderBy('starts_at')->firstOrFail();
+        return self::tuesdayDeskSlot()->shifts()->whereNull('cancelled_at')->where('starts_at', '>', now()->addDay())->whereDoesntHave('coverRequests')->orderBy('starts_at')->firstOrFail();
     }
 
     /** The next Sunday front desk shift, which has no regular, so the example volunteer can claim it. */
