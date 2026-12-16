@@ -66,7 +66,7 @@
         App\Enums\TakeHow::EveryOtherWeek => ['Every other '.$weekday, 'Starting '.$card['date'].'. Someone else can claim the weeks in between.'],
     };
 @endphp
-<label class="opt"><input type="radio" name="how" value="{{ $choice->value }}" @checked($how === $choice->value)><span><strong>{{ $label }}</strong>@if ($hint)<br><span class="muted">{{ $hint }}</span>@endif</span></label>
+<label class="opt"><input type="radio" name="how" value="{{ $choice->value }}" @if ($loop->first) @error('how') @errorFocus @enderror @endif @checked($how === $choice->value)><span><strong>{{ $label }}</strong>@if ($hint)<br><span class="muted">{{ $hint }}</span>@endif</span></label>
 @endforeach
 </fieldset>
 @else

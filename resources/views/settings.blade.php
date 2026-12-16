@@ -20,7 +20,7 @@
 <x-field name="name" label="Name" :value="old('name', $organization->name)" maxlength="150" required />
 <div class="field">
 <label for="timezone">Time zone</label>
-<select name="timezone" id="timezone" aria-describedby="timezone-hint @error('timezone') timezone-error @enderror" @error('timezone') aria-invalid="true" @enderror>
+<select name="timezone" id="timezone" aria-describedby="timezone-hint @error('timezone') timezone-error @enderror" @error('timezone') aria-invalid="true" @errorFocus @enderror>
 @php $current = old('timezone', $organization->timezone); @endphp
 @foreach ($timezones as $group => $zones)
 <optgroup label="{{ $group }}">
@@ -39,7 +39,7 @@
 @php $reminder = old('reminder_hours', $organization->reminder_hours === null ? 'off' : (string) $organization->reminder_hours); @endphp
 <div class="field">
 <label for="reminder_hours">Remind people before their shifts</label>
-<select name="reminder_hours" id="reminder_hours" aria-describedby="reminder_hours-hint @error('reminder_hours') reminder_hours-error @enderror" @error('reminder_hours') aria-invalid="true" @enderror>
+<select name="reminder_hours" id="reminder_hours" aria-describedby="reminder_hours-hint @error('reminder_hours') reminder_hours-error @enderror" @error('reminder_hours') aria-invalid="true" @errorFocus @enderror>
 <option value="off" @selected((string) $reminder === 'off')>Off</option>
 @foreach (\App\Models\Organization::REMINDER_CHOICES as $hours)
 <option value="{{ $hours }}" @selected((string) $reminder === (string) $hours)>{{ $hours }} hours</option>

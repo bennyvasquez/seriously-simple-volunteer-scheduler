@@ -20,6 +20,7 @@ use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Notifications\Events\NotificationFailed;
 use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Notifications\Events\NotificationSent;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -90,6 +91,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->useSiteAddress();
+
+        // Written beside a field's aria-invalid: the first field with an error on the page gets autofocus (App\Support\ErrorFocus).
+        Blade::directive('errorFocus', fn () => "<?php echo \\App\\Support\\ErrorFocus::first(true) ? ' autofocus' : ''; ?>");
 
         if ($this->app->isProduction()) {
             // The debug page shows request bodies (passwords included), headers and SQL, so a real server never runs with it on, even if .env still says APP_DEBUG=true. The site keeps working, and the log says what was changed.

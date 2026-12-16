@@ -30,7 +30,7 @@
 <fieldset class="choices" @error('color') aria-describedby="color-error" @enderror>
 <legend>Color on the calendar</legend>
 @foreach ($colors as $color)
-<label class="check"><input type="radio" name="color" value="{{ $color->value }}" @checked(old('color', $area->color->value) === $color->value)><span class="sw {{ $color->cssClass() }}"></span><span>{{ $color->label() }}</span></label>
+<label class="check"><input type="radio" name="color" value="{{ $color->value }}" @if ($loop->first) @error('color') @errorFocus @enderror @endif @checked(old('color', $area->color->value) === $color->value)><span class="sw {{ $color->cssClass() }}"></span><span>{{ $color->label() }}</span></label>
 @endforeach
 @error('color')<span class="field-error" id="color-error">{{ $message }}</span>@enderror
 </fieldset>

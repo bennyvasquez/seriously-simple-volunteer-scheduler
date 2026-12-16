@@ -44,7 +44,7 @@
 @csrf
 <div class="field">
 <label class="check" for="identity_checked">
-<input type="checkbox" name="identity_checked" id="identity_checked" value="1" @if ($errors->has('identity_checked')) aria-invalid="true" aria-describedby="identity_checked-error"@endif>
+<input type="checkbox" name="identity_checked" id="identity_checked" value="1" @if ($errors->has('identity_checked')) aria-invalid="true" @errorFocus aria-describedby="identity_checked-error"@endif>
 <span>I've checked it's really {{ $firstName }} asking, in person or by phone, not only by email or chat.</span>
 </label>
 @if ($errors->has('identity_checked'))<span class="field-error" id="identity_checked-error">{{ $errors->first('identity_checked') }}</span>@endif

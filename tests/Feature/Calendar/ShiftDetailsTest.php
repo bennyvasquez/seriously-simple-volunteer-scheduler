@@ -408,7 +408,7 @@ class ShiftDetailsTest extends TestCase
         $response->assertDontSee('name="person" value="'.$regular->id.'"', false)
             ->assertSee('name="person" value="'.$shadow->id.'"', false)
             ->assertSee('<span class="tag">Shadowing</span>', false)
-            ->assertSee('aria-label="Put Sam Shadow on this shift"', false)
+            ->assertSee('aria-label="Put on shift, Sam Shadow"', false)
             // They're already in the shadow spot, so there's no Shadow button for them.
             ->assertDontSee('aria-label="Put Sam Shadow on this shift as a shadow"', false);
     }

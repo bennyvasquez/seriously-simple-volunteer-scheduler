@@ -20,12 +20,12 @@
 @endforeach
 <div class="field">
 <label for="area">Area</label>
-<select name="area" id="area" @error('area') aria-invalid="true" @enderror>
+<select name="area" id="area" @error('area') aria-invalid="true" aria-describedby="area-error" @errorFocus @enderror>
 @foreach ($manageable as $area)
 <option value="{{ $area->id }}" @selected($values['area'] === $area->id)>{{ $area->name }}</option>
 @endforeach
 </select>
-@error('area')<span class="field-error">{{ $message }}</span>@enderror
+@error('area')<span class="field-error" id="area-error">{{ $message }}</span>@enderror
 </div>
 <x-field name="title" label="What it's for (optional)" :value="$values['title']" maxlength="80" />
 <div class="add-times">

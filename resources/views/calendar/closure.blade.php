@@ -27,7 +27,7 @@
 <fieldset class="choices" @error('area') aria-describedby="area-error" @enderror>
 <legend>Which areas</legend>
 @foreach ($areas as $area)
-<label class="check"><input type="checkbox" name="area[]" value="{{ $area->id }}" data-refreshes-form @checked(in_array($area->id, $values['area'], true))><span>{{ $area->name }}</span></label>
+<label class="check"><input type="checkbox" name="area[]" value="{{ $area->id }}" data-refreshes-form @if ($loop->first) @error('area') @errorFocus @enderror @endif @checked(in_array($area->id, $values['area'], true))><span>{{ $area->name }}</span></label>
 @endforeach
 @error('area')<span class="field-error" id="area-error">{{ $message }}</span>@enderror
 </fieldset>

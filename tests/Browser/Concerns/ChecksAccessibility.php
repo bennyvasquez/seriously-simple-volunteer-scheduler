@@ -20,6 +20,18 @@ trait ChecksAccessibility
      */
     protected function assertAccessible(Browser $browser, ?string $within = null): void
     {
+        $problems = $this->accessibilityProblems($browser, $within);
+
+        Assert::assertSame([], $problems, "Accessibility violations on {$browser->driver->getCurrentURL()}:\n".implode("\n", $problems));
+    }
+
+    /**
+     * What assertAccessible() would fail on, one line per violation ("<rule> (<impact>): <help>" and the elements it hit), plus "has N h1 headings" when a whole page doesn't have exactly one. Empty when the page passes.
+     *
+     * @return list<string>
+     */
+    protected function accessibilityProblems(Browser $browser, ?string $within = null): array
+    {
         $browser->script(file_get_contents(__DIR__.'/../axe/axe.min.js'));
 
         // axe.run is asynchronous and Dusk's script() isn't, so the driver's async call waits for axe's callback.
@@ -40,19 +52,23 @@ trait ChecksAccessibility
 
         Assert::assertArrayNotHasKey('error', $violations, 'axe failed to run: '.($violations['error'] ?? ''));
 
-        $report = collect($violations)->map(fn (array $v) => sprintf(
+        $problems = array_map(fn (array $v) => sprintf(
             "%s (%s): %s\n    %s",
             $v['id'],
             $v['impact'],
             $v['help'],
             implode("\n    ", $v['targets']),
-        ))->implode("\n");
-
-        Assert::assertEmpty($violations, "Accessibility violations on {$browser->driver->getCurrentURL()}:\n{$report}");
+        ), $violations);
 
         // Screen reader users jump to the h1 first, and axe's "page has a heading one" check is a best-practice rule outside the tags above, so it's checked here for every whole page.
         if ($within === null) {
-            Assert::assertSame(1, $browser->driver->executeScript("return document.querySelectorAll('h1').length;"), "{$browser->driver->getCurrentURL()} should have exactly one h1.");
+            $headings = $browser->driver->executeScript("return document.querySelectorAll('h1').length;");
+
+            if ($headings !== 1) {
+                $problems[] = "has {$headings} h1 headings, not exactly one";
+            }
         }
+
+        return $problems;
     }
 }
