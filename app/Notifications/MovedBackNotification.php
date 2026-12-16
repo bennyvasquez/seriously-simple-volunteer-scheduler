@@ -33,7 +33,7 @@ class MovedBackNotification extends Notification
         $this->coordinatorFirstName = $coordinator->shortName();
         $this->organization = $organization->name;
         [$nobodyAsked, $asked] = $shifts->partition(fn (Shift $shift) => in_array($shift->id, $nobodyAskedIds, true));
-        $words = fn (Shift $shift) => $shift->area->name.', '.$shift->whenText();
+        $words = fn (Shift $shift) => $shift->area->name.', '.TimeZoneText::afterOnly($shift->whenText(), $shifts->count());
         $this->shifts = $asked->map($words)->values()->all();
         $this->nobodyAsked = $nobodyAsked->map($words)->values()->all();
     }
@@ -64,6 +64,10 @@ class MovedBackNotification extends Notification
             foreach ($this->nobodyAsked as $shift) {
                 $mail->line(PlainText::line($shift));
             }
+        }
+
+        if (count($this->shifts) + count($this->nobodyAsked) > 1) {
+            $mail->line(TimeZoneText::allTimes('moved_back'));
         }
 
         if ($this->noLongerRegularOn !== []) {

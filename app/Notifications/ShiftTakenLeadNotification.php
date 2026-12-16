@@ -23,7 +23,7 @@ class ShiftTakenLeadNotification extends Notification
     {
         $this->area = $shift->area->name;
         $this->date = $shift->local_date->format('l, F j');
-        $this->when = $shift->whenText();
+        $this->when = TimeZoneText::after($shift->whenText());
         $this->url = route('calendar.shift', $shift);
     }
 

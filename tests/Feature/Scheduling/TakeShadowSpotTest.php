@@ -131,7 +131,7 @@ class TakeShadowSpotTest extends TestCase
             $mail = $notification->toMail($this->avery);
 
             return $mail->subject === 'You\'re shadowing Front desk on Thursday, October 22'
-                && str_contains($this->text($mail), 'You\'re signed up to shadow Front desk on Thursday, October 22, 6:30 to 9:30pm.')
+                && str_contains($this->text($mail), 'You\'re signed up to shadow Front desk on Thursday, October 22, 6:30 to 9:30pm (Eastern Time).')
                 && str_contains($this->text($mail), 'You\'ll shadow Sam E.')
                 && str_contains($this->text($mail), 'If you can\'t make it, go to [All my shifts](http://localhost:8000/my-shifts) and press Can\'t make it so a coordinator knows, or let your coordinator know.');
         });
@@ -140,7 +140,7 @@ class TakeShadowSpotTest extends TestCase
             $mail = $notification->toMail($this->lead);
 
             return $mail->subject === 'Avery T. is shadowing Front desk, Thursday, October 22'
-                && str_contains($this->text($mail), 'Avery T. signed up to shadow Front desk on Thursday, October 22, 6:30 to 9:30pm.')
+                && str_contains($this->text($mail), 'Avery T. signed up to shadow Front desk on Thursday, October 22, 6:30 to 9:30pm (Eastern Time).')
                 && str_contains($this->text($mail), 'Sam E. is on that shift.');
         });
         Notification::assertNothingSentTo($otherLead);

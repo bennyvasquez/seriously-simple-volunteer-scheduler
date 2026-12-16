@@ -61,7 +61,7 @@ class CoverUrgentNotification extends Notification
             return (new MailMessage)
                 ->subject(EmailText::line('cover_urgent.subject.one', ['area' => $shift['area'], 'date' => $shift['date']]))
                 ->line(EmailText::line('cover_urgent.unclaimed.one'))
-                ->line(EmailText::line('cover_urgent.shift_line', ['area' => $shift['area'], 'when' => $shift['when'], 'needs' => self::needs($shift)]))
+                ->line(EmailText::line('cover_urgent.shift_line', ['area' => $shift['area'], 'when' => TimeZoneText::after($shift['when']), 'needs' => self::needs($shift)]))
                 ->line(self::released($shift))
                 ->action(EmailText::line('cover_urgent.action'), $shift['url'])
                 ->line(EmailText::line('cover_urgent.marked_urgent.one'))
@@ -77,6 +77,7 @@ class CoverUrgentNotification extends Notification
         }
 
         return $mail
+            ->line(TimeZoneText::allTimes('cover_urgent'))
             ->line(EmailText::line('cover_urgent.marked_urgent.other'))
             ->line($reason);
     }

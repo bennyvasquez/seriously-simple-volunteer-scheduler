@@ -21,7 +21,7 @@ class ShiftRestoredNotification extends Notification
     {
         $shifts = $shifts instanceof Shift ? collect([$shifts]) : $shifts->values();
         $this->area = $shifts->first()->area->name;
-        $this->shifts = $shifts->map(fn (Shift $shift) => EmailText::line('shift_restored.shift_phrase', ['area' => $shift->area->name, 'when' => $shift->whenText()]))->all();
+        $this->shifts = $shifts->map(fn (Shift $shift) => EmailText::line('shift_restored.shift_phrase', ['area' => $shift->area->name, 'when' => TimeZoneText::afterOnly($shift->whenText(), $shifts->count())]))->all();
     }
 
     public function via(object $notifiable): array
@@ -43,7 +43,7 @@ class ShiftRestoredNotification extends Notification
             $mail->line($line);
         }
 
-        return $mail;
+        return $mail->line(TimeZoneText::allTimes('shift_restored'));
     }
 
     /**

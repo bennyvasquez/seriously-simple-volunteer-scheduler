@@ -21,7 +21,7 @@ class RemovedFromShiftsNotification extends Notification
     public function __construct(Collection $shifts)
     {
         $this->area = $shifts->first()->area->name;
-        $this->shifts = $shifts->map(fn (Shift $shift) => EmailText::line('removed_from_shifts.shift_phrase', ['area' => $shift->area->name, 'when' => $shift->whenText()]))->values()->all();
+        $this->shifts = $shifts->map(fn (Shift $shift) => EmailText::line('removed_from_shifts.shift_phrase', ['area' => $shift->area->name, 'when' => TimeZoneText::afterOnly($shift->whenText(), $shifts->count())]))->values()->all();
     }
 
     public function via(object $notifiable): array
@@ -48,6 +48,6 @@ class RemovedFromShiftsNotification extends Notification
             $mail->line(EmailText::line('removed_from_shifts.shift_item', ['shift' => $shift]));
         }
 
-        return $mail->line(EmailText::line('removed_from_shifts.outro'));
+        return $mail->line(TimeZoneText::allTimes('removed_from_shifts'))->line(EmailText::line('removed_from_shifts.outro'));
     }
 }
