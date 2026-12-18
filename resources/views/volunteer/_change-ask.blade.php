@@ -14,7 +14,7 @@
 <input type="hidden" name="from" value="home">
 <div class="add-actions">
 <button type="submit" class="btn btn-primary">Still works for me</button>
-<a href="{{ route('shifts.release', $notice['earliest']) }}" class="btn">I can't make the new time</a>
+<a href="{{ route('shifts.release', [$notice['earliest'], 'notice' => $notice['batch']]) }}" class="btn">I can't make the new time</a>
 </div>
 </form>
 </section>

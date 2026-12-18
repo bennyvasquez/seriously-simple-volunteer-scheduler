@@ -30,7 +30,7 @@
 <p><b>{{ ($changeWhich ?? null) === null ? 'The time changed.' : 'The time changed for '.$changeWhich.'.' }} Does it still work for you?</b></p>
 <div class="add-actions">
 <button type="submit" class="btn btn-primary">Still works for me</button>
-<a href="{{ route('shifts.release', $shift) }}" class="btn">I can't make the new time</a>
+<a href="{{ route('shifts.release', [$shift, 'notice' => $changeNotice->batch]) }}" class="btn">I can't make the new time</a>
 </div>
 </form>
 @endif

@@ -57,7 +57,7 @@ class ChangeNoticeController extends Controller
             'mode' => $mode,
             'summary' => $summary,
             'batch' => $batch,
-            'cantUrl' => route('shifts.release', $shown->first()->shift_id),
+            'cantUrl' => route('shifts.release', [$shown->first()->shift_id, 'notice' => $batch]),
             'shiftUrl' => route('calendar.shift', $shown->first()->shift_id),
         ]);
     }
