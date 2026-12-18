@@ -135,7 +135,11 @@ class ShiftController extends Controller
             'search' => $search,
             'byEmail' => $byEmail,
             'emailCount' => $shift->assignments->filter(fn (Assignment $assignment) => $assignment->user->canSignIn())->count(),
-        ]);
+            // Staff get the volunteer's button too: Can't make it on their own shift, and Claim or Shadow only where they can't put people on themselves (#25).
+            'volunteerAction' => $open && ($shift->assignments->contains('user_id', $user->id) || ! Gate::forUser($user)->allows('manageSchedule', $shift->area))
+                ? $this->volunteerAction($user, $shift)
+                : null,
+        ] + $this->changeQuestion($user, $shift));
     }
 
     /** The panel for someone with no role (screen 55): the people, the places filled, and the one thing they can do here. Nothing about editing is computed. */
@@ -158,11 +162,6 @@ class ShiftController extends Controller
             return ['name' => $name, 'role' => $regular === null ? 'On this shift' : ($everyOther ? 'Regular, every other week' : 'Regular, every week'), 'remove' => null, 'end' => null];
         })->values();
 
-        $open = $upcoming ? ChangeNotice::openFor($user) : collect();
-        $changeNotice = $open->firstWhere('shift_id', $shift->id);
-        $batchRows = $changeNotice === null ? collect() : $open->where('batch', $changeNotice->batch)->values();
-        $changeWhich = $batchRows->count() > 1 ? ChangeNoticeController::summary($batchRows)['which'] : null;
-
         return view('calendar.shift', $calendar->week($request)->getData() + [
             'shift' => $shift,
             'when' => $shift->whenText(),
@@ -170,9 +169,7 @@ class ShiftController extends Controller
             'people' => $people,
             'shadowsTaken' => $shift->assignments->where('type', AssignmentType::Shadow)->count(),
             'volunteerAction' => $upcoming ? $this->volunteerAction($user, $shift) : null,
-            // The person's open time change on this shift, if any: the panel asks whether the new time works. "Still works for me" answers the whole batch, so when the batch covers more shifts the question says which.
-            'changeNotice' => $changeNotice,
-            'changeWhich' => $changeWhich,
+        ] + $this->changeQuestion($user, $shift) + [
             'canAssign' => false,
             'canCancel' => false,
             'canPut' => false,
@@ -195,6 +192,23 @@ class ShiftController extends Controller
             'byEmail' => false,
             'emailCount' => 0,
         ]);
+    }
+
+    /**
+     * The person's open time change on this shift, if any: the panel asks whether the new time works, for volunteers and staff alike. "Still works for me" answers the whole batch, so when the batch covers more shifts the question says which.
+     *
+     * @return array{changeNotice: ?ChangeNotice, changeWhich: ?string}
+     */
+    private function changeQuestion(User $user, Shift $shift): array
+    {
+        $open = $shift->cancelled_at === null && $shift->starts_at->greaterThan(now()) ? ChangeNotice::openFor($user) : collect();
+        $changeNotice = $open->firstWhere('shift_id', $shift->id);
+        $batchRows = $changeNotice === null ? collect() : $open->where('batch', $changeNotice->batch)->values();
+
+        return [
+            'changeNotice' => $changeNotice,
+            'changeWhich' => $batchRows->count() > 1 ? ChangeNoticeController::summary($batchRows)['which'] : null,
+        ];
     }
 
     /** @return array{label: string, url: string}|null The first of Can't make it, Claim this shift and Shadow this shift that the take and shadow pages would allow. */
