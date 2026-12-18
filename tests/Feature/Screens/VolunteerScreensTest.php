@@ -773,4 +773,26 @@ class VolunteerScreensTest extends TestCase
         $this->page($this->sam, route('shifts.take', $shift))->assertSee('This shift was cancelled.')->assertDontSee('It\'s yours', false);
         $this->actingAs($this->sam)->get(route('shifts.taken', $shift))->assertRedirect(route('shifts.take', $shift));
     }
+
+    public function test_home_leaves_out_an_open_shift_that_overlaps_one_of_yours_just_past_day_14(): void
+    {
+        // Day 14 ends Wednesday, October 28 at 9am. The open shift starts before then; Sam's starts after it and overlaps.
+        $mine = $this->shift('2026-10-28', '10:00', '12:00');
+        $this->on($mine, $this->sam);
+        $open = $this->shift('2026-10-28', '08:00', '11:00', area: Area::factory()->create(['name' => 'Hosted events']));
+
+        $this->assertNotContains($open->id, app(HomeController::class)->openShifts($this->sam)->pluck('id')->all());
+    }
+
+    public function test_home_leaves_out_a_shadow_spot_that_overlaps_one_of_yours_just_past_day_14(): void
+    {
+        $newcomer = User::factory()->create(['name' => 'Casey Example']);
+        $mine = $this->shift('2026-10-28', '10:00', '12:00');
+        $this->on($mine, $this->robin);
+        $this->on($mine, $newcomer, AssignmentType::Shadow);
+        $open = $this->shift('2026-10-28', '08:00', '11:00', area: Area::factory()->create(['name' => 'Hosted events']));
+        $this->on($open, $this->sam);
+
+        $this->assertNotContains($open->id, app(HomeController::class)->openShadowSpots($newcomer)->pluck('id')->all());
+    }
 }
