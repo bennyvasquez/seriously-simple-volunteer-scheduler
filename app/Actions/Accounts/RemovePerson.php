@@ -7,6 +7,7 @@ use App\Models\Assignment;
 use App\Models\ChangeLogEntry;
 use App\Models\Organization;
 use App\Models\User;
+use App\Support\Deadlocks;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -57,7 +58,7 @@ class RemovePerson
             DB::table('users')->where('id', $locked->id)->delete();
 
             ChangeLogEntry::record($actor, 'user.removed', $removed);
-        });
+        }, Deadlocks::RETRIES);
     }
 
     /** Why this person can't be removed, or null when they can. A safety net: the release in handle() clears their future schedule first, so this only speaks when something was added to it in between. */

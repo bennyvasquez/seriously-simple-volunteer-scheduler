@@ -4,6 +4,7 @@ namespace App\Actions\Accounts;
 
 use App\Models\ChangeLogEntry;
 use App\Models\User;
+use App\Support\Deadlocks;
 use App\Support\EmailAddress;
 use App\Support\PersonName;
 use DomainException;
@@ -57,6 +58,6 @@ class CreatePerson
             ChangeLogEntry::record($actor, 'user.created', $person, changes: $changes);
 
             return $person;
-        });
+        }, Deadlocks::RETRIES);
     }
 }

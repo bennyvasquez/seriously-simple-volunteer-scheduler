@@ -4,6 +4,7 @@ namespace App\Actions\Accounts;
 
 use App\Models\ChangeLogEntry;
 use App\Models\User;
+use App\Support\Deadlocks;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -32,7 +33,7 @@ class UpdateEmailSettings
             $locked->save();
 
             ChangeLogEntry::record($user, 'user.email_settings_changed', $locked, changes: $changes);
-        });
+        }, Deadlocks::RETRIES);
 
         $user->cover_request_emails = $coverRequests;
         $user->reminder_emails = $reminders;

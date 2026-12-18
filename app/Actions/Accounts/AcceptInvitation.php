@@ -4,6 +4,7 @@ namespace App\Actions\Accounts;
 
 use App\Models\ChangeLogEntry;
 use App\Models\User;
+use App\Support\Deadlocks;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -28,6 +29,6 @@ class AcceptInvitation
 
             $user->setAttribute('email_verified_at', $locked->email_verified_at);
             $user->syncOriginalAttribute('email_verified_at');
-        });
+        }, Deadlocks::RETRIES);
     }
 }

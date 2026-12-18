@@ -8,6 +8,7 @@ use App\Import\ImportRow;
 use App\Models\Area;
 use App\Models\ChangeLogEntry;
 use App\Models\User;
+use App\Support\Deadlocks;
 use App\Support\EmailAddress;
 use App\Support\PersonName;
 use DomainException;
@@ -131,7 +132,7 @@ class ImportPeople
             }
 
             return $created;
-        });
+        }, Deadlocks::RETRIES);
     }
 
     /**

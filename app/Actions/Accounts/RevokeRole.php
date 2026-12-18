@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\Area;
 use App\Models\ChangeLogEntry;
 use App\Models\User;
+use App\Support\Deadlocks;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 
@@ -32,6 +33,6 @@ class RevokeRole
             if ($deleted > 0) {
                 ChangeLogEntry::record($actor, 'role.revoked', $user, ['role' => $role->value, 'area_id' => $area?->id]);
             }
-        });
+        }, Deadlocks::RETRIES);
     }
 }

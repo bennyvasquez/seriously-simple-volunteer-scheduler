@@ -232,4 +232,18 @@ class SessionsAndDeactivationTest extends TestCase
 
         $this->fail('A turned-off person was allowed to act.');
     }
+
+    public function test_a_retry_with_a_stale_copy_of_the_person_logs_the_real_old_value(): void
+    {
+        // A deadlock retry runs the transaction again with the caller's copy already changed in memory; this copy stands in for it.
+        $coordinator = $this->withRole(Role::Coordinator);
+        $person = User::factory()->create();
+        $stale = User::query()->findOrFail($person->id);
+        $stale->forceFill(['deactivated_at' => now()->subDay()])->syncOriginal();
+
+        app(DeactivateUser::class)->handle($coordinator, $stale);
+
+        $this->assertNotNull($person->fresh()->deactivated_at);
+        $this->assertNull(ChangeLogEntry::query()->about($person)->ofAction('user.deactivated')->sole()->changes['deactivated_at']['old']);
+    }
 }

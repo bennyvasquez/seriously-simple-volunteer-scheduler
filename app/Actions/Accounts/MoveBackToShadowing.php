@@ -12,6 +12,7 @@ use App\Models\Shift;
 use App\Models\SlotRegular;
 use App\Models\User;
 use App\Notifications\MovedBackNotification;
+use App\Support\Deadlocks;
 use DomainException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -100,7 +101,7 @@ class MoveBackToShadowing
             ChangeLogEntry::record($actor, 'user.moved_back', $locked, ['release' => $release], $changes);
 
             return $locked;
-        });
+        }, Deadlocks::RETRIES);
 
         $person->forceFill(['cleared_at' => null, 'shadowing_since' => $locked->shadowing_since])->syncOriginalAttributes(['cleared_at', 'shadowing_since']);
 

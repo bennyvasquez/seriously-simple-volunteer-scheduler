@@ -6,6 +6,7 @@ use App\Enums\LoginLinkPurpose;
 use App\Models\ChangeLogEntry;
 use App\Models\User;
 use App\Notifications\InvitationNotification;
+use App\Support\Deadlocks;
 use DomainException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -54,9 +55,9 @@ class InvitePerson
             $person->setRawAttributes($locked->getAttributes(), true);
 
             return $url;
-        });
+        }, Deadlocks::RETRIES);
 
-        // After the response, so a mail failure never shows an error for a change that was saved.
-        defer(fn () => $person->notify(new InvitationNotification($url, $actor->shortName())));
+        // After the response, so a mail failure never shows an error for a change that was saved, and only once the caller's transaction commits (InviteEveryone runs this inside its own), so an attempt a deadlock rolls back sends nothing.
+        DB::afterCommit(fn () => defer(fn () => $person->notify(new InvitationNotification($url, $actor->shortName()))));
     }
 }

@@ -6,6 +6,7 @@ use App\Enums\LoginLinkPurpose;
 use App\Models\ChangeLogEntry;
 use App\Models\LoginLink;
 use App\Notifications\EmailChangedNotification;
+use App\Support\Deadlocks;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -44,7 +45,7 @@ class ConfirmEmailChange
                 $this->signOutEverywhere->handle($user, $currentSessionId);
 
                 return ['old' => $oldEmail, 'new' => $link->email];
-            });
+            }, Deadlocks::RETRIES);
         } catch (UniqueConstraintViolationException) {
             // Another account took the address at the same moment; the transaction rolled back.
             return false;
