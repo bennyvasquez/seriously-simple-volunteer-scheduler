@@ -843,4 +843,15 @@ class VolunteerScreensTest extends TestCase
         // Friday, October 23 shows only under "Your next shifts", because Sam is still on it.
         $this->page($this->sam, route('shifts.released'))->assertSeeInOrder(['You\'re off Thursday, October 22', 'Your next shifts', 'Friday, October 23'], false);
     }
+
+    public function test_the_give_up_check_page_names_the_regulars_start_date(): void
+    {
+        $slot = WeeklySlot::factory()->create(['area_id' => $this->frontDesk->id, 'weekday' => 4, 'start_time' => '18:30', 'end_time' => '21:30']);
+        app(GenerateShifts::class)->handle(Organization::current());
+        app(AddRegular::class)->handle(null, $slot, $this->sam, '2026-11-05');
+
+        $response = $this->decoded($this->actingAs($this->sam)->post(route('shifts.release', $this->thursday($slot, '2026-11-05')), ['scope' => 'slot', 'starting' => '2026-10-22'])->assertOk());
+
+        $response->assertSee('You\'re no longer the Thursday regular from Thursday, November 5.', false)->assertDontSee('October 22', false);
+    }
 }

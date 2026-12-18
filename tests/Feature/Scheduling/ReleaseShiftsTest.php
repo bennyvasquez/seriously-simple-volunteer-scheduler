@@ -1153,4 +1153,20 @@ class ReleaseShiftsTest extends TestCase
         $this->expectExceptionMessage('You\'re not on any shifts on those dates.');
         app(ReleaseShifts::class)->range($this->robin, '2026-10-20', '2026-10-31', null, [$elsewhere->id]);
     }
+
+    public function test_giving_up_a_slot_before_the_regular_starts_names_the_start_date(): void
+    {
+        $slot = WeeklySlot::factory()->create(['area_id' => $this->frontDesk->id, 'weekday' => 4, 'start_time' => '18:30', 'end_time' => '21:30', 'people_needed' => 1]);
+        app(GenerateShifts::class)->handle(Organization::current());
+        $regular = app(AddRegular::class)->handle(null, $slot, $this->sam, '2026-11-05');
+        Notification::fake();
+
+        app(ReleaseShifts::class)->slot($this->sam, $regular, '2026-10-22', null);
+
+        Notification::assertSentTo($this->sam, ShiftsReleasedNotification::class, function (ShiftsReleasedNotification $notification) {
+            return $notification->gaveUpSlot['from'] === 'Thursday, November 5'
+                && str_contains($this->text($notification->toMail($this->sam)), 'Thursday, November 5')
+                && ! str_contains($this->text($notification->toMail($this->sam)), 'October 22');
+        });
+    }
 }

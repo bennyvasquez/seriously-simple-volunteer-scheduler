@@ -206,7 +206,7 @@ class ReleaseController extends Controller
                 return $back('starting', $e->getMessage());
             }
 
-            $noLonger = 'You\'re no longer the '.$regular->weeklySlot->weekdayName().' regular from '.self::dayText($starting).'.';
+            $noLonger = 'You\'re no longer the '.$regular->weeklySlot->weekdayName().' regular from '.self::dayText(ReleaseShifts::noLongerFrom($regular, $starting)).'.';
 
             if (! $confirmed) {
                 return view('volunteer.release-check', [

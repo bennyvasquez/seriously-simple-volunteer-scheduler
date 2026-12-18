@@ -159,9 +159,17 @@ class ReleaseShifts
             $released[] = $this->releaseAndCollectLocked($person, $lockedShift->loadMissing('area'), $assignment, $note, 'slot');
         });
 
-        $this->sendAfterCommit($person, $released, $note, ['weekday' => $regular->weeklySlot->weekdayName(), 'from' => $from->format('l, F j')]);
+        $this->sendAfterCommit($person, $released, $note, ['weekday' => $regular->weeklySlot->weekdayName(), 'from' => CarbonImmutable::parse(self::noLongerFrom($regular, $from->toDateString()), 'UTC')->format('l, F j')]);
 
         return collect($released)->pluck('shift')->values();
+    }
+
+    /** The first date the person is no longer the regular when they give the slot up from `$from` (Y-m-d): `$from`, or their start date when they give it up before they've started, since they were never its regular before then. As Y-m-d. */
+    public static function noLongerFrom(SlotRegular $regular, string $from): string
+    {
+        $starts = CarbonImmutable::parse($regular->getAttribute('starts_on'))->toDateString();
+
+        return max($from, $starts);
     }
 
     /** The first date a slot is given up from, refused unless it's a real Y-m-d date from today on, with messages written to be shown on screen. */
