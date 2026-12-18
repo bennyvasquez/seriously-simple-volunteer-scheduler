@@ -5,7 +5,7 @@
 @section('main-class', 'email-page')
 
 @section('content')
-<nav aria-label="Breadcrumb" class="muted"><a href="{{ route('calendar.week') }}">Calendar</a> / Emails we send</nav>
+<nav aria-label="Breadcrumb" class="muted"><a href="{{ route('home') }}">Home</a> / Emails we send</nav>
 <h1>Emails we send</h1>
 <p class="muted">Every email SSVS sends, grouped by who gets it. Pick one to see when it goes out and change its wording.</p>
 

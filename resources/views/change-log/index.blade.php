@@ -5,7 +5,7 @@
 @section('main-class', 'log-page')
 
 @section('content')
-<nav aria-label="Breadcrumb" class="muted"><a href="{{ route('calendar.week') }}">Calendar</a> / Change log</nav>
+<nav aria-label="Breadcrumb" class="muted"><a href="{{ route('home') }}">Home</a> / Change log</nav>
 <div>
 <h1>Change log</h1>
 <p class="muted">Every change to accounts, roles, the schedule and the wording of emails, newest first. Nothing here can be edited.</p>

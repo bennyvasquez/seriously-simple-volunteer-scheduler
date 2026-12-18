@@ -5,7 +5,7 @@
 @section('main-class', 'email-page')
 
 @section('content')
-<nav aria-label="Breadcrumb" class="muted"><a href="{{ route('calendar.week') }}">Calendar</a> / <a href="{{ route('emails.index') }}">Emails we send</a> / {{ $email->title }}</nav>
+<nav aria-label="Breadcrumb" class="muted"><a href="{{ route('home') }}">Home</a> / <a href="{{ route('emails.index') }}">Emails we send</a> / {{ $email->title }}</nav>
 <h1>{{ $email->title }}</h1>
 @if (session('status'))
 <p role="status" class="cal-status">{{ session('status') }}</p>

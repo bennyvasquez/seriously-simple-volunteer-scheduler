@@ -5,7 +5,7 @@
 @section('main-class', 'people-page')
 
 @section('content')
-<nav aria-label="Breadcrumb" class="muted"><a href="{{ route('calendar.week') }}">Calendar</a> / People</nav>
+<nav aria-label="Breadcrumb" class="muted"><a href="{{ route('home') }}">Home</a> / People</nav>
 <div class="people-head">
 <div>
 <h1>People</h1>

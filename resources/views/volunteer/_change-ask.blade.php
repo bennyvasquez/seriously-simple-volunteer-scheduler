@@ -1,6 +1,6 @@
-{{-- Home's question for a time change the person hasn't answered ($notice is ChangeNoticeController::summary() plus `batch`). "Still works for me" posts to the answer route and comes back to Home with the thanks. --}}
+{{-- Home's question for a time change the person hasn't answered ($notice is ChangeNoticeController::summary() plus `batch`; $level, 2 by default, is its heading level). "Still works for me" posts to the answer route and comes back to Home with the thanks. --}}
 <section class="card card-strong shift-section" aria-label="{{ $notice['heading'] }}">
-<h2>{{ $notice['heading'] }}</h2>
+<h{{ $level ?? 2 }}>{{ $notice['heading'] }}</h{{ $level ?? 2 }}>
 @if ($notice['count'] === 1 || $notice['same'])
 <p>Now {{ $notice['now'] }}, was {{ $notice['was'] }}.@if ($notice['count'] > 1) {{ $notice['count'] }} shifts, starting {{ $notice['date'] }}.@endif</p>
 @else

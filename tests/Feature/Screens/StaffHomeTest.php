@@ -171,6 +171,21 @@ class StaffHomeTest extends TestCase
         $this->home($this->coordinator)->assertSeeTextInOrder(['Needs attention', 'Your next shifts', 'Still works for me', 'Saturday, October 17', 'Time changed']);
     }
 
+    public function test_a_time_change_question_is_a_heading_inside_your_next_shifts(): void
+    {
+        $shift = $this->shift('2026-10-17');
+        $this->on($shift, $this->coordinator);
+        ChangeNotice::create(['batch' => (string) Str::ulid(), 'user_id' => $this->coordinator->id, 'shift_id' => $shift->id, 'changed_by' => null, 'was_starts_at' => $shift->starts_at->subHour(), 'was_ends_at' => $shift->ends_at]);
+        $volunteer = User::factory()->cleared()->create(['name' => 'Val Volunteer']);
+        $this->on($shift, $volunteer);
+        ChangeNotice::create(['batch' => (string) Str::ulid(), 'user_id' => $volunteer->id, 'shift_id' => $shift->id, 'changed_by' => null, 'was_starts_at' => $shift->starts_at->subHour(), 'was_ends_at' => $shift->ends_at]);
+
+        $staff = $this->home($this->coordinator)->getContent();
+        $this->assertMatchesRegularExpression('#<h2>Your next shifts</h2>\s*<section[^>]*>\s*<h3>[^<]+</h3>#', $staff);
+
+        $this->assertMatchesRegularExpression('#<section class="card card-strong shift-section"[^>]*>\s*<h2>[^<]+</h2>#', $this->home($volunteer)->getContent());
+    }
+
     public function test_a_status_message_shows(): void
     {
         $this->actingAs($this->coordinator)->withSession(['status' => "You're not on this shift anymore."])->get(route('home'))
