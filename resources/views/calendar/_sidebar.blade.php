@@ -56,10 +56,10 @@
 <div>Dashed border: open places</div>
 <div>Thick border: open within 24 hours</div>
 @if ($hasOwnShift)
-<div>Dark border: your shift</div>
+<div>Thick left bar: your shift</div>
 @endif
 @else
 <div>Dashed border: needs someone</div>
-<div>Dark border: your shift</div>
+<div>Thick left bar: your shift</div>
 @endif
 </section>
