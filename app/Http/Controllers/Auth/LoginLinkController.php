@@ -15,7 +15,6 @@ use App\Support\Input;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -100,27 +99,18 @@ class LoginLinkController extends Controller
 
         $user = $link->user;
 
-        if ($link->purpose === LoginLinkPurpose::Invitation) {
-            DB::transaction(function () use ($user) {
-                $changes = [];
-
-                if ($user->email_verified_at === null) {
-                    $user->forceFill(['email_verified_at' => now()]);
-                    $changes = ChangeLogEntry::changesOf($user);
-                    $user->save();
-                }
-
-                ChangeLogEntry::record($user, 'user.accepted_invitation', $user, changes: $changes);
-            });
-        }
-
         // The destination lives on the link, not only in the session, so it survives opening the link in a different browser. Both the normal redirect and Fortify's two-factor redirect read url.intended.
         if ($link->destination !== null) {
             $request->session()->put('url.intended', url($link->destination));
         }
 
         // A link login replaces any login left pending in this browser, such as someone else's password login abandoned at the code screen, so none of its markers carry over.
-        $request->session()->forget(['login.id', 'login.remember', 'login.via', 'login.email_code_sent', self::LINK_LOGIN_KEY]);
+        $request->session()->forget(['login.id', 'login.remember', 'login.via', 'login.email_code_sent', 'login.invitation', self::LINK_LOGIN_KEY]);
+
+        // The invitation is accepted when this login finishes, two-factor included: the Login listener in AppServiceProvider reads this marker.
+        if ($link->purpose === LoginLinkPurpose::Invitation) {
+            $request->session()->put('login.invitation', $link->user_id);
+        }
 
         if ($user->hasEnabledTwoFactorAuthentication()) {
             // Hand off to Fortify's two-factor challenge. Remember this was a link login: an emailed code won't count as a second factor.

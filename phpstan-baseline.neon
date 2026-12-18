@@ -1447,12 +1447,6 @@ parameters:
 			path: app/Cover/ShadowProgress.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email_verified_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Auth/LoginLinkController.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 1
@@ -1461,12 +1455,6 @@ parameters:
 		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:hasEnabledTwoFactorAuthentication\(\)\.$#'
 			identifier: method.notFound
-			count: 1
-			path: app/Http/Controllers/Auth/LoginLinkController.php
-
-		-
-			message: '#^Parameter \#1 \$actor of static method App\\Models\\ChangeLogEntry\:\:record\(\) expects App\\Models\\User\|null, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Auth/LoginLinkController.php
 
