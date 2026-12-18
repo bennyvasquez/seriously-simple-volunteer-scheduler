@@ -2,20 +2,17 @@
 
 namespace App\Console\Commands;
 
-use App\Actions\Accounts\GrantRole;
-use App\Actions\Accounts\IssueLoginLink;
+use App\Actions\Accounts\SetUpInstall;
 use App\Enums\LoginLinkPurpose;
-use App\Enums\Role;
-use App\Models\ChangeLogEntry;
 use App\Models\Organization;
-use App\Models\User;
 use App\Notifications\InvitationNotification;
 use App\Rules\NoWebAddress;
 use App\Support\EmailAddress;
 use App\Support\PersonName;
 use DateTimeZone;
+use DomainException;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Throwable;
@@ -30,10 +27,10 @@ class SetupCommand extends Command
 
     protected $description = 'Set up this install: the organization and its first admin';
 
-    public function handle(GrantRole $grantRole, IssueLoginLink $issueLoginLink): int
+    public function handle(SetUpInstall $setUpInstall): int
     {
         if (Organization::query()->exists()) {
-            $this->error('This install is already set up. Invite more people from the app instead.');
+            $this->error(SetUpInstall::ALREADY);
 
             return self::FAILURE;
         }
@@ -65,27 +62,14 @@ class SetupCommand extends Command
         // The name was validated as typed (cleaning would hide control characters); it's stored cleaned.
         $answers['admin_name'] = PersonName::clean($answers['admin_name']);
 
-        [$admin, $url] = DB::transaction(function () use ($answers, $grantRole, $issueLoginLink) {
-            $organization = new Organization(['name' => $answers['organization'], 'timezone' => $answers['timezone']]);
-            $organizationChanges = ChangeLogEntry::changesOf($organization);
-            $organization->save();
-            ChangeLogEntry::record(null, 'organization.created', $organization, changes: $organizationChanges);
+        try {
+            [$admin, $url] = $setUpInstall->handle($answers);
+        } catch (DomainException|UniqueConstraintViolationException) {
+            // Another run finished first.
+            $this->error(SetUpInstall::ALREADY);
 
-            $admin = new User([
-                'name' => $answers['admin_name'],
-                'email' => $answers['admin_email'],
-                'password' => null,
-            ]);
-            // Issuing the invitation link below is what invites the admin.
-            $admin->invited_at = now();
-            $adminChanges = ChangeLogEntry::changesOf($admin);
-            $admin->save();
-            ChangeLogEntry::record(null, 'user.created', $admin, changes: $adminChanges);
-
-            $grantRole->handle(null, $admin, Role::Admin);
-
-            return [$admin, $issueLoginLink->handle($admin, LoginLinkPurpose::Invitation)];
-        });
+            return self::FAILURE;
+        }
 
         try {
             $admin->notify(new InvitationNotification($url));
@@ -94,7 +78,7 @@ class SetupCommand extends Command
         }
 
         $this->info("{$answers['organization']} is set up.");
-        $this->line('Open this link to finish setting up your admin account. It works once, for 7 days:');
+        $this->line('Open this link to finish setting up your admin account. It works once, for '.LoginLinkPurpose::Invitation->lifetimeInWords().':');
         $this->line($url);
 
         return self::SUCCESS;

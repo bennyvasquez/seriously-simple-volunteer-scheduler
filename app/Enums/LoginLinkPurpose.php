@@ -20,6 +20,20 @@ enum LoginLinkPurpose: string
         };
     }
 
+    /** How long the link works, in words for a person, such as "7 days" or "15 minutes". */
+    public function lifetimeInWords(): string
+    {
+        $minutes = $this->lifetimeInMinutes();
+
+        [$count, $unit] = match (true) {
+            $minutes % (24 * 60) === 0 => [intdiv($minutes, 24 * 60), 'day'],
+            $minutes % 60 === 0 => [intdiv($minutes, 60), 'hour'],
+            default => [$minutes, 'minute'],
+        };
+
+        return $count.' '.($count === 1 ? $unit : $unit.'s');
+    }
+
     /** The kinds of link the sign-in link page accepts. The others only work on their own pages. */
     public static function forLoggingIn(): array
     {
