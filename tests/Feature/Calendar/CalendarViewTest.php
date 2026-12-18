@@ -362,4 +362,33 @@ class CalendarViewTest extends TestCase
         $this->actingAs($coordinator)->get(route('calendar.shift', $shift))
             ->assertOk()->assertSee('Removed person')->assertDontSee('Removed P.');
     }
+
+    private const SHOWN_AREA = '<span class="vh">, </span><span>Front desk</span>';
+
+    private const HIDDEN_AREA = '<span class="vh">, </span><span class="vh">Front desk</span>';
+
+    public function test_a_grid_filtered_to_one_area_hides_the_area_name_but_keeps_it_for_screen_readers(): void
+    {
+        $this->shiftOn('2026-10-22', '18:30', '21:30', area: $this->frontDesk);
+
+        $this->actingAs($this->coordinator())->get(route('calendar.week', ['date' => '2026-10-22', 'areas' => [$this->frontDesk->id]]))
+            ->assertOk()->assertSee(self::HIDDEN_AREA, false)->assertDontSee(self::SHOWN_AREA, false);
+    }
+
+    public function test_a_grid_with_several_areas_shows_the_area_name(): void
+    {
+        $this->shiftOn('2026-10-22', '18:30', '21:30', area: $this->frontDesk);
+        $this->shiftOn('2026-10-22', '10:00', '12:00', area: $this->hostedEvents);
+
+        $this->actingAs($this->coordinator())->get(route('calendar.week', ['date' => '2026-10-22']))
+            ->assertOk()->assertSee(self::SHOWN_AREA, false)->assertDontSee(self::HIDDEN_AREA, false);
+    }
+
+    public function test_the_volunteer_schedule_filtered_to_one_area_hides_it_too(): void
+    {
+        $this->shiftOn('2026-10-22', '18:30', '21:30', area: $this->frontDesk);
+
+        $this->actingAs(User::factory()->create())->get(route('calendar.week', ['date' => '2026-10-22', 'areas' => [$this->frontDesk->id]]))
+            ->assertOk()->assertSee(self::HIDDEN_AREA, false)->assertDontSee(self::SHOWN_AREA, false);
+    }
 }
