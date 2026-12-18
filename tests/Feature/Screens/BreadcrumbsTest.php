@@ -20,9 +20,9 @@ class BreadcrumbsTest extends TestCase
     public function test_pages_reached_from_home_start_with_home(): void
     {
         Organization::factory()->create(['name' => 'Example Makerspace', 'timezone' => 'America/Detroit']);
-        $admin = User::factory()->create(['name' => 'Ari Admin']);
-        app(GrantRole::class)->handle(null, $admin, Role::Admin, null);
-        $this->enableTwoFactor($admin);
+        $coordinator = User::factory()->create(['name' => 'Chris Coordinator']);
+        app(GrantRole::class)->handle(null, $coordinator, Role::Coordinator, null);
+        $this->enableTwoFactor($coordinator);
 
         $pages = [
             route('people.index'),
@@ -32,7 +32,7 @@ class BreadcrumbsTest extends TestCase
         ];
 
         foreach ($pages as $page) {
-            $this->actingAs($admin)->get($page)->assertOk()
+            $this->actingAs($coordinator)->get($page)->assertOk()
                 ->assertSee('<nav aria-label="Breadcrumb" class="muted"><a href="'.route('home').'">Home</a> / ', false)
                 ->assertDontSee('>Calendar</a> /', false);
         }
