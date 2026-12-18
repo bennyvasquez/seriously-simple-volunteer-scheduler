@@ -137,10 +137,10 @@ class User extends Authenticatable
             ->exists();
     }
 
-    /** Admins can do everything a coordinator can. */
+    /** Admins can do everything a coordinator can. A turned-off person holds no powers, so this is false for them whatever roles they still hold. */
     public function isCoordinator(): bool
     {
-        return $this->roles()->whereIn('role', [Role::Admin->value, Role::Coordinator->value])->exists();
+        return $this->isActive() && $this->roles()->whereIn('role', [Role::Admin->value, Role::Coordinator->value])->exists();
     }
 
     /**
@@ -304,6 +304,11 @@ class User extends Authenticatable
     /** Admins can grant any role; coordinators can grant area lead. */
     public function canGrant(Role $role): bool
     {
+        // A turned-off person holds no powers.
+        if (! $this->isActive()) {
+            return false;
+        }
+
         if ($this->hasRole(Role::Admin)) {
             return true;
         }

@@ -2,9 +2,13 @@
 
 namespace Tests\Feature\Accounts;
 
+use App\Actions\Accounts\CreatePerson;
 use App\Actions\Accounts\DeactivateUser;
 use App\Actions\Accounts\GrantRole;
+use App\Actions\Accounts\InviteEveryone;
+use App\Actions\Accounts\InvitePerson;
 use App\Actions\Accounts\IssueLoginLink;
+use App\Actions\Accounts\RevokeRole;
 use App\Actions\Accounts\SignOutEverywhere;
 use App\Enums\LoginLinkPurpose;
 use App\Enums\Role;
@@ -187,5 +191,45 @@ class SessionsAndDeactivationTest extends TestCase
         $this->assertNull($entry->changes['deactivated_at']['old']);
         $this->assertNotNull($entry->changes['deactivated_at']['new']);
         $this->assertSame(['hidden' => true], $entry->changes['remember_token']);
+    }
+
+    public function test_a_turned_off_coordinator_cant_invite_or_turn_off_anyone(): void
+    {
+        $coordinator = $this->withRole(Role::Coordinator);
+        $person = User::factory()->create(['invited_at' => null, 'email_verified_at' => null]);
+        $coordinator->forceFill(['deactivated_at' => now()])->save();
+
+        $this->assertRefused(fn () => app(InvitePerson::class)->handle($coordinator, $person));
+        $this->assertRefused(fn () => app(InviteEveryone::class)->handle($coordinator));
+        $this->assertRefused(fn () => app(DeactivateUser::class)->handle($coordinator, $person));
+        $this->assertRefused(fn () => app(CreatePerson::class)->handle($coordinator, 'Sam Example', 'sam@example.org'));
+
+        $this->assertFalse(ChangeLogEntry::query()->where('actor_id', $coordinator->id)->exists());
+    }
+
+    public function test_a_turned_off_admin_cant_grant_or_revoke_roles(): void
+    {
+        $admin = $this->withRole(Role::Admin);
+        $person = User::factory()->create();
+        app(GrantRole::class)->handle(null, $person, Role::Coordinator);
+        $admin->forceFill(['deactivated_at' => now()])->save();
+
+        $this->assertRefused(fn () => app(GrantRole::class)->handle($admin, $person, Role::Admin));
+        $this->assertRefused(fn () => app(RevokeRole::class)->handle($admin, $person, Role::Coordinator));
+
+        $this->assertFalse(ChangeLogEntry::query()->where('actor_id', $admin->id)->exists());
+    }
+
+    private function assertRefused(callable $action): void
+    {
+        try {
+            $action();
+        } catch (AuthorizationException) {
+            $this->addToAssertionCount(1);
+
+            return;
+        }
+
+        $this->fail('A turned-off person was allowed to act.');
     }
 }

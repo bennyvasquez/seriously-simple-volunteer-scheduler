@@ -679,6 +679,7 @@ Run a test copy a couple of weeks before launch. Coordinators enter the real sch
 | 2026-12-17 | **When the week or day grid shows one area, its shift blocks leave out the area name**, which gives the time and people the room. The name stays as visually hidden text, so a screen reader still hears it. The phone list and the shift panel keep it (#34, benny, 2026-12-14). |
 | 2026-12-17 | **Leads, coordinators and admins on a shift get "Can't make it" in its panel**, and the "Does it still work for you?" question when its time changed. They get "Claim this shift" only on a shift in an area they don't manage, under the volunteer's rules; in their own areas they use "Put someone on it". The button has its own row above the staff buttons and is hidden while a staff form is open (#25, my call). |
 | 2026-12-17 | **"I can't make the new time" carries the change notice** (`?notice=`). When that change is the person's, still open, covers the shift and has more than one shift, the release page fills in Several dates with its first and last dates and says which shifts changed. Nothing is picked to start with. Anything else in `notice` gives the usual page (#31, my call). |
+| 2026-12-17 | **A turned-off coordinator or admin holds no powers.** `isCoordinator()` and `canGrant()` are false for a turned-off person, so an action that checks them refuses even before the person's session ends on their next request, and nothing is logged in their name (#4). |
 
 ## 19. Open questions
 
