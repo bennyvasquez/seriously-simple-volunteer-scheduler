@@ -49,7 +49,8 @@ class ReleaseController extends Controller
         $shift->load(['area', 'weeklySlot', 'assignments.user']);
         $date = $shift->local_date->toDateString();
         $shadow = $assignment->type === AssignmentType::Shadow;
-        $changed = $shadow ? null : $this->changedShifts($user, $shift, Input::string($request, 'notice', ''));
+        // The page shows it only to someone in a regular place, since a shadow has no Several dates.
+        $changed = $this->changedShifts($user, $shift, Input::string($request, 'notice', ''));
 
         // The shadows who'd hear their spot is on hold: only when this person is the last one filling a place.
         $needsCover = ! $shadow && $this->needsCover($shift, $assignment);
@@ -93,10 +94,12 @@ class ReleaseController extends Controller
             return null;
         }
 
+        $dates = $rows->pluck('shift.local_date')->map(fn ($date): string => $date->toDateString());
+
         return [
             'batch' => $batch,
-            'from' => $rows->first()->shift->local_date->toDateString(),
-            'to' => $rows->last()->shift->local_date->toDateString(),
+            'from' => $dates->first(),
+            'to' => $dates->last(),
             'which' => ChangeNoticeController::summary($rows)['which'],
         ];
     }

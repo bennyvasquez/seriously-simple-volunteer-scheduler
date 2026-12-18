@@ -139,7 +139,7 @@ class ShiftController extends Controller
             'volunteerAction' => $open && ($shift->assignments->contains('user_id', $user->id) || ! Gate::forUser($user)->allows('manageSchedule', $shift->area))
                 ? $this->volunteerAction($user, $shift)
                 : null,
-        ] + $this->changeQuestion($user, $shift));
+        ] + $this->changeQuestion($user, $shift, $open));
     }
 
     /** The panel for someone with no role (screen 55): the people, the places filled, and the one thing they can do here. Nothing about editing is computed. */
@@ -169,7 +169,7 @@ class ShiftController extends Controller
             'people' => $people,
             'shadowsTaken' => $shift->assignments->where('type', AssignmentType::Shadow)->count(),
             'volunteerAction' => $upcoming ? $this->volunteerAction($user, $shift) : null,
-        ] + $this->changeQuestion($user, $shift) + [
+        ] + $this->changeQuestion($user, $shift, $upcoming) + [
             'canAssign' => false,
             'canCancel' => false,
             'canPut' => false,
@@ -199,9 +199,9 @@ class ShiftController extends Controller
      *
      * @return array{changeNotice: ?ChangeNotice, changeWhich: ?string}
      */
-    private function changeQuestion(User $user, Shift $shift): array
+    private function changeQuestion(User $user, Shift $shift, bool $upcoming): array
     {
-        $open = $shift->cancelled_at === null && $shift->starts_at->greaterThan(now()) ? ChangeNotice::openFor($user) : collect();
+        $open = $upcoming ? ChangeNotice::openFor($user) : collect();
         $changeNotice = $open->firstWhere('shift_id', $shift->id);
         $batchRows = $changeNotice === null ? collect() : $open->where('batch', $changeNotice->batch)->values();
 

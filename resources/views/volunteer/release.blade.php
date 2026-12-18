@@ -18,13 +18,13 @@
 @if ($regular && ! $shadow)<p class="muted">Your weekly {{ $regular->weeklySlot->weekdayName() }} slot</p>@endif
 </div>
 
-@if ($changed)
+@if ($changed && ! $shadow)
 <p>The time changed for {{ $changed['which'] }}. If you can't make any of them, pick Several dates. The dates are already filled in.</p>
 @endif
 
 <form method="POST" action="{{ route('shifts.release', $shift) }}">
 @csrf
-@if ($changed)
+@if ($changed && ! $shadow)
 <input type="hidden" name="notice" value="{{ $changed['batch'] }}">
 @endif
 @if ($shadow)
