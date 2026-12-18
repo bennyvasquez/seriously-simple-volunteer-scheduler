@@ -19,7 +19,7 @@
 </div>
 
 @if ($changed && ! $shadow)
-<p>The time changed for {{ $changed['which'] }}. If you can't make any of them, pick Several dates. The dates are already filled in.</p>
+<p>The time changed for {{ $changed['which'] }}. If you can't make any of them, pick Several dates. The dates are already filled in. Several dates takes you off every shift between them, and the next step lists them all.</p>
 @endif
 
 <form method="POST" action="{{ route('shifts.release', $shift) }}">

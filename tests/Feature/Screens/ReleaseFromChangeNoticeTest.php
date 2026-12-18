@@ -34,7 +34,7 @@ class ReleaseFromChangeNoticeTest extends TestCase
 
     private const TIMEZONE = 'America/Detroit';
 
-    private const LINE = 'The time changed for your Thursdays from October 15 to November 5. If you can\'t make any of them, pick Several dates. The dates are already filled in.';
+    private const LINE = 'The time changed for your Thursdays from October 15 to November 5. If you can\'t make any of them, pick Several dates. The dates are already filled in. Several dates takes you off every shift between them, and the next step lists them all.';
 
     private Area $frontDesk;
 
