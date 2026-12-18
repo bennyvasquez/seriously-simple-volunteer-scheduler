@@ -7,6 +7,7 @@ use App\Actions\Scheduling\AddRegular;
 use App\Actions\Scheduling\CancelShift;
 use App\Actions\Scheduling\CreateOneTimeShift;
 use App\Actions\Scheduling\GenerateShifts;
+use App\Actions\Scheduling\PutOnShift;
 use App\Actions\Scheduling\ReleaseShifts;
 use App\Actions\Scheduling\RestoreShift;
 use App\Actions\Scheduling\TakeShift;
@@ -1168,5 +1169,40 @@ class ReleaseShiftsTest extends TestCase
                 && str_contains($this->text($notification->toMail($this->sam)), 'Thursday, November 5')
                 && ! str_contains($this->text($notification->toMail($this->sam)), 'October 22');
         });
+    }
+
+    public function test_a_second_release_inside_24_hours_sends_an_urgent_email_naming_the_new_releaser(): void
+    {
+        // Decided 2026-12-17 (#18): the second urgent email is about the second release, so it names that releaser and their numbers.
+        $lead = $this->withRole('Alex Lead', Role::AreaLead, $this->frontDesk);
+        $shift = $this->robinOn('2026-10-15', peopleNeeded: 2);
+        $this->on($shift, $this->morgan);
+        Notification::fake();
+        $this->travelTo(CarbonImmutable::parse('2026-10-14 19:00', self::TIMEZONE));
+        app(ReleaseShifts::class)->one($this->robin, $shift, null);
+        $this->travelTo(CarbonImmutable::parse('2026-10-14 19:30', self::TIMEZONE));
+
+        app(ReleaseShifts::class)->one($this->morgan, $shift->fresh(), null);
+
+        $sent = Notification::sent($lead, CoverUrgentNotification::class);
+        $this->assertCount(2, $sent);
+        $this->assertSame('Robin E.', $sent[0]->shifts[0]['releaser']);
+        $this->assertSame('Morgan E.', $sent[1]->shifts[0]['releaser']);
+        $this->assertSame(2, ChangeLogEntry::query()->forSubject($shift)->ofAction('cover_request.escalated')->count());
+    }
+
+    public function test_a_lead_putting_themselves_on_a_released_shift_tells_the_other_leads(): void
+    {
+        // Decided 2026-12-17 (#18): the same as claiming it from Home, so the other leads know it's covered.
+        $first = $this->withRole('Alex Lead', Role::AreaLead, $this->frontDesk);
+        $second = $this->withRole('Blair Lead', Role::AreaLead, $this->frontDesk);
+        $shift = $this->robinOn('2026-10-22');
+        app(ReleaseShifts::class)->one($this->robin, $shift, null);
+        Notification::fake();
+
+        app(PutOnShift::class)->handle($first, $shift->fresh(), $first, AssignmentType::Regular);
+
+        Notification::assertSentToTimes($second, ShiftTakenLeadNotification::class, 1);
+        Notification::assertNotSentTo($first, ShiftTakenLeadNotification::class);
     }
 }
