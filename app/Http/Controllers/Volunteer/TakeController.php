@@ -11,6 +11,7 @@ use App\Enums\Role;
 use App\Enums\SlotFrequency;
 use App\Enums\TakeHow;
 use App\Http\Controllers\Controller;
+use App\Models\ChangeLogEntry;
 use App\Models\CoverRequest;
 use App\Models\Organization;
 use App\Models\Shift;
@@ -39,8 +40,8 @@ class TakeController extends Controller
         $refusal = CoverEligibility::refusal($user, $shift);
         $onIt = $shift->assignments->contains('user_id', $user->id);
 
-        // Already filling a place (a double submit, or a second visit after taking it): that's "It's yours", not a refusal.
-        if (self::stillAhead($shift) && $shift->assignments->contains(fn ($assignment) => $assignment->user_id === $user->id && $assignment->type === AssignmentType::Regular)) {
+        // Claimed it themselves (a double submit, or a second visit after claiming it): that's "It's yours", not a refusal. Someone put on it by a coordinator gets the refusal instead.
+        if (self::stillAhead($shift) && self::claimedItThemselves($user, $shift)) {
             return redirect()->route('shifts.taken', $shift);
         }
 
@@ -116,13 +117,13 @@ class TakeController extends Controller
         return redirect()->route('shifts.taken', $shift)->with('took', $how->value);
     }
 
-    /** "It's yours" (wireframe 45), only for someone on a shift that's still ahead; anyone else goes to the take page. Who was told is worked out the way CoverFill::notices() picks them: the releaser of the request this person filled (unless they took it back) and the area's active leads, each only when they can be emailed. */
+    /** "It's yours" (wireframe 45), only for someone who claimed a shift that's still ahead (claimedItThemselves()); anyone else goes to the take page, which says why. Who was told is worked out the way CoverFill::notices() picks them: the releaser of the request this person filled (unless they took it back) and the area's active leads, each only when they can be emailed. */
     public function taken(Request $request, Shift $shift): View|RedirectResponse
     {
         $user = $request->user();
 
         // A cancelled or started shift is never "yours" here; the take page says what happened to it.
-        if (! self::stillAhead($shift) || ! $shift->assignments()->where('user_id', $user->id)->exists()) {
+        if (! self::stillAhead($shift) || ! self::claimedItThemselves($user, $shift)) {
             return redirect()->route('shifts.take', $shift);
         }
 
@@ -165,5 +166,22 @@ class TakeController extends Controller
     private static function stillAhead(Shift $shift): bool
     {
         return $shift->cancelled_at === null && $shift->starts_at->greaterThan(now());
+    }
+
+    /**
+     * Whether this person holds a regular place on the shift because they claimed it themselves: the newest entry that put them in a regular place (assignment.added, or assignment.type_changed from shadowing) was a claim, `via` "take". Someone a coordinator put on, a weekly regular, or a shadow didn't, so "It's yours" and its "We've emailed you" would be untrue for them. show() and taken() both use it, so neither sends to the other in a loop.
+     */
+    private static function claimedItThemselves(User $user, Shift $shift): bool
+    {
+        if (! $shift->assignments()->where('user_id', $user->id)->where('type', AssignmentType::Regular)->exists()) {
+            return false;
+        }
+
+        $entry = ChangeLogEntry::query()->forSubject($shift)->about($user)->ofAction('assignment.added', 'assignment.type_changed')
+            ->orderByDesc('id')->first();
+
+        $details = $entry?->getAttribute('details');
+
+        return is_array($details) && ($details['via'] ?? null) === 'take';
     }
 }

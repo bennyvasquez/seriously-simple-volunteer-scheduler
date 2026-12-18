@@ -7,6 +7,7 @@ use App\Actions\Scheduling\AddRegular;
 use App\Actions\Scheduling\CancelShift;
 use App\Actions\Scheduling\CreateOneTimeShift;
 use App\Actions\Scheduling\GenerateShifts;
+use App\Actions\Scheduling\PutOnShift;
 use App\Actions\Scheduling\ReleaseShifts;
 use App\Actions\Scheduling\TakeShift;
 use App\Cover\CoverEligibility;
@@ -794,5 +795,28 @@ class VolunteerScreensTest extends TestCase
         $this->on($open, $this->sam);
 
         $this->assertNotContains($open->id, app(HomeController::class)->openShadowSpots($newcomer)->pluck('id')->all());
+    }
+
+    public function test_someone_put_on_by_a_coordinator_never_sees_its_yours(): void
+    {
+        $shift = $this->shift('2026-10-22');
+        $this->on($shift, $this->robin);
+        app(ReleaseShifts::class)->one($this->robin, $shift, null);
+        app(PutOnShift::class)->handle($this->coordinator, $shift, $this->sam, AssignmentType::Regular);
+
+        $this->actingAs($this->sam)->get(route('shifts.taken', $shift))->assertRedirect(route('shifts.take', $shift));
+        $this->page($this->sam, route('shifts.take', $shift))
+            ->assertSee('You\'re already on this shift.', false)
+            ->assertDontSee('It\'s yours', false);
+    }
+
+    public function test_a_shadow_never_sees_its_yours(): void
+    {
+        $newcomer = User::factory()->create(['name' => 'Casey Example']);
+        $shift = $this->shift('2026-10-22');
+        $this->on($shift, $this->robin);
+        $this->on($shift, $newcomer, AssignmentType::Shadow);
+
+        $this->actingAs($newcomer)->get(route('shifts.taken', $shift))->assertRedirect(route('shifts.take', $shift));
     }
 }
