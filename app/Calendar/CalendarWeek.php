@@ -297,7 +297,7 @@ final class CalendarWeek
         if ($mine) {
             $classes .= ' mine';
         }
-        // The thick 24-hour border is for the people who can fix it. For everyone else the dark border means "your shift".
+        // The thick 24-hour border is for the people who can fix it. Your own shift has a thick left bar instead, so the two never look alike.
         if ($urgent && $this->manages($viewer, $shift->area)) {
             $classes .= ' urgent';
         }
@@ -341,7 +341,7 @@ final class CalendarWeek
         return $this->manageable[$viewer->id][$area->id] ??= $viewer->canManageArea($area);
     }
 
-    /** Whether this person is on any uncancelled shift in the days shown, for the "Dark border: your shift" key. */
+    /** Whether this person is on any uncancelled shift in the days shown, for the "Thick left bar: your shift" key. */
     public function hasShiftOf(User $person): bool
     {
         return $this->shiftsByDay->flatten(1)->contains(fn (Shift $shift) => $shift->cancelled_at === null && $shift->assignments->contains('user_id', $person->id));

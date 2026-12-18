@@ -140,7 +140,7 @@ class ChangeNoticePageTest extends TestCase
         $this->actingAs($this->sam)->get($this->answer($notice))->assertOk()
             ->assertSee('You already said the new time works.')
             ->assertSee('I can\'t make it after all', false)
-            ->assertSee('href="'.route('shifts.release', $notice->shift_id).'"', false);
+            ->assertSee('href="'.route('shifts.release', [$notice->shift_id, 'notice' => $notice->batch]).'"', false);
     }
 
     public function test_an_older_notice_cant_be_confirmed(): void
@@ -225,8 +225,8 @@ class ChangeNoticePageTest extends TestCase
         $response = $this->actingAs($this->sam)->get($this->answer($notice))->assertOk();
 
         $response->assertSee('Your Front desk shifts changed');
-        $response->assertSee('href="'.route('shifts.release', $earlier).'"', false);
-        $response->assertDontSee('href="'.route('shifts.release', $later).'"', false);
+        $response->assertSee('href="'.route('shifts.release', [$earlier, 'notice' => $notice->batch]).'"', false);
+        $response->assertDontSee('href="'.route('shifts.release', [$later, 'notice' => $notice->batch]).'"', false);
     }
 
     public function test_a_cancelled_shift_says_it_was_cancelled_not_that_it_started(): void

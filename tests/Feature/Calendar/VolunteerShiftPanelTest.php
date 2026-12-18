@@ -7,11 +7,13 @@ use App\Enums\AssignmentType;
 use App\Enums\Role;
 use App\Models\Area;
 use App\Models\AreaClosure;
+use App\Models\ChangeNotice;
 use App\Models\Organization;
 use App\Models\Shift;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\Concerns\InteractsWithTwoFactor;
 use Tests\TestCase;
 
@@ -36,10 +38,10 @@ class VolunteerShiftPanelTest extends TestCase
         $this->sam = User::factory()->cleared()->create(['name' => 'Sam Rivera', 'email' => 'sam@example.org']);
     }
 
-    private function shiftOn(string $date, string $start = '18:30', string $end = '21:30', int $needed = 1, int $shadowSpots = 0): Shift
+    private function shiftOn(string $date, string $start = '18:30', string $end = '21:30', int $needed = 1, int $shadowSpots = 0, ?Area $area = null): Shift
     {
         return Shift::query()->create([
-            'area_id' => $this->frontDesk->id,
+            'area_id' => ($area ?? $this->frontDesk)->id,
             'local_date' => $date,
             'starts_at' => CarbonImmutable::parse("{$date} {$start}", self::TIMEZONE)->utc(),
             'ends_at' => CarbonImmutable::parse("{$date} {$end}", self::TIMEZONE)->utc(),
@@ -211,5 +213,70 @@ class VolunteerShiftPanelTest extends TestCase
 
         $html = $this->panel($this->coordinator(), $shift)->assertOk()->assertSee('Put someone on it')->assertSee('Remove from shift')->assertSee('Cancel this date')->assertDontSee('Claim this shift')->getContent();
         $this->assertMatchesRegularExpression('/>Edit</', $html);
+    }
+
+    private function lead(Area $area): User
+    {
+        $user = User::factory()->cleared()->create(['name' => 'Lee Lead']);
+        app(GrantRole::class)->handle(null, $user, Role::AreaLead, $area);
+        $this->enableTwoFactor($user);
+
+        return $user;
+    }
+
+    public function test_an_area_lead_on_their_own_shift_sees_cant_make_it_with_their_tools(): void
+    {
+        $lead = $this->lead($this->frontDesk);
+        $shift = $this->shiftOn('2026-10-22', needed: 2);
+        $this->place($shift, $lead);
+        $this->place($shift, $this->jordan());
+
+        $this->panel($lead, $shift)->assertOk()
+            ->assertSee('<a href="'.route('shifts.release', $shift).'" class="btn">Can&#039;t make it</a>', false)
+            ->assertSee('Put someone on it')->assertSee('Remove from shift');
+    }
+
+    public function test_an_area_lead_sees_claim_on_an_open_shift_in_another_area(): void
+    {
+        $woodshop = Area::factory()->create(['name' => 'Woodshop']);
+        $shift = $this->shiftOn('2026-10-22', area: $woodshop);
+
+        $this->panel($this->lead($this->frontDesk), $shift)->assertOk()
+            ->assertSee('<a href="'.route('shifts.take', $shift).'" class="btn btn-primary">Claim this shift</a>', false);
+    }
+
+    public function test_an_area_lead_doesnt_see_claim_in_their_own_area(): void
+    {
+        $shift = $this->shiftOn('2026-10-22');
+
+        $this->panel($this->lead($this->frontDesk), $shift)->assertOk()
+            ->assertSee('Put someone on it')->assertDontSee('Claim this shift')->assertDontSee('Shadow this shift');
+    }
+
+    public function test_staff_get_no_volunteer_action_on_a_started_or_cancelled_shift(): void
+    {
+        $coordinator = $this->coordinator();
+        $started = $this->shiftOn('2026-10-14', '08:00', '12:00');
+        $cancelled = $this->shiftOn('2026-10-22');
+        $cancelled->forceFill(['cancelled_at' => now(), 'cancel_reason' => 'Holiday'])->save();
+        $woodshop = Area::factory()->create(['name' => 'Woodshop']);
+        $startedElsewhere = $this->shiftOn('2026-10-14', '08:00', '12:00', area: $woodshop);
+
+        foreach ([$started, $cancelled] as $shift) {
+            $this->place($shift, $coordinator);
+            $this->panel($coordinator, $shift)->assertOk()->assertDontSee('Can&#039;t make it', false);
+        }
+
+        $this->panel($this->lead($this->frontDesk), $startedElsewhere)->assertOk()->assertDontSee('Claim this shift');
+    }
+
+    public function test_staff_on_a_shift_with_a_new_time_are_asked_whether_it_works(): void
+    {
+        $coordinator = $this->coordinator();
+        $shift = $this->shiftOn('2026-10-22');
+        $this->place($shift, $coordinator);
+        ChangeNotice::create(['batch' => (string) Str::ulid(), 'user_id' => $coordinator->id, 'shift_id' => $shift->id, 'changed_by' => null, 'was_starts_at' => $shift->starts_at->subHour(), 'was_ends_at' => $shift->ends_at]);
+
+        $this->panel($coordinator, $shift)->assertOk()->assertSee('Does it still work for you?')->assertSee('Still works for me');
     }
 }

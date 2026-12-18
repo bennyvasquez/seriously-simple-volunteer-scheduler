@@ -256,7 +256,7 @@ class UpdateWeeklySlot
             $people = $regulars->concat($onShifts)->unique('id')->values();
 
             if ($people->isNotEmpty()) {
-                throw new DomainException($this->names($actor, $people).' '.($people->count() === 1 ? 'works' : 'work').' this slot. Changing its day or how often it repeats changes when they work, and that needs the change notices coming in the next update. For now, set a last date on this slot and add a new one.');
+                throw new DomainException($this->names($actor, $people).' '.($people->count() === 1 ? 'works' : 'work').' this slot. Changing its day or how often it repeats would change when they work. Instead, set a last date on this slot and add a new one.');
             }
         }
 

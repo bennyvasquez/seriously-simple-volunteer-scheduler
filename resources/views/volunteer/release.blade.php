@@ -18,8 +18,15 @@
 @if ($regular && ! $shadow)<p class="muted">Your weekly {{ $regular->weeklySlot->weekdayName() }} slot</p>@endif
 </div>
 
+@if ($changed && ! $shadow)
+<p>The time changed for {{ $changed['which'] }}. If you can't make any of them, pick Several dates. The dates are already filled in. Several dates takes you off every shift between them, and the next step lists them all.</p>
+@endif
+
 <form method="POST" action="{{ route('shifts.release', $shift) }}">
 @csrf
+@if ($changed && ! $shadow)
+<input type="hidden" name="notice" value="{{ $changed['batch'] }}">
+@endif
 @if ($shadow)
 <p>You'll leave your shadow spot on {{ $card['date'] }}. We'll let the coordinators know.</p>
 @error('scope')<p class="field-error" role="alert">{{ $message }}</p>@enderror

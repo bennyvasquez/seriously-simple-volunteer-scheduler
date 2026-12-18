@@ -30,7 +30,7 @@
 <p><b>{{ ($changeWhich ?? null) === null ? 'The time changed.' : 'The time changed for '.$changeWhich.'.' }} Does it still work for you?</b></p>
 <div class="add-actions">
 <button type="submit" class="btn btn-primary">Still works for me</button>
-<a href="{{ route('shifts.release', $shift) }}" class="btn">I can't make the new time</a>
+<a href="{{ route('shifts.release', [$shift, 'notice' => $changeNotice->batch]) }}" class="btn">I can't make the new time</a>
 </div>
 </form>
 @endif
@@ -187,17 +187,21 @@
 <div class="add-actions">
 <a href="{{ $panelUrl(['restore' => 1]) }}" class="btn btn-primary">Bring this shift back</a>
 </div>
-@elseif ($volunteerAction ?? null)
+@else
+{{-- The volunteer's button (Can't make it, Claim or Shadow) has its own row above the staff buttons, and stays out of the way while a staff form is open. --}}
+@if (($volunteerAction ?? null) && ! $over && ! $picking)
 <div class="add-actions">
-<a href="{{ $volunteerAction['url'] }}" class="btn btn-primary">{{ $volunteerAction['label'] }}</a>
+<a href="{{ $volunteerAction['url'] }}" class="btn{{ $canEdit || $canPut || $canCancel || $canAddRegular ? '' : ' btn-primary' }}">{{ $volunteerAction['label'] }}</a>
 </div>
-@elseif ($canEdit || $canPut || $canCancel || $canAddRegular)
+@endif
+@if ($canEdit || $canPut || $canCancel || $canAddRegular)
 <div class="add-actions">
 @if ($canEdit)<a href="{{ $panelUrl(['edit' => 1]) }}" class="btn{{ $canPut ? '' : ' btn-primary' }}">Edit</a>@endif
 @if ($canPut && ! $picking)<a href="{{ $panelUrl(['pick' => 1]) }}" class="btn btn-primary">Put someone on it</a>@endif
 @if ($canAddRegular)<a href="{{ route('calendar.slots.regulars.create', [$shift->weeklySlot, 'date' => $shift->local_date->toDateString()] + $areaQuery) }}" class="btn">Add a regular</a>@endif
 @if ($canCancel)<a href="{{ $panelUrl(['cancel' => 1]) }}" class="btn">Cancel this date</a>@endif
 </div>
+@endif
 @endif
 </section>
 @endsection

@@ -232,14 +232,14 @@ class VolunteerScheduleTest extends TestCase
     {
         $this->shiftOn('2026-10-22');
 
-        $this->week($this->sam)->assertSee('Dashed border: needs someone')->assertSee('Dark border: your shift')->assertDontSee('Thick border');
+        $this->week($this->sam)->assertSee('Dashed border: needs someone')->assertSee('Thick left bar: your shift')->assertDontSee('Thick border')->assertDontSee('Dark border');
 
         $coordinator = $this->withRole(Role::Coordinator);
-        $this->week($coordinator)->assertSee('Thick border: open within 24 hours')->assertDontSee('Dark border: your shift');
+        $this->week($coordinator)->assertSee('Thick border: open within 24 hours')->assertDontSee('your shift')->assertDontSee('Dark border');
 
         $shift = Shift::query()->first();
         $this->place($shift, $coordinator);
-        $this->week($coordinator)->assertSee('Dark border: your shift');
+        $this->week($coordinator)->assertSee('Thick left bar: your shift')->assertDontSee('Dark border');
     }
 
     private function month(User $user): string

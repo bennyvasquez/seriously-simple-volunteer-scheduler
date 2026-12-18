@@ -7,6 +7,7 @@ use App\Calendar\TimeFormat;
 use App\Enums\AssignmentType;
 use App\Http\Controllers\Controller;
 use App\Models\Assignment;
+use App\Models\ChangeNotice;
 use App\Models\Organization;
 use App\Models\Shift;
 use App\Models\SlotRegular;
@@ -48,6 +49,8 @@ class ReleaseController extends Controller
         $shift->load(['area', 'weeklySlot', 'assignments.user']);
         $date = $shift->local_date->toDateString();
         $shadow = $assignment->type === AssignmentType::Shadow;
+        // The page shows it only to someone in a regular place, since a shadow has no Several dates.
+        $changed = $this->changedShifts($user, $shift, Input::string($request, 'notice', ''));
 
         // The shadows who'd hear their spot is on hold: only when this person is the last one filling a place.
         $needsCover = ! $shadow && $this->needsCover($shift, $assignment);
@@ -63,14 +66,42 @@ class ReleaseController extends Controller
             'needsCover' => $needsCover,
             'dayName' => $shift->local_date->format('l, F j'),
             'regular' => $shadow ? null : $this->regular($user, $shift),
+            'changed' => $changed,
             'values' => [
                 'scope' => Input::text($request->old('scope', '')),
-                'from' => Input::text($request->old('from', $date)),
-                'to' => Input::text($request->old('to', $date)),
+                'from' => Input::text($request->old('from', $changed['from'] ?? $date)),
+                'to' => Input::text($request->old('to', $changed['to'] ?? $date)),
                 'starting' => Input::text($request->old('starting', $date)),
                 'note' => Input::text($request->old('note', '')),
             ],
         ]);
+    }
+
+    /**
+     * When the person came from "I can't make the new time" ($batch is the change notice's batch), the changed shifts' first and last dates and which shifts changed, so Several dates can be filled in. Only for a batch that's this person's, still open, covers this shift and has more than one shift; anything else gives null and the page as usual.
+     *
+     * @return array{batch: string, from: string, to: string, which: string}|null
+     */
+    private function changedShifts(User $user, Shift $shift, string $batch): ?array
+    {
+        if ($batch === '') {
+            return null;
+        }
+
+        $rows = ChangeNotice::openFor($user)->where('batch', $batch)->values();
+
+        if ($rows->count() < 2 || ! $rows->contains('shift_id', $shift->id)) {
+            return null;
+        }
+
+        $dates = $rows->pluck('shift.local_date')->map(fn ($date): string => $date->toDateString());
+
+        return [
+            'batch' => $batch,
+            'from' => $dates->first(),
+            'to' => $dates->last(),
+            'which' => ChangeNoticeController::summary($rows)['which'],
+        ];
     }
 
     public function store(Request $request, ReleaseShifts $releaseShifts, Shift $shift): View|RedirectResponse
@@ -83,12 +114,15 @@ class ReleaseController extends Controller
         }
 
         $fields = ['scope', 'from', 'to', 'starting', 'note'];
+        // The change notice the person came from stays in the URL, so the form keeps its changed dates line. show() checks it again.
+        $notice = Input::string($request, 'notice', '');
+        $form = route('shifts.release', [$shift] + ($notice === '' ? [] : ['notice' => $notice]));
 
         if ($request->boolean('change')) {
-            return redirect()->route('shifts.release', $shift)->withInput($request->only($fields));
+            return redirect()->to($form)->withInput($request->only($fields));
         }
 
-        $back = fn (string $field, string $message) => redirect()->route('shifts.release', $shift)->withInput($request->only($fields))->withErrors([$field => $message]);
+        $back = fn (string $field, string $message) => redirect()->to($form)->withInput($request->only($fields))->withErrors([$field => $message]);
         $shift->load(['area', 'weeklySlot']);
         $note = Input::string($request, 'note', '');
 
@@ -142,7 +176,7 @@ class ReleaseController extends Controller
                     'regularLine' => $stays,
                     'lastOnCalendar' => $preview['lastOnCalendar'] === null ? null : self::dayText($preview['lastOnCalendar']),
                     'note' => $note,
-                    'hidden' => ['scope' => 'range', 'from' => $from, 'to' => $to, 'note' => (string) $note],
+                    'hidden' => ['scope' => 'range', 'from' => $from, 'to' => $to, 'note' => (string) $note] + ($notice === '' ? [] : ['notice' => $notice]),
                 ]);
             }
 
@@ -181,7 +215,7 @@ class ReleaseController extends Controller
                     'regularLine' => $noLonger,
                     'lastOnCalendar' => null,
                     'note' => $note,
-                    'hidden' => ['scope' => 'slot', 'starting' => $starting, 'note' => (string) $note],
+                    'hidden' => ['scope' => 'slot', 'starting' => $starting, 'note' => (string) $note] + ($notice === '' ? [] : ['notice' => $notice]),
                 ]);
             }
 

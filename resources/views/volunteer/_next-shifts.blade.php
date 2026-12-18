@@ -2,7 +2,7 @@
 <section class="shift-section">
 <h2>Your next shifts</h2>
 @foreach ($notices ?? [] as $notice)
-@include('volunteer._change-ask', ['notice' => $notice])
+@include('volunteer._change-ask', ['notice' => $notice, 'level' => 3])
 @endforeach
 @if ($next->isEmpty())
 <p class="muted">You're not on any shifts in the next two weeks.</p>
