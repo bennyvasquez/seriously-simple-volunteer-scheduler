@@ -604,7 +604,7 @@ class EditScheduleTest extends TestCase
         $slot = $this->thursdaySlot('18:30', '21:30');
         $this->regular($slot, 'Sam Example');
 
-        $this->assertRefused($slot, ['frequency' => 'every_other_week'], 'Sam Example works this slot. Changing its day or how often it repeats changes when they work, and that needs the change notices coming in the next update. For now, set a last date on this slot and add a new one.');
+        $this->assertRefused($slot, ['frequency' => 'every_other_week'], 'Sam Example works this slot. Changing its day or how often it repeats would change when they work. Instead, set a last date on this slot and add a new one.');
     }
 
     public function test_the_day_cannot_move_earlier_while_alternating_regulars_work_it(): void
@@ -613,7 +613,7 @@ class EditScheduleTest extends TestCase
         $this->regular($slot, 'Sam Example', '2026-10-15');
         $this->regular($slot, 'Robin Example', '2026-10-22');
 
-        $this->assertRefused($slot, ['weekday' => 2], 'Sam Example and Robin Example work this slot. Changing its day or how often it repeats changes when they work, and that needs the change notices coming in the next update. For now, set a last date on this slot and add a new one.');
+        $this->assertRefused($slot, ['weekday' => 2], 'Sam Example and Robin Example work this slot. Changing its day or how often it repeats would change when they work. Instead, set a last date on this slot and add a new one.');
     }
 
     public function test_the_day_cannot_change_while_someone_is_on_a_future_shift(): void
@@ -622,7 +622,7 @@ class EditScheduleTest extends TestCase
         $shift = $slot->shifts()->orderBy('local_date')->skip(3)->first();
         app(PutOnShift::class)->handle($this->coordinator(), $shift, User::factory()->create(['name' => 'Alex Example']), AssignmentType::Regular);
 
-        $this->assertRefused($slot, ['weekday' => 5], 'Alex Example works this slot. Changing its day or how often it repeats changes when they work, and that needs the change notices coming in the next update. For now, set a last date on this slot and add a new one.');
+        $this->assertRefused($slot, ['weekday' => 5], 'Alex Example works this slot. Changing its day or how often it repeats would change when they work. Instead, set a last date on this slot and add a new one.');
     }
 
     public function test_a_slot_with_regulars_cannot_become_a_rotation(): void
@@ -663,7 +663,7 @@ class EditScheduleTest extends TestCase
         $this->actingAs($this->coordinator())->followingRedirects()
             ->post(route('calendar.slots.update', $slot), ['weekday' => 5, 'start_time' => '18:30', 'end_time' => '21:30', 'people_needed' => 1, 'shadow_spots' => 0, 'frequency' => 'weekly', 'fills_by' => 'regulars', 'valid_from' => '2026-10-15', 'valid_until' => ''])
             ->assertOk()
-            ->assertSee('Sam Example works this slot. Changing its day or how often it repeats changes when they work')
+            ->assertSee('Sam Example works this slot. Changing its day or how often it repeats would change when they work')
             ->assertSee('<option value="5" selected', false);
 
         $this->assertSame(4, $slot->fresh()->weekday);
