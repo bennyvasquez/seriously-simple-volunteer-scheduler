@@ -1133,4 +1133,24 @@ class ReleaseShiftsTest extends TestCase
         $this->robin->forceFill(['deactivated_at' => now()])->save();
         $this->assertFalse($this->robin->fresh()->can('release', $shift));
     }
+
+    public function test_a_range_release_with_a_list_leaves_other_shifts_alone(): void
+    {
+        $listed = $this->robinOn('2026-10-22');
+        $other = $this->robinOn('2026-10-23');
+
+        $released = app(ReleaseShifts::class)->range($this->robin, '2026-10-20', '2026-10-31', null, [$listed->id]);
+
+        $this->assertSame([$listed->id], $released->pluck('id')->all());
+        $this->assertTrue($other->assignments()->where('user_id', $this->robin->id)->exists());
+    }
+
+    public function test_a_range_release_whose_list_matches_nothing_is_refused(): void
+    {
+        $this->robinOn('2026-10-22');
+        $elsewhere = $this->robinOn('2026-11-05');
+
+        $this->expectExceptionMessage('You\'re not on any shifts on those dates.');
+        app(ReleaseShifts::class)->range($this->robin, '2026-10-20', '2026-10-31', null, [$elsewhere->id]);
+    }
 }

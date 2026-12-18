@@ -17,6 +17,7 @@ use App\Enums\TakeHow;
 use App\Http\Controllers\Volunteer\HomeController;
 use App\Models\Area;
 use App\Models\Assignment;
+use App\Models\ChangeLogEntry;
 use App\Models\CoverRequest;
 use App\Models\Organization;
 use App\Models\Shift;
@@ -818,5 +819,28 @@ class VolunteerScreensTest extends TestCase
         $this->on($shift, $newcomer, AssignmentType::Shadow);
 
         $this->actingAs($newcomer)->get(route('shifts.taken', $shift))->assertRedirect(route('shifts.take', $shift));
+    }
+
+    public function test_confirming_several_dates_releases_only_the_shifts_the_check_listed(): void
+    {
+        $first = $this->shift('2026-10-22');
+        $this->on($first, $this->sam);
+        $fields = ['scope' => 'range', 'from' => '2026-10-20', 'to' => '2026-10-24'];
+
+        $check = $this->actingAs($this->sam)->post(route('shifts.release', $first), $fields)->assertOk();
+        $this->assertSame(1, preg_match('/name="shifts" value="([^"]*)"/', $check->getContent(), $listed));
+
+        // Added after the check step showed its list, while the page was open.
+        $added = $this->shift('2026-10-23', '15:30', '18:30');
+        $this->on($added, $this->sam);
+
+        $this->actingAs($this->sam)->post(route('shifts.release', $first), $fields + ['shifts' => $listed[1], 'confirm' => 1])->assertRedirect(route('shifts.released'));
+
+        $this->assertFalse($first->assignments()->where('user_id', $this->sam->id)->exists());
+        $this->assertTrue($added->assignments()->where('user_id', $this->sam->id)->exists());
+        $this->assertSame(0, CoverRequest::query()->where('shift_id', $added->id)->count());
+        $this->assertFalse(ChangeLogEntry::query()->forSubject($added)->ofAction('assignment.removed')->exists());
+        // Friday, October 23 shows only under "Your next shifts", because Sam is still on it.
+        $this->page($this->sam, route('shifts.released'))->assertSeeInOrder(['You\'re off Thursday, October 22', 'Your next shifts', 'Friday, October 23'], false);
     }
 }

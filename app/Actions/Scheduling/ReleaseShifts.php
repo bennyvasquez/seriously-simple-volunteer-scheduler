@@ -85,19 +85,24 @@ class ReleaseShifts
         ];
     }
 
-    /** @return Collection<int, Shift> The shifts released, in time order. */
-    public function range(User $person, string $from, string $to, ?string $note): Collection
+    /**
+     * `$onlyShiftIds` is the list the check step showed: with it, only those shifts in the range are released, never one added since the person read the list. Null releases every shift in the range.
+     *
+     * @param  list<int>|null  $onlyShiftIds
+     * @return Collection<int, Shift> The shifts released, in time order.
+     */
+    public function range(User $person, string $from, string $to, ?string $note, ?array $onlyShiftIds = null): Collection
     {
         $note = self::cleanNote($note);
         RemoveFromShift::checkDates($from, $to);
 
         // Found before the transaction, so no read inside it fixes the snapshot ahead of the locks.
-        $areaIds = $this->inRange($person, $from, $to)->pluck('area_id')->unique()->sort()->values();
+        $areaIds = $this->inRange($person, $from, $to, $onlyShiftIds)->pluck('area_id')->unique()->sort()->values();
 
-        $released = DB::transaction(function () use ($person, $from, $to, $note, $areaIds) {
+        $released = DB::transaction(function () use ($person, $from, $to, $note, $areaIds, $onlyShiftIds) {
             Area::query()->whereKey($areaIds)->orderBy('id')->lockForUpdate()->get();
 
-            $shifts = $this->inRange($person, $from, $to)->whereIn('area_id', $areaIds)->orderBy('starts_at')->orderBy('id')->lockForUpdate()->get();
+            $shifts = $this->inRange($person, $from, $to, $onlyShiftIds)->whereIn('area_id', $areaIds)->orderBy('starts_at')->orderBy('id')->lockForUpdate()->get();
             $shifts->load('area');
 
             // Read under lock, so a place given up or removed since the preview isn't released twice.
@@ -393,9 +398,11 @@ class ReleaseShifts
             && $regular->activeOn($shift->local_date->toDateString())))->pluck('id')->values()->all();
     }
 
-    private function inRange(User $person, string $from, string $to): Builder
+    /** @param  list<int>|null  $onlyShiftIds */
+    private function inRange(User $person, string $from, string $to, ?array $onlyShiftIds = null): Builder
     {
         return Shift::query()
+            ->when($onlyShiftIds !== null, fn ($query) => $query->whereKey($onlyShiftIds))
             ->whereBetween('local_date', [$from, $to])
             ->whereNull('cancelled_at')
             ->where('starts_at', '>', now())
