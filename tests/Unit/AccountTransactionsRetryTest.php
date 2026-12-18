@@ -12,7 +12,14 @@ class AccountTransactionsRetryTest extends TestCase
     public function test_every_account_transaction_retries_after_a_deadlock(): void
     {
         $root = dirname(__DIR__, 2);
-        $files = [...glob($root.'/app/Actions/Accounts/*.php'), $root.'/app/Actions/Fortify/ResetUserPassword.php', $root.'/app/Actions/Fortify/UpdateUserPassword.php'];
+        // Controllers that wrap account actions in their own transaction are listed too: Laravel only retries the outermost one.
+        $files = [
+            ...glob($root.'/app/Actions/Accounts/*.php'),
+            $root.'/app/Actions/Fortify/ResetUserPassword.php',
+            $root.'/app/Actions/Fortify/UpdateUserPassword.php',
+            $root.'/app/Http/Controllers/People/InviteController.php',
+            $root.'/app/Http/Controllers/Auth/InitialPasswordController.php',
+        ];
         $found = 0;
 
         foreach ($files as $file) {
