@@ -13,6 +13,7 @@ use App\Models\Shift;
 use App\Models\SlotRegular;
 use App\Models\User;
 use App\Models\WeeklySlot;
+use App\Notifications\ShadowSpotNotification;
 use App\Notifications\ShiftRestoredNotification;
 use Carbon\CarbonImmutable;
 use DomainException;
@@ -130,7 +131,10 @@ class RestoreShift
         $covering = $joining->filter(fn (User $person) => $staying->contains('id', $person->id))->values();
         $covered = $covering->isEmpty() ? [] : CoverFill::fillForRegularsLocked($actor, $lockedShift, $covering, $before->where('type', AssignmentType::Regular)->isEmpty());
 
-        return ['emailed' => $staying->filter(fn (User $user) => $user->canSignIn())->values(), 'removed' => $removed, 'covered' => $covered, 'timeChange' => $timeChange];
+        // A shadow told "back on" (it says who's covering) isn't also told the shift is back: one email each.
+        $toldBackOn = collect($covered)->filter(fn (array $send) => $send[1] instanceof ShadowSpotNotification)->map(fn (array $send) => $send[0]->id);
+
+        return ['emailed' => $staying->filter(fn (User $user) => $user->canSignIn() && ! $toldBackOn->contains($user->id))->values(), 'removed' => $removed, 'covered' => $covered, 'timeChange' => $timeChange];
     }
 
     /**
