@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Accounts;
 
+use App\Actions\Fortify\ResetUserPassword;
 use App\Models\ChangeLogEntry;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -86,5 +87,18 @@ class PasswordResetTest extends TestCase
 
         $this->assertSame(['password' => ['hidden' => true]], $entry->changes);
         $this->assertStringNotContainsString('$2y$', json_encode($entry->getAttributes()));
+    }
+
+    public function test_a_retry_with_a_stale_copy_of_the_person_logs_the_real_old_reset_time(): void
+    {
+        // A deadlock retry runs the transaction again with the caller's copy already changed in memory; this copy stands in for it.
+        $person = User::factory()->create(['password_reset_at' => null]);
+        $stale = User::query()->findOrFail($person->id);
+        $stale->forceFill(['password_reset_at' => now()->subDay()])->syncOriginal();
+
+        app(ResetUserPassword::class)->reset($stale, ['password' => 'a brand new password', 'password_confirmation' => 'a brand new password']);
+
+        $this->assertNotNull($person->fresh()->password_reset_at);
+        $this->assertNull(ChangeLogEntry::query()->about($person)->ofAction('user.password_reset')->sole()->changes['password_reset_at']['old']);
     }
 }

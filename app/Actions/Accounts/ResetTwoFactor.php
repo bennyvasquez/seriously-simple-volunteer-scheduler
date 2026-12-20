@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\ChangeLogEntry;
 use App\Models\User;
 use App\Notifications\TwoFactorResetNotification;
+use App\Support\Deadlocks;
 use DomainException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -32,17 +33,20 @@ class ResetTwoFactor
         }
 
         DB::transaction(function () use ($admin, $user) {
-            $user->forceFill([
+            // Changes a locked copy, never the caller's, so a deadlock retry starts again from what the database holds.
+            $locked = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $locked->forceFill([
                 'two_factor_secret' => null,
                 'two_factor_recovery_codes' => null,
                 'two_factor_confirmed_at' => null,
             ]);
-            $changes = ChangeLogEntry::changesOf($user);
-            $user->save();
+            $changes = ChangeLogEntry::changesOf($locked);
+            $locked->save();
 
-            ChangeLogEntry::record($admin, 'two_factor.reset', $user, changes: $changes);
-            $this->signOutEverywhere->handle($user, actor: $admin);
-        });
+            ChangeLogEntry::record($admin, 'two_factor.reset', $locked, changes: $changes);
+            $this->signOutEverywhere->handle($locked, actor: $admin);
+            $user->setRawAttributes($locked->getAttributes(), true);
+        }, Deadlocks::RETRIES);
 
         // After the transaction commits, so a rolled-back reset never sends the email, and after the response, so a mail server failure doesn't show the admin an error for a reset that already happened.
         defer(fn () => $user->notify(new TwoFactorResetNotification($admin)));

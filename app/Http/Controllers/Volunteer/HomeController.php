@@ -14,6 +14,7 @@ use App\Models\Organization;
 use App\Models\Shift;
 use App\Models\SlotRegular;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -80,15 +81,16 @@ class HomeController extends Controller
     public function openShadowSpots(User $user, int $days = 14): Collection
     {
         $now = now()->toImmutable();
-        $mine = $this->shiftsFrom($user, $now->addDays($days), false);
-
-        return Shift::query()->active()
+        $candidates = Shift::query()->active()
             ->where('starts_at', '>', $now)
             ->where('starts_at', '<=', $now->addDays($days))
             ->where('shadow_spots', '>', 0)
             ->with(['area', 'assignments' => fn ($assignments) => $assignments->orderBy('id'), 'assignments.user'])
             ->orderBy('starts_at')->orderBy('id')
-            ->get()
+            ->get();
+        $mine = $this->shiftsFrom($user, $this->latestEnd($candidates, $now), false);
+
+        return $candidates
             ->filter(fn (Shift $shift) => ! $shift->assignments->contains('user_id', $user->id)
                 && $shift->filledCount() > 0
                 && $shift->assignments->where('type', AssignmentType::Shadow)->count() < $shift->shadow_spots
@@ -117,9 +119,7 @@ class HomeController extends Controller
     public function openShifts(User $user, int $days = 14): Collection
     {
         $now = now()->toImmutable();
-        $mine = $this->shiftsFrom($user, $now->addDays($days), false);
-
-        return Shift::query()->active()
+        $candidates = Shift::query()->active()
             ->where('starts_at', '>', $now)
             ->where('starts_at', '<=', $now->addDays($days))
             ->with([
@@ -129,7 +129,10 @@ class HomeController extends Controller
                 'coverRequests' => fn ($requests) => $requests->open()->orderBy('created_at')->orderBy('id'),
             ])
             ->orderBy('starts_at')->orderBy('id')
-            ->get()
+            ->get();
+        $mine = $this->shiftsFrom($user, $this->latestEnd($candidates, $now), false);
+
+        return $candidates
             ->filter(fn (Shift $shift) => $shift->openPlaces() > 0 && CoverEligibility::refusal($user, $shift, $mine) === null)
             ->each(function (Shift $shift) {
                 $shift->setAttribute('needs_cover', $shift->coverRequests->isNotEmpty());
@@ -192,6 +195,23 @@ class HomeController extends Controller
             ])
             ->orderBy('starts_at')->orderBy('id')
             ->get();
+    }
+
+    /**
+     * When the last of these shifts ends, so the person's own shifts are loaded far enough to catch one that starts after the window but overlaps a shift that starts inside it.
+     *
+     * @param  Collection<int, Shift>  $shifts
+     */
+    private function latestEnd(Collection $shifts, CarbonImmutable $fallback): CarbonImmutable
+    {
+        $latest = $fallback;
+
+        foreach ($shifts as $shift) {
+            $ends = CarbonImmutable::parse($shift->ends_at);
+            $latest = $ends->greaterThan($latest) ? $ends : $latest;
+        }
+
+        return $latest;
     }
 
     private function tag(Shift $shift, User $user): void

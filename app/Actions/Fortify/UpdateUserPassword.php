@@ -5,6 +5,7 @@ namespace App\Actions\Fortify;
 use App\Actions\Accounts\SignOutEverywhere;
 use App\Models\ChangeLogEntry;
 use App\Models\User;
+use App\Support\Deadlocks;
 use App\Support\RememberedDevice;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -40,15 +41,18 @@ class UpdateUserPassword implements UpdatesUserPasswords
         $wasRemembered = RememberedDevice::belongsTo($request, $user);
 
         DB::transaction(function () use ($user, $input, $request) {
-            $user->forceFill(['password' => Hash::make($input['password'])]);
-            $changes = ChangeLogEntry::changesOf($user);
-            $user->save();
+            // Changes a locked copy, never the caller's, so a deadlock retry starts again from what the database holds.
+            $locked = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $locked->forceFill(['password' => Hash::make($input['password'])]);
+            $changes = ChangeLogEntry::changesOf($locked);
+            $locked->save();
 
-            ChangeLogEntry::record($user, 'user.password_changed', $user, changes: $changes);
+            ChangeLogEntry::record($locked, 'user.password_changed', $locked, changes: $changes);
 
             // This device stays signed in; every other session and remember-me cookie ends.
-            $this->signOutEverywhere->handle($user, $request->hasSession() ? $request->session()->getId() : null);
-        });
+            $this->signOutEverywhere->handle($locked, $request->hasSession() ? $request->session()->getId() : null);
+            $user->setRawAttributes($locked->getAttributes(), true);
+        }, Deadlocks::RETRIES);
 
         // Signing out everywhere cycled the remember-me token, so a device that was remembered gets a new cookie and stays remembered. Other devices' cookies no longer match.
         if ($wasRemembered) {

@@ -10,6 +10,7 @@ use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\Area;
 use App\Models\User;
+use App\Support\Deadlocks;
 use App\Support\PersonName;
 use DomainException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -49,7 +50,7 @@ class InviteController extends Controller
         }
 
         try {
-            // One transaction, so a failed grant leaves no half-made person. The email is deferred until after the response.
+            // One transaction, so a failed grant leaves no half-made person. It's the outermost one, so it's the one that retries after a deadlock; each attempt makes the person afresh, and InvitePerson queues the email only after the commit.
             $person = DB::transaction(function () use ($viewer, $data, $createPerson, $grantRole, $invitePerson) {
                 $person = $createPerson->handle($viewer, $data['name'], $data['email']);
 
@@ -60,7 +61,7 @@ class InviteController extends Controller
                 $invitePerson->handle($viewer, $person);
 
                 return $person;
-            });
+            }, Deadlocks::RETRIES);
         } catch (DomainException $e) {
             return back()->withErrors(['email' => $e->getMessage()])->withInput();
         } catch (UniqueConstraintViolationException) {

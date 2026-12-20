@@ -212,4 +212,20 @@ class TwoFactorResetTest extends TestCase
     {
         $this->actingAs($this->adminWithTwoFactor())->get(route('people.security', 999999))->assertNotFound();
     }
+
+    public function test_a_retry_with_a_stale_copy_of_the_person_still_resets_two_factor(): void
+    {
+        // A deadlock retry runs the transaction again with the caller's copy already changed in memory; this copy stands in for it.
+        Notification::fake();
+        $admin = $this->adminWithTwoFactor();
+        $jordan = $this->leadWithTwoFactor();
+        $stale = User::query()->findOrFail($jordan->id);
+        // Stale only in the recovery codes, so the check before the transaction still passes, the way it had on the first attempt.
+        $stale->forceFill(['two_factor_recovery_codes' => null])->syncOriginal();
+
+        app(ResetTwoFactor::class)->handle($admin, $stale);
+
+        $this->assertNull($jordan->fresh()->two_factor_secret);
+        $this->assertNull($jordan->fresh()->two_factor_recovery_codes);
+    }
 }

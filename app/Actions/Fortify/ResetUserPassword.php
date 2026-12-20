@@ -6,6 +6,7 @@ use App\Actions\Accounts\SignOutEverywhere;
 use App\Models\ChangeLogEntry;
 use App\Models\User;
 use App\Notifications\PasswordChangedNotification;
+use App\Support\Deadlocks;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
@@ -33,18 +34,21 @@ class ResetUserPassword implements ResetsUserPasswords
 
         // A reset uses only the inbox, so the emailed two-factor code stays off until the next app or recovery code login (spec section 13).
         DB::transaction(function () use ($user, $input) {
-            $user->forceFill([
+            // Changes a locked copy, never the caller's, so a deadlock retry starts again from what the database holds.
+            $locked = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $locked->forceFill([
                 'password' => Hash::make($input['password']),
                 'password_reset_at' => now(),
             ]);
-            $changes = ChangeLogEntry::changesOf($user);
-            $user->save();
+            $changes = ChangeLogEntry::changesOf($locked);
+            $locked->save();
 
-            ChangeLogEntry::record($user, 'user.password_reset', $user, changes: $changes);
+            ChangeLogEntry::record($locked, 'user.password_reset', $locked, changes: $changes);
 
             // Every device is signed out, including any that had the old password.
-            $this->signOutEverywhere->handle($user);
-        });
+            $this->signOutEverywhere->handle($locked);
+            $user->setRawAttributes($locked->getAttributes(), true);
+        }, Deadlocks::RETRIES);
 
         // A new session id, so the old one can't be reused.
         if (request()->hasSession()) {

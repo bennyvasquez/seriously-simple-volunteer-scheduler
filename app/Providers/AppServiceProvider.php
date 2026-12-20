@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Actions\Accounts\AcceptInvitation;
 use App\Enums\Role;
 use App\Http\Controllers\Auth\LoginLinkController;
 use App\Http\Responses\NeutralPasswordResetLinkResponse;
@@ -202,6 +203,11 @@ class AppServiceProvider extends ServiceProvider
 
             // The marker only matters while a login is pending.
             $session->forget('login.via');
+
+            // An invitation link's login just finished, for the person it was sent to: that's when it counts as accepted. Anyone else's login in this browser only drops the marker.
+            if ($session->pull('login.invitation') === $event->user->getAuthIdentifier() && $event->user instanceof User) {
+                app(AcceptInvitation::class)->handle($event->user);
+            }
         });
 
         Event::listen(TwoFactorAuthenticationConfirmed::class, function ($event) {

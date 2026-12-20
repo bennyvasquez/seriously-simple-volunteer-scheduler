@@ -2,12 +2,14 @@
 
 namespace Tests\Feature\Accounts;
 
+use App\Actions\Accounts\SetUpInstall;
 use App\Enums\LoginLinkPurpose;
 use App\Enums\Role;
 use App\Models\ChangeLogEntry;
 use App\Models\Organization;
 use App\Models\User;
 use App\Notifications\InvitationNotification;
+use DomainException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -125,5 +127,36 @@ class SetupCommandTest extends TestCase
         $this->assertTrue($organization->isBySystem());
         $this->assertSame('Example Makerspace', $organization->changes['name']['new']);
         $this->assertTrue(ChangeLogEntry::query()->where('action', 'user.created')->about(User::query()->sole())->exists());
+    }
+
+    public function test_setting_up_twice_refuses_inside_the_transaction(): void
+    {
+        Organization::factory()->create();
+        $users = User::query()->count();
+
+        try {
+            app(SetUpInstall::class)->handle([
+                'organization' => 'Example Makerspace',
+                'timezone' => 'America/Detroit',
+                'admin_name' => 'Alex',
+                'admin_email' => 'admin@example.org',
+            ]);
+            $this->fail('A second setup was allowed.');
+        } catch (DomainException $refusal) {
+            $this->assertSame(SetUpInstall::ALREADY, $refusal->getMessage());
+        }
+
+        $this->assertSame(1, Organization::query()->count());
+        $this->assertSame($users, User::query()->count());
+    }
+
+    public function test_the_setup_link_says_how_long_it_lasts_from_the_link_rules(): void
+    {
+        $this->assertSame('7 days', LoginLinkPurpose::Invitation->lifetimeInWords());
+        $this->assertSame('15 minutes', LoginLinkPurpose::SignIn->lifetimeInWords());
+        $this->assertSame('1 hour', LoginLinkPurpose::EmailChange->lifetimeInWords());
+
+        Notification::fake();
+        $this->setUpInstall()->expectsOutputToContain('It works once, for 7 days:')->assertSuccessful();
     }
 }

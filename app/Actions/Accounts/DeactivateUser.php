@@ -6,6 +6,7 @@ use App\Actions\Scheduling\ReleaseFutureSchedule;
 use App\Enums\Role;
 use App\Models\ChangeLogEntry;
 use App\Models\User;
+use App\Support\Deadlocks;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -43,14 +44,16 @@ class DeactivateUser
                 return;
             }
 
-            $user->forceFill(['deactivated_at' => now(), 'remember_token' => Str::random(60)]);
-            $changes = ChangeLogEntry::changesOf($user);
-            $user->save();
-            DB::table('sessions')->where('user_id', $user->id)->delete();
-            $user->loginLinks()->whereNull('used_at')->delete();
+            // Changes the locked copy, never the caller's, so a deadlock retry starts again from what the database holds.
+            $locked->forceFill(['deactivated_at' => now(), 'remember_token' => Str::random(60)]);
+            $changes = ChangeLogEntry::changesOf($locked);
+            $locked->save();
+            DB::table('sessions')->where('user_id', $locked->id)->delete();
+            $locked->loginLinks()->whereNull('used_at')->delete();
 
-            ChangeLogEntry::record($actor, 'user.deactivated', $user, changes: $changes);
-        });
+            ChangeLogEntry::record($actor, 'user.deactivated', $locked, changes: $changes);
+            $user->setRawAttributes($locked->getAttributes(), true);
+        }, Deadlocks::RETRIES);
 
         return $this->releaseFutureSchedule->handle($actor, $user, 'user.deactivated');
     }

@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Auth;
 use App\Actions\Fortify\PasswordValidationRules;
 use App\Http\Controllers\Controller;
 use App\Models\ChangeLogEntry;
+use App\Models\User;
 use App\Notifications\PasswordAddedNotification;
+use App\Support\Deadlocks;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -43,12 +45,15 @@ class InitialPasswordController extends Controller
         $request->validate(['password' => $this->passwordRules()]);
 
         DB::transaction(function () use ($user, $request) {
-            $user->forceFill(['password' => Hash::make($request->input('password'))]);
-            $changes = ChangeLogEntry::changesOf($user);
-            $user->save();
+            // Changes a locked copy, never the signed-in one, so a deadlock retry starts again from what the database holds.
+            $locked = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $locked->forceFill(['password' => Hash::make($request->input('password'))]);
+            $changes = ChangeLogEntry::changesOf($locked);
+            $locked->save();
 
-            ChangeLogEntry::record($user, 'user.password_set', $user, changes: $changes);
-        });
+            ChangeLogEntry::record($locked, 'user.password_set', $locked, changes: $changes);
+            $user->setRawAttributes($locked->getAttributes(), true);
+        }, Deadlocks::RETRIES);
 
         defer(fn () => $user->notify(new PasswordAddedNotification));
 

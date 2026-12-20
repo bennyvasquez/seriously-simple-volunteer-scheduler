@@ -3,6 +3,7 @@
 namespace App\Actions\Accounts;
 
 use App\Models\User;
+use App\Support\Deadlocks;
 use DomainException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,16 +26,22 @@ class InviteEveryone
 
         foreach (self::waitingToBeInvited()->orderBy('id')->pluck('id') as $id) {
             try {
-                DB::transaction(function () use ($actor, $id, &$invited) {
+                // Counted after the commit, so a deadlock retry can't count anyone twice.
+                $sent = DB::transaction(function () use ($actor, $id) {
                     $person = User::query()->whereKey($id)->lockForUpdate()->first();
 
                     if ($person === null || $person->invited_at !== null || $person->email_verified_at !== null || ! $person->isActive() || $person->is_removed_person) {
-                        return;
+                        return false;
                     }
 
                     $this->invitePerson->handle($actor, $person);
+
+                    return true;
+                }, Deadlocks::RETRIES);
+
+                if ($sent) {
                     $invited++;
-                });
+                }
             } catch (DomainException) {
                 // Backstop: InvitePerson refused this person, so leave them and go on with the rest.
             }

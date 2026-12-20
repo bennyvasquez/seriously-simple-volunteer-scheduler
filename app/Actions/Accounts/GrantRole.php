@@ -7,6 +7,7 @@ use App\Models\Area;
 use App\Models\ChangeLogEntry;
 use App\Models\RoleAssignment;
 use App\Models\User;
+use App\Support\Deadlocks;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -45,6 +46,6 @@ class GrantRole
             $this->clearPerson->clearLocked($actor, $locked, 'role.granted', $user);
 
             return $assignment;
-        });
+        }, Deadlocks::RETRIES);
     }
 }

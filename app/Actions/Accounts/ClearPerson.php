@@ -8,6 +8,7 @@ use App\Models\Organization;
 use App\Models\RoleAssignment;
 use App\Models\User;
 use App\Notifications\ClearedNotification;
+use App\Support\Deadlocks;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -40,7 +41,7 @@ class ClearPerson
             $this->clear($actor, $locked, 'person_page', $note, $person);
 
             return $locked;
-        });
+        }, Deadlocks::RETRIES);
 
         if ($locked->canSignIn()) {
             $email = new ClearedNotification($actor, Organization::current());
@@ -85,7 +86,7 @@ class ClearPerson
             }
 
             return $cleared;
-        });
+        }, Deadlocks::RETRIES);
     }
 
     /** The one place clearing is written: sets `cleared_at` on the locked row, logs it with the note (if any) in `changes`, and brings the caller's copy into line without marking it dirty. */

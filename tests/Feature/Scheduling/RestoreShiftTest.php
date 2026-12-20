@@ -9,6 +9,7 @@ use App\Actions\Scheduling\CreateClosure;
 use App\Actions\Scheduling\CreateOneTimeShift;
 use App\Actions\Scheduling\CreateWeeklySlot;
 use App\Actions\Scheduling\PutOnShift;
+use App\Actions\Scheduling\ReleaseShifts;
 use App\Actions\Scheduling\RemoveFromShift;
 use App\Actions\Scheduling\RestoreShift;
 use App\Actions\Scheduling\UpdateShift;
@@ -16,6 +17,7 @@ use App\Actions\Scheduling\UpdateWeeklySlot;
 use App\ChangeLog\Describe;
 use App\Enums\AssignmentType;
 use App\Enums\Role;
+use App\Enums\ShadowSpotNotice;
 use App\Enums\SlotFrequency;
 use App\Models\Area;
 use App\Models\AreaClosure;
@@ -26,6 +28,7 @@ use App\Models\Organization;
 use App\Models\Shift;
 use App\Models\User;
 use App\Models\WeeklySlot;
+use App\Notifications\ShadowSpotNotification;
 use App\Notifications\ShiftRestoredNotification;
 use App\Notifications\ShiftTimeChangedNotification;
 use Carbon\CarbonImmutable;
@@ -479,5 +482,27 @@ class RestoreShiftTest extends TestCase
         $this->assertSame(3, $fresh->people_needed);
         $this->assertSame([$this->robin->id], Assignment::query()->where('shift_id', $shift->id)->pluck('user_id')->all());
         $this->assertArrayNotHasKey('added_regular_ids', ChangeLogEntry::query()->forSubject($shift)->ofAction('shift.restored')->sole()->details);
+    }
+
+    public function test_a_shadow_on_a_restored_shift_a_new_regular_covers_gets_one_email(): void
+    {
+        $slot = $this->robinsSlot();
+        $shift = $slot->shifts()->where('local_date', '2026-10-29')->sole();
+        $shadow = User::factory()->create(['name' => 'Casey Shadow']);
+        Assignment::create(['shift_id' => $shift->id, 'user_id' => $shadow->id, 'type' => AssignmentType::Shadow]);
+        app(ReleaseShifts::class)->one($this->robin, $shift, null);
+        $coordinator = $this->coordinator();
+        app(CancelShift::class)->handle($coordinator, $shift, 'Power outage');
+        $jordan = User::factory()->cleared()->create(['name' => 'Jordan Example']);
+        app(AddRegular::class)->handle(null, $slot->fresh(), $jordan, '2026-10-22', null, SlotFrequency::Weekly, null, true);
+        Notification::fake();
+
+        $result = app(RestoreShift::class)->handle($coordinator, $shift);
+
+        Notification::assertSentToTimes($shadow, ShadowSpotNotification::class, 1);
+        Notification::assertSentTo($shadow, ShadowSpotNotification::class, fn (ShadowSpotNotification $notification) => $notification->notice === ShadowSpotNotice::BackOn);
+        Notification::assertNotSentTo($shadow, ShiftRestoredNotification::class);
+        Notification::assertSentTo($jordan, ShiftRestoredNotification::class);
+        $this->assertSame(1, $result['emailed']);
     }
 }

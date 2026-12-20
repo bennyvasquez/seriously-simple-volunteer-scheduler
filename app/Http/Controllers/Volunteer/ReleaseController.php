@@ -176,14 +176,15 @@ class ReleaseController extends Controller
                     'regularLine' => $stays,
                     'lastOnCalendar' => $preview['lastOnCalendar'] === null ? null : self::dayText($preview['lastOnCalendar']),
                     'note' => $note,
-                    'hidden' => ['scope' => 'range', 'from' => $from, 'to' => $to, 'note' => (string) $note] + ($notice === '' ? [] : ['notice' => $notice]),
+                    // The list this page shows, so confirming releases exactly these shifts and never one added while the page was open.
+                    'hidden' => ['scope' => 'range', 'from' => $from, 'to' => $to, 'note' => (string) $note, 'shifts' => $preview['shifts']->pluck('id')->implode(',')] + ($notice === '' ? [] : ['notice' => $notice]),
                 ]);
             }
 
             $shadowIds = $this->shadowIds($user, $preview['shifts']);
 
             try {
-                $released = $releaseShifts->range($user, $from, $to, $note);
+                $released = $releaseShifts->range($user, $from, $to, $note, self::listedShiftIds($request));
             } catch (DomainException $e) {
                 return $back('dates', $e->getMessage());
             }
@@ -205,7 +206,7 @@ class ReleaseController extends Controller
                 return $back('starting', $e->getMessage());
             }
 
-            $noLonger = 'You\'re no longer the '.$regular->weeklySlot->weekdayName().' regular from '.self::dayText($starting).'.';
+            $noLonger = 'You\'re no longer the '.$regular->weeklySlot->weekdayName().' regular from '.self::dayText(ReleaseShifts::noLongerFrom($regular, $starting)).'.';
 
             if (! $confirmed) {
                 return view('volunteer.release-check', [
@@ -450,5 +451,27 @@ class ReleaseController extends Controller
     public static function endSentence(string $text): string
     {
         return str_ends_with($text, '.') ? $text : $text.'.';
+    }
+
+    /**
+     * The shift ids the "Several dates" check step listed, from its hidden `shifts` field: whole positive numbers only. Null when the field wasn't sent (a form from before the field existed), which releases the whole range as before.
+     *
+     * @return list<int>|null
+     */
+    private static function listedShiftIds(Request $request): ?array
+    {
+        if (! $request->has('shifts')) {
+            return null;
+        }
+
+        $ids = [];
+
+        foreach (explode(',', Input::string($request, 'shifts')) as $part) {
+            if (ctype_digit($part) && (int) $part > 0) {
+                $ids[] = (int) $part;
+            }
+        }
+
+        return $ids;
     }
 }

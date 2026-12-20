@@ -7,6 +7,7 @@ use App\Actions\Scheduling\AddRegular;
 use App\Actions\Scheduling\CancelShift;
 use App\Actions\Scheduling\CreateOneTimeShift;
 use App\Actions\Scheduling\GenerateShifts;
+use App\Actions\Scheduling\PutOnShift;
 use App\Actions\Scheduling\ReleaseShifts;
 use App\Actions\Scheduling\TakeShift;
 use App\Cover\CoverEligibility;
@@ -16,6 +17,7 @@ use App\Enums\TakeHow;
 use App\Http\Controllers\Volunteer\HomeController;
 use App\Models\Area;
 use App\Models\Assignment;
+use App\Models\ChangeLogEntry;
 use App\Models\CoverRequest;
 use App\Models\Organization;
 use App\Models\Shift;
@@ -772,5 +774,84 @@ class VolunteerScreensTest extends TestCase
 
         $this->page($this->sam, route('shifts.take', $shift))->assertSee('This shift was cancelled.')->assertDontSee('It\'s yours', false);
         $this->actingAs($this->sam)->get(route('shifts.taken', $shift))->assertRedirect(route('shifts.take', $shift));
+    }
+
+    public function test_home_leaves_out_an_open_shift_that_overlaps_one_of_yours_just_past_day_14(): void
+    {
+        // Day 14 ends Wednesday, October 28 at 9am. The open shift starts before then; Sam's starts after it and overlaps.
+        $mine = $this->shift('2026-10-28', '10:00', '12:00');
+        $this->on($mine, $this->sam);
+        $open = $this->shift('2026-10-28', '08:00', '11:00', area: Area::factory()->create(['name' => 'Hosted events']));
+
+        $this->assertNotContains($open->id, app(HomeController::class)->openShifts($this->sam)->pluck('id')->all());
+    }
+
+    public function test_home_leaves_out_a_shadow_spot_that_overlaps_one_of_yours_just_past_day_14(): void
+    {
+        $newcomer = User::factory()->create(['name' => 'Casey Example']);
+        $mine = $this->shift('2026-10-28', '10:00', '12:00');
+        $this->on($mine, $this->robin);
+        $this->on($mine, $newcomer, AssignmentType::Shadow);
+        $open = $this->shift('2026-10-28', '08:00', '11:00', area: Area::factory()->create(['name' => 'Hosted events']));
+        $this->on($open, $this->sam);
+
+        $this->assertNotContains($open->id, app(HomeController::class)->openShadowSpots($newcomer)->pluck('id')->all());
+    }
+
+    public function test_someone_put_on_by_a_coordinator_never_sees_its_yours(): void
+    {
+        $shift = $this->shift('2026-10-22');
+        $this->on($shift, $this->robin);
+        app(ReleaseShifts::class)->one($this->robin, $shift, null);
+        app(PutOnShift::class)->handle($this->coordinator, $shift, $this->sam, AssignmentType::Regular);
+
+        $this->actingAs($this->sam)->get(route('shifts.taken', $shift))->assertRedirect(route('shifts.take', $shift));
+        $this->page($this->sam, route('shifts.take', $shift))
+            ->assertSee('You\'re already on this shift.', false)
+            ->assertDontSee('It\'s yours', false);
+    }
+
+    public function test_a_shadow_never_sees_its_yours(): void
+    {
+        $newcomer = User::factory()->create(['name' => 'Casey Example']);
+        $shift = $this->shift('2026-10-22');
+        $this->on($shift, $this->robin);
+        $this->on($shift, $newcomer, AssignmentType::Shadow);
+
+        $this->actingAs($newcomer)->get(route('shifts.taken', $shift))->assertRedirect(route('shifts.take', $shift));
+    }
+
+    public function test_confirming_several_dates_releases_only_the_shifts_the_check_listed(): void
+    {
+        $first = $this->shift('2026-10-22');
+        $this->on($first, $this->sam);
+        $fields = ['scope' => 'range', 'from' => '2026-10-20', 'to' => '2026-10-24'];
+
+        $check = $this->actingAs($this->sam)->post(route('shifts.release', $first), $fields)->assertOk();
+        $this->assertSame(1, preg_match('/name="shifts" value="([^"]*)"/', $check->getContent(), $listed));
+
+        // Added after the check step showed its list, while the page was open.
+        $added = $this->shift('2026-10-23', '15:30', '18:30');
+        $this->on($added, $this->sam);
+
+        $this->actingAs($this->sam)->post(route('shifts.release', $first), $fields + ['shifts' => $listed[1], 'confirm' => 1])->assertRedirect(route('shifts.released'));
+
+        $this->assertFalse($first->assignments()->where('user_id', $this->sam->id)->exists());
+        $this->assertTrue($added->assignments()->where('user_id', $this->sam->id)->exists());
+        $this->assertSame(0, CoverRequest::query()->where('shift_id', $added->id)->count());
+        $this->assertFalse(ChangeLogEntry::query()->forSubject($added)->ofAction('assignment.removed')->exists());
+        // Friday, October 23 shows only under "Your next shifts", because Sam is still on it.
+        $this->page($this->sam, route('shifts.released'))->assertSeeInOrder(['You\'re off Thursday, October 22', 'Your next shifts', 'Friday, October 23'], false);
+    }
+
+    public function test_the_give_up_check_page_names_the_regulars_start_date(): void
+    {
+        $slot = WeeklySlot::factory()->create(['area_id' => $this->frontDesk->id, 'weekday' => 4, 'start_time' => '18:30', 'end_time' => '21:30']);
+        app(GenerateShifts::class)->handle(Organization::current());
+        app(AddRegular::class)->handle(null, $slot, $this->sam, '2026-11-05');
+
+        $response = $this->decoded($this->actingAs($this->sam)->post(route('shifts.release', $this->thursday($slot, '2026-11-05')), ['scope' => 'slot', 'starting' => '2026-10-22'])->assertOk());
+
+        $response->assertSee('You\'re no longer the Thursday regular from Thursday, November 5.', false)->assertDontSee('October 22', false);
     }
 }

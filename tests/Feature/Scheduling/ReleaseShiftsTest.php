@@ -7,6 +7,7 @@ use App\Actions\Scheduling\AddRegular;
 use App\Actions\Scheduling\CancelShift;
 use App\Actions\Scheduling\CreateOneTimeShift;
 use App\Actions\Scheduling\GenerateShifts;
+use App\Actions\Scheduling\PutOnShift;
 use App\Actions\Scheduling\ReleaseShifts;
 use App\Actions\Scheduling\RestoreShift;
 use App\Actions\Scheduling\TakeShift;
@@ -1132,5 +1133,76 @@ class ReleaseShiftsTest extends TestCase
 
         $this->robin->forceFill(['deactivated_at' => now()])->save();
         $this->assertFalse($this->robin->fresh()->can('release', $shift));
+    }
+
+    public function test_a_range_release_with_a_list_leaves_other_shifts_alone(): void
+    {
+        $listed = $this->robinOn('2026-10-22');
+        $other = $this->robinOn('2026-10-23');
+
+        $released = app(ReleaseShifts::class)->range($this->robin, '2026-10-20', '2026-10-31', null, [$listed->id]);
+
+        $this->assertSame([$listed->id], $released->pluck('id')->all());
+        $this->assertTrue($other->assignments()->where('user_id', $this->robin->id)->exists());
+    }
+
+    public function test_a_range_release_whose_list_matches_nothing_is_refused(): void
+    {
+        $this->robinOn('2026-10-22');
+        $elsewhere = $this->robinOn('2026-11-05');
+
+        $this->expectExceptionMessage('You\'re not on any shifts on those dates.');
+        app(ReleaseShifts::class)->range($this->robin, '2026-10-20', '2026-10-31', null, [$elsewhere->id]);
+    }
+
+    public function test_giving_up_a_slot_before_the_regular_starts_names_the_start_date(): void
+    {
+        $slot = WeeklySlot::factory()->create(['area_id' => $this->frontDesk->id, 'weekday' => 4, 'start_time' => '18:30', 'end_time' => '21:30', 'people_needed' => 1]);
+        app(GenerateShifts::class)->handle(Organization::current());
+        $regular = app(AddRegular::class)->handle(null, $slot, $this->sam, '2026-11-05');
+        Notification::fake();
+
+        app(ReleaseShifts::class)->slot($this->sam, $regular, '2026-10-22', null);
+
+        Notification::assertSentTo($this->sam, ShiftsReleasedNotification::class, function (ShiftsReleasedNotification $notification) {
+            return $notification->gaveUpSlot['from'] === 'Thursday, November 5'
+                && str_contains($this->text($notification->toMail($this->sam)), 'Thursday, November 5')
+                && ! str_contains($this->text($notification->toMail($this->sam)), 'October 22');
+        });
+    }
+
+    public function test_a_second_release_inside_24_hours_sends_an_urgent_email_naming_the_new_releaser(): void
+    {
+        // Decided 2026-12-17 (#18): the second urgent email is about the second release, so it names that releaser and their numbers.
+        $lead = $this->withRole('Alex Lead', Role::AreaLead, $this->frontDesk);
+        $shift = $this->robinOn('2026-10-15', peopleNeeded: 2);
+        $this->on($shift, $this->morgan);
+        Notification::fake();
+        $this->travelTo(CarbonImmutable::parse('2026-10-14 19:00', self::TIMEZONE));
+        app(ReleaseShifts::class)->one($this->robin, $shift, null);
+        $this->travelTo(CarbonImmutable::parse('2026-10-14 19:30', self::TIMEZONE));
+
+        app(ReleaseShifts::class)->one($this->morgan, $shift->fresh(), null);
+
+        $sent = Notification::sent($lead, CoverUrgentNotification::class);
+        $this->assertCount(2, $sent);
+        $this->assertSame('Robin E.', $sent[0]->shifts[0]['releaser']);
+        $this->assertSame('Morgan E.', $sent[1]->shifts[0]['releaser']);
+        $this->assertSame(2, ChangeLogEntry::query()->forSubject($shift)->ofAction('cover_request.escalated')->count());
+    }
+
+    public function test_a_lead_putting_themselves_on_a_released_shift_tells_the_other_leads(): void
+    {
+        // Decided 2026-12-17 (#18): the same as claiming it from Home, so the other leads know it's covered.
+        $first = $this->withRole('Alex Lead', Role::AreaLead, $this->frontDesk);
+        $second = $this->withRole('Blair Lead', Role::AreaLead, $this->frontDesk);
+        $shift = $this->robinOn('2026-10-22');
+        app(ReleaseShifts::class)->one($this->robin, $shift, null);
+        Notification::fake();
+
+        app(PutOnShift::class)->handle($first, $shift->fresh(), $first, AssignmentType::Regular);
+
+        Notification::assertSentToTimes($second, ShiftTakenLeadNotification::class, 1);
+        Notification::assertNotSentTo($first, ShiftTakenLeadNotification::class);
     }
 }

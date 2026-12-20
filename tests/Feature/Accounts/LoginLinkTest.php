@@ -271,4 +271,44 @@ class LoginLinkTest extends TestCase
 
         $this->assertAuthenticatedAs($user);
     }
+
+    public function test_an_invitation_abandoned_at_the_code_screen_isnt_accepted(): void
+    {
+        $user = User::factory()->withoutPassword()->create(['email_verified_at' => null]);
+        $this->enableTwoFactor($user);
+
+        $this->useLink($this->tokenFor($user, LoginLinkPurpose::Invitation))->assertRedirect(route('two-factor.login'));
+
+        $this->assertNull($user->fresh()->email_verified_at);
+        $this->assertFalse(ChangeLogEntry::query()->where('action', 'user.accepted_invitation')->exists());
+    }
+
+    public function test_an_invitation_is_accepted_once_the_code_passes(): void
+    {
+        $user = User::factory()->withoutPassword()->create(['email_verified_at' => null]);
+        $secret = $this->enableTwoFactor($user);
+
+        $this->useLink($this->tokenFor($user, LoginLinkPurpose::Invitation))->assertRedirect(route('two-factor.login'));
+        $this->post(route('two-factor.login.store'), ['code' => $this->currentCode($secret)]);
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertNotNull($user->fresh()->email_verified_at);
+        $entry = ChangeLogEntry::query()->where('action', 'user.accepted_invitation')->sole();
+        $this->assertSame($user->id, $entry->actor_id);
+        $this->assertNull($entry->changes['email_verified_at']['old']);
+    }
+
+    public function test_someone_elses_login_in_the_same_browser_doesnt_accept_an_invitation(): void
+    {
+        $invitee = User::factory()->withoutPassword()->create(['email_verified_at' => null]);
+        $this->enableTwoFactor($invitee);
+        $other = User::factory()->create(['email' => 'other@example.org']);
+
+        $this->useLink($this->tokenFor($invitee, LoginLinkPurpose::Invitation))->assertRedirect(route('two-factor.login'));
+        $this->post('/login', ['email' => 'other@example.org', 'password' => 'password']);
+
+        $this->assertAuthenticatedAs($other);
+        $this->assertNull($invitee->fresh()->email_verified_at);
+        $this->assertFalse(ChangeLogEntry::query()->where('action', 'user.accepted_invitation')->exists());
+    }
 }
